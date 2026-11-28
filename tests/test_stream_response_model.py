@@ -4,6 +4,7 @@ from collections.abc import AsyncIterable, Iterable
 import pytest
 from fastapi import FastAPI
 from fastapi.exceptions import ResponseValidationError
+from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
@@ -75,6 +76,32 @@ def test_jsonl_explicit_response_model_honors_options():
     assert response.status_code == 200
     lines = [json.loads(line) for line in response.text.strip().splitlines()]
     assert lines == [{"name": "john"}]
+
+
+@pytest.mark.parametrize("status_code", [204, 304])
+def test_jsonl_explicit_response_model_rejects_bodyless_status_code(status_code: int):
+    app_bodyless = FastAPI()
+
+    with pytest.raises(AssertionError, match="must not have a response body"):
+
+        @app_bodyless.get("/stream", status_code=status_code, response_model=UserOut)
+        async def stream() -> AsyncIterable[UserIn]:
+            yield UserIn(name="john", password="secret")
+
+
+def test_sse_explicit_response_model_rejects_bodyless_status_code():
+    app_bodyless = FastAPI()
+
+    with pytest.raises(AssertionError, match="must not have a response body"):
+
+        @app_bodyless.get(
+            "/stream",
+            status_code=304,
+            response_class=EventSourceResponse,
+            response_model=UserOut,
+        )
+        async def stream() -> AsyncIterable[UserIn]:
+            yield UserIn(name="john", password="secret")
 
 
 def test_openapi_uses_explicit_response_model_as_stream_schema():

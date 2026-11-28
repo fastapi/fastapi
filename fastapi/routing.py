@@ -1199,6 +1199,12 @@ def _populate_api_route_state(
         # it against the whole iterator (the non-streaming path) never happens,
         # so leaving it there would silently skip the documentation, filtering
         # and validation the parameter promises.
+        # The guard below keys off `route.response_model`, which this branch
+        # clears, so check the status code here: a 204/304 stream route still
+        # must not carry a body.
+        assert is_body_allowed_for_status_code(status_code), (
+            f"Status code {status_code} must not have a response body"
+        )
         route.stream_item_type = response_model
         response_model = None
     route.response_model = response_model
