@@ -6,7 +6,7 @@
 
 ## 订阅新闻邮件 { #subscribe-to-the-newsletter }
 
-你可以订阅（不频繁的）[**FastAPI and friends** 新闻邮件](https://fastapi.tiangolo.com/newsletter/)，获取如下更新：
+你可以订阅（不频繁的）[**FastAPI and friends** 新闻邮件](newsletter.md)，获取如下更新：
 
 * FastAPI 及其小伙伴的新闻 🚀
 * 指南 📝
