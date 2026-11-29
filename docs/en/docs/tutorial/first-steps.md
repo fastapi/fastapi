@@ -200,7 +200,7 @@ Or, you can also pass the `--entrypoint` option to the `fastapi dev` command:
 $ uv run fastapi dev --entrypoint main:app
 ```
 
-But you would have to remember to pass the correct path\entrypoint every time you call the `fastapi` command.
+But you would have to remember to pass the correct path or entrypoint every time you call the `fastapi` command.
 
 Additionally, other tools might not be able to find it, for example the [VS Code Extension](../editor-support.md) or [FastAPI Cloud](https://fastapicloud.com), so it is recommended to use the `entrypoint` in `pyproject.toml`.
 
@@ -296,7 +296,7 @@ One of:
 
 In the HTTP protocol, you can communicate to each path using one (or more) of these "methods".
 
----
+-------
 
 When building APIs, you normally use these specific HTTP methods to perform a specific action.
 
