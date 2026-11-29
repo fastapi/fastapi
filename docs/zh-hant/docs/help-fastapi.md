@@ -7,7 +7,7 @@
 
 ## 訂閱電子報 { #subscribe-to-the-newsletter }
 
-你可以訂閱（不常寄送的）[**FastAPI 與夥伴**電子報](newsletter.md)，隨時掌握：
+你可以訂閱（不常寄送的）[**FastAPI 與夥伴**電子報](https://fastapi.tiangolo.com/newsletter/)，隨時掌握：
 
 * 關於 FastAPI 與夥伴的最新消息 🚀
 * 教學指南 📝

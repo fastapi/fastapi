@@ -6,7 +6,7 @@ Hay formas muy sencillas de ayudar y de conseguir ayuda.
 
 ## Suscríbete al boletín { #subscribe-to-the-newsletter }
 
-Puedes suscribirte al (esporádico) [boletín **FastAPI and friends**](newsletter.md) para mantenerte al día sobre:
+Puedes suscribirte al (esporádico) [boletín **FastAPI and friends**](https://fastapi.tiangolo.com/newsletter/) para mantenerte al día sobre:
 
 * Noticias sobre FastAPI y amigos 🚀
 * Guías 📝

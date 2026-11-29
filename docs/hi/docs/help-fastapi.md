@@ -6,7 +6,7 @@
 
 ## newsletter की सदस्यता लें { #subscribe-to-the-newsletter }
 
-आप (कभी-कभार आने वाले) [**FastAPI and friends** newsletter](newsletter.md) की सदस्यता ले सकते हैं ताकि आप इन चीज़ों से अपडेट रहें:
+आप (कभी-कभार आने वाले) [**FastAPI and friends** newsletter](https://fastapi.tiangolo.com/newsletter/) की सदस्यता ले सकते हैं ताकि आप इन चीज़ों से अपडेट रहें:
 
 * FastAPI और friends के बारे में खबरें 🚀
 * गाइड्स 📝

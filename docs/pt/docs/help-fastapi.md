@@ -6,7 +6,7 @@ Há maneiras muito simples de ajudar e de obter ajuda.
 
 ## Assine a newsletter { #subscribe-to-the-newsletter }
 
-Você pode assinar a (infrequente) [newsletter do **FastAPI and friends**](newsletter.md) para ficar por dentro de:
+Você pode assinar a (infrequente) [newsletter do **FastAPI and friends**](https://fastapi.tiangolo.com/newsletter/) para ficar por dentro de:
 
 * Notícias sobre FastAPI e amigos 🚀
 * Tutoriais 📝

@@ -7,7 +7,7 @@ FastAPI를 돕거나 FastAPI에 대한 도움을 받고 싶으신가요?
 
 ## 뉴스레터 구독 { #subscribe-to-the-newsletter }
 
-(자주 발송되지 않는) [**FastAPI and friends** 뉴스레터](newsletter.md)를 구독하여 다음 소식을 받아보세요:
+(자주 발송되지 않는) [**FastAPI and friends** 뉴스레터](https://fastapi.tiangolo.com/newsletter/)를 구독하여 다음 소식을 받아보세요:
 
 * FastAPI and friends 뉴스 🚀
 * 가이드 📝

@@ -7,7 +7,7 @@ Il existe des moyens très simples d'aider et d'obtenir de l'aide.
 
 ## S'abonner à la newsletter { #subscribe-to-the-newsletter }
 
-Vous pouvez vous abonner à la (peu fréquente) [newsletter **FastAPI and friends**](newsletter.md) pour rester informé à propos :
+Vous pouvez vous abonner à la (peu fréquente) [newsletter **FastAPI and friends**](https://fastapi.tiangolo.com/newsletter/) pour rester informé à propos :
 
 * Nouvelles sur FastAPI et ses amis 🚀
 * Guides 📝
