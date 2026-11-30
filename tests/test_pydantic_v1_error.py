@@ -1,5 +1,6 @@
 import sys
 import warnings
+from typing import Annotated
 
 import pytest
 
@@ -26,6 +27,19 @@ def test_raises_pydantic_v1_model_in_endpoint_param() -> None:
 
         @app.post("/param")
         def endpoint(data: ParamModelV1):  # pragma: no cover
+            return data
+
+
+def test_raises_pydantic_v1_model_in_annotated_param() -> None:
+    class ParamModelV1(BaseModel):
+        name: str
+
+    app = FastAPI()
+
+    with pytest.raises(PydanticV1NotSupportedError):
+
+        @app.post("/annotated-param")
+        def endpoint(data: Annotated[ParamModelV1, "metadata"]):  # pragma: no cover
             return data
 
 

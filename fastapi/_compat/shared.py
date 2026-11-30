@@ -208,9 +208,11 @@ def is_pydantic_v1_model_class(cls: Any) -> bool:
 
 
 def annotation_is_pydantic_v1(annotation: Any) -> bool:
+    origin = get_origin(annotation)
+    if origin is Annotated:
+        return annotation_is_pydantic_v1(get_args(annotation)[0])
     if is_pydantic_v1_model_class(annotation):
         return True
-    origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         for arg in get_args(annotation):
             if is_pydantic_v1_model_class(arg):
