@@ -9,6 +9,7 @@ hide:
 
 ### Translations
 
+* 🌐 Update translations for de (add-missing). PR [#16838](https://github.com/fastapi/fastapi/pull/16838) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for ru (add-missing). PR [#16835](https://github.com/fastapi/fastapi/pull/16835) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for ko (add-missing). PR [#16837](https://github.com/fastapi/fastapi/pull/16837) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for es (add-missing). PR [#16833](https://github.com/fastapi/fastapi/pull/16833) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
