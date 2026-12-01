@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Translations
+
+* 🌐 Update translations for pt (add-missing). PR [#16840](https://github.com/fastapi/fastapi/pull/16840) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+
 ### Internal
 
 * ⬆️ Bump Sentry SDK to 3.0.0. PR [#16802](https://github.com/fastapi/fastapi/pull/16802) by [@YuriiMotov](https://github.com/YuriiMotov).
