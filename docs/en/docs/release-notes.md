@@ -24,6 +24,7 @@ hide:
 
 ### Internal
 
+* 👥 Update FastAPI GitHub topic repositories. PR [#16855](https://github.com/fastapi/fastapi/pull/16855) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 👥 Update FastAPI People - Sponsors. PR [#16845](https://github.com/fastapi/fastapi/pull/16845) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * ⬆️ Bump Sentry SDK to 3.0.0. PR [#16802](https://github.com/fastapi/fastapi/pull/16802) by [@YuriiMotov](https://github.com/YuriiMotov).
 
