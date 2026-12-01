@@ -9,6 +9,7 @@ hide:
 
 ### Translations
 
+* 🌐 Update translations for ja (add-missing). PR [#16834](https://github.com/fastapi/fastapi/pull/16834) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for zh (add-missing). PR [#16841](https://github.com/fastapi/fastapi/pull/16841) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for uk (add-missing). PR [#16842](https://github.com/fastapi/fastapi/pull/16842) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🌐 Update translations for tr (add-missing). PR [#16844](https://github.com/fastapi/fastapi/pull/16844) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
