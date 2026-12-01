@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Internal
+
+* ⬆️ Bump Sentry SDK to 3.0.0. PR [#16802](https://github.com/fastapi/fastapi/pull/16802) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.165.0 (2026-11-18)
 
 ### Features
