@@ -5,6 +5,7 @@ import errno
 import functools
 import inspect
 import json
+import math
 import os
 import stat
 import threading
@@ -44,11 +45,18 @@ import anyio
 from annotated_doc import Doc
 from anyio.abc import ObjectReceiveStream
 from fastapi import params
+from fastapi._body_limit import (
+    get_body_limit_error,
+    get_body_size_limit,
+    validate_max_body_size,
+    wrap_app_with_body_limit,
+)
 from fastapi._compat import (
     ModelField,
     Undefined,
     lenient_issubclass,
 )
+from fastapi._form_limits import _FormLimits, _validate_form_limits
 from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.dependencies.models import (
     Dependant,
@@ -100,8 +108,10 @@ from starlette import routing
 from starlette._exception_handler import wrap_app_handling_exceptions
 from starlette._utils import get_route_path, is_async_callable
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
-from starlette.datastructures import URL, FormData, URLPath
+from starlette.datastructures import URL, URLPath
 from starlette.exceptions import HTTPException
+from starlette.middleware import Middleware
+from starlette.middleware.body_limit import MAX_BODY_SIZE_SCOPE_KEY
 from starlette.requests import Request
 from starlette.responses import (
     JSONResponse,
@@ -306,6 +316,17 @@ def _extract_endpoint_context(func: Any) -> EndpointContext:
     return ctx
 
 
+def _normalize_non_finite_floats(data: Any) -> Any:
+    """Replace non-finite values in JSON-compatible data, preserving dict keys."""
+    if isinstance(data, float):
+        return data if math.isfinite(data) else None
+    if isinstance(data, dict):
+        return {key: _normalize_non_finite_floats(value) for key, value in data.items()}
+    if isinstance(data, list):
+        return [_normalize_non_finite_floats(value) for value in data]
+    return data
+
+
 async def serialize_response(
     *,
     field: ModelField | None = None,
@@ -400,6 +421,7 @@ def get_request_handler(
     strict_content_type: bool | DefaultPlaceholder = Default(True),
     stream_item_field: ModelField | None = None,
     is_json_stream: bool = False,
+    form_limits: _FormLimits | None = None,
 ) -> Callable[[Request], Coroutine[Any, Any, Response]]:
     assert dependant.call is not None, "dependant.call must be a function"
     is_coroutine = _is_coroutine_callable(dependant.call)
@@ -438,10 +460,13 @@ def get_request_handler(
 
         # Read body and auto-close files
         try:
-            body: Any = None
+            body: Any = Undefined
             if body_field:
                 if is_body_form:
-                    body = await request.form()
+                    limits = _resolve_form_limits(
+                        request.scope.get(_FASTAPI_SCOPE_KEY, {}), form_limits
+                    )
+                    body = await request.form(**limits)
                     file_stack.push_async_callback(body.close)
                 else:
                     body_bytes = await request.body()
@@ -458,7 +483,7 @@ def get_request_handler(
                                 subtype = message.get_content_subtype()
                                 if subtype == "json" or subtype.endswith("+json"):
                                     json_body = await request.json()
-                        if json_body != Undefined:
+                        if json_body is not Undefined:
                             body = json_body
                         else:
                             body = body_bytes
@@ -482,13 +507,17 @@ def get_request_handler(
             # If a middleware raises an HTTPException, it should be raised again
             raise
         except Exception as e:
+            if MAX_BODY_SIZE_SCOPE_KEY in request.scope and (
+                error := get_body_limit_error(e)
+            ):
+                raise error from e
             http_error = HTTPException(
                 status_code=400, detail="There was an error parsing the body"
             )
             raise http_error from e
 
         if telemetry_data is not None:
-            telemetry_data.body = body
+            telemetry_data.body = None if body is Undefined else body
 
         # Solve dependencies and run path operation function, auto-closing dependencies
         errors: list[Any] = []
@@ -500,7 +529,7 @@ def get_request_handler(
             solved_result = await solve_dependencies(
                 request=request,
                 dependant=dependant,
-                body=cast(dict[str, Any] | FormData | bytes | None, body),
+                body=body,
                 dependency_overrides_provider=dependency_overrides_provider,
                 async_exit_stack=async_exit_stack,
                 embed_body_fields=embed_body_fields,
@@ -537,7 +566,9 @@ def get_request_handler(
                     )
                 else:
                     data = jsonable_encoder(data)
-                    return json.dumps(data).encode("utf-8")
+                    return json.dumps(_normalize_non_finite_floats(data)).encode(
+                        "utf-8"
+                    )
 
             if is_sse_stream:
                 # Generator endpoint: stream as Server-Sent Events
@@ -555,7 +586,11 @@ def get_request_handler(
                             if hasattr(item.data, "model_dump_json"):
                                 data_str = item.data.model_dump_json()
                             else:
-                                data_str = json.dumps(jsonable_encoder(item.data))
+                                data_str = json.dumps(
+                                    _normalize_non_finite_floats(
+                                        jsonable_encoder(item.data)
+                                    )
+                                )
                         else:
                             data_str = None
                         return format_sse_event(
@@ -773,7 +808,9 @@ def get_request_handler(
                     response.headers.raw.extend(solved_result.response.headers.raw)
         if errors:
             validation_error = RequestValidationError(
-                errors, body=body, endpoint_ctx=endpoint_ctx
+                errors,
+                body=None if body is Undefined else body,
+                endpoint_ctx=endpoint_ctx,
             )
             _validation_failed(validation_error)
             raise validation_error
@@ -873,6 +910,7 @@ class APIWebSocketRoute(routing.WebSocketRoute):
 
 _FASTAPI_SCOPE_KEY = "fastapi"
 _FASTAPI_EFFECTIVE_ROUTE_CONTEXT_KEY = "effective_route_context"
+_FASTAPI_FORM_LIMITS_KEY = "form_limits"
 _FASTAPI_FRONTEND_PATH_KEY = "frontend_path"
 _FASTAPI_FRONTEND_SPECIFICITY_KEY = "frontend_specificity"
 _FASTAPI_INCLUDED_ROUTER_KEY = "included_router"
@@ -913,13 +951,28 @@ def _get_fastapi_scope(scope: Scope) -> dict[str, Any]:
     return fastapi_scope
 
 
+def _resolve_form_limits(
+    fastapi_scope: dict[str, Any], overrides: _FormLimits | None
+) -> _FormLimits:
+    inherited: _FormLimits = fastapi_scope.get(_FASTAPI_FORM_LIMITS_KEY, {})
+    return {**inherited, **overrides} if overrides else inherited
+
+
+def _apply_router_form_limits(scope: Scope, limits: _FormLimits) -> None:
+    if limits and scope["type"] == "http":
+        fastapi_scope = _get_fastapi_scope(scope)
+        fastapi_scope[_FASTAPI_FORM_LIMITS_KEY] = _resolve_form_limits(
+            fastapi_scope, limits
+        )
+
+
 def _update_scope(scope: Scope, child_scope: Scope) -> None:
-    fastapi_child_scope = child_scope.get(_FASTAPI_SCOPE_KEY)
-    for key, value in child_scope.items():
-        if key != _FASTAPI_SCOPE_KEY:
-            scope[key] = value
-    if isinstance(fastapi_child_scope, dict):
-        _get_fastapi_scope(scope).update(fastapi_child_scope)
+    if _FASTAPI_SCOPE_KEY in child_scope:
+        child_scope = dict(child_scope)
+        fastapi_child_scope = child_scope.pop(_FASTAPI_SCOPE_KEY)
+        if isinstance(fastapi_child_scope, dict):
+            _get_fastapi_scope(scope).update(fastapi_child_scope)
+    scope.update(child_scope)
 
 
 def _get_scope_effective_route_context(scope: Scope) -> Any | None:
@@ -971,6 +1024,7 @@ class _APIRouteLike(Protocol):
     openapi_extra: dict[str, Any] | None
     generate_unique_id_function: Callable[[Any], str] | DefaultPlaceholder
     strict_content_type: bool | DefaultPlaceholder
+    max_body_size: int | None
     tags: list[str | Enum]
     responses: dict[int | str, dict[str, Any]]
     name: str
@@ -1025,6 +1079,7 @@ def _populate_api_route_state(
     ),
     strict_content_type: bool | DefaultPlaceholder = Default(True),
     stream_item_type: Any | None = None,
+    max_body_size: int | None = None,
 ) -> None:
     route.path = path
     route.endpoint = endpoint
@@ -1046,6 +1101,8 @@ def _populate_api_route_state(
     route.openapi_extra = openapi_extra
     route.generate_unique_id_function = generate_unique_id_function
     route.strict_content_type = strict_content_type
+    validate_max_body_size(max_body_size)
+    route.max_body_size = max_body_size
     route.tags = tags or []
     route.responses = responses or {}
     route.name = get_name(endpoint) if name is None else name
@@ -1177,6 +1234,7 @@ class APIRoute(routing.Route):
     openapi_extra: dict[str, Any] | None
     generate_unique_id_function: Callable[[Any], str] | DefaultPlaceholder
     strict_content_type: bool | DefaultPlaceholder
+    max_body_size: int | None
     tags: list[str | Enum]
     responses: dict[int | str, dict[str, Any]]
     unique_id: str
@@ -1223,7 +1281,10 @@ class APIRoute(routing.Route):
         generate_unique_id_function: Callable[["APIRoute"], str]
         | DefaultPlaceholder = Default(generate_unique_id),
         strict_content_type: bool | DefaultPlaceholder = Default(True),
+        max_body_size: int | None = None,
+        form_limits: _FormLimits | None = None,
     ) -> None:
+        self.form_limits = _validate_form_limits(form_limits)
         _populate_api_route_state(
             cast(_APIRouteLike, self),
             path,
@@ -1253,8 +1314,11 @@ class APIRoute(routing.Route):
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
             strict_content_type=strict_content_type,
+            max_body_size=max_body_size,
         )
-        self.app = request_response(self.get_route_handler())
+        self.app = wrap_app_with_body_limit(
+            request_response(self.get_route_handler()), max_body_size
+        )
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         route = cast(_APIRouteLike, self)
@@ -1278,6 +1342,7 @@ class APIRoute(routing.Route):
             dependency_overrides_provider=route.dependency_overrides_provider,
             embed_body_fields=route._embed_body_fields,
             strict_content_type=route.strict_content_type,
+            form_limits=self.form_limits,
             stream_item_field=route.stream_item_field,
             is_json_stream=route.is_json_stream,
         )
@@ -1331,6 +1396,8 @@ class _RouterIncludeContext:
         default_factory=lambda: Default(True)
     )
     dependency_overrides_provider: Any | None = None
+    max_body_size: int | None = None
+    form_limits: _FormLimits = field(default_factory=_FormLimits)
 
     @classmethod
     def for_include(
@@ -1350,9 +1417,16 @@ class _RouterIncludeContext:
         include_in_schema: bool = True,
         generate_unique_id_function: Callable[[APIRoute], str]
         | DefaultPlaceholder = Default(generate_unique_id),
+        max_body_size: int | None = None,
+        form_limits: _FormLimits | None = None,
     ) -> "_RouterIncludeContext":
+        validate_max_body_size(max_body_size)
         return cls(
             included_router=included_router,
+            form_limits={
+                **_validate_form_limits(form_limits),
+                **included_router.form_limits,
+            },
             prefix=parent_router.prefix + prefix,
             tags=[*parent_router.tags, *(tags or [])],
             dependencies=[*parent_router.dependencies, *(dependencies or [])],
@@ -1367,6 +1441,11 @@ class _RouterIncludeContext:
                 generate_unique_id_function, parent_router.generate_unique_id_function
             ),
             strict_content_type=parent_router.strict_content_type,
+            max_body_size=get_body_size_limit(
+                included_router.max_body_size,
+                max_body_size,
+                parent_router.max_body_size,
+            ),
             dependency_overrides_provider=parent_router.dependency_overrides_provider,
         )
 
@@ -1375,6 +1454,8 @@ class _RouterIncludeContext:
     ) -> "_RouterIncludeContext":
         return _RouterIncludeContext(
             included_router=child_context.included_router,
+            # The enclosing router applies its form limits when it enters the request.
+            form_limits=child_context.form_limits,
             prefix=self.prefix + child_context.prefix,
             tags=[*self.tags, *child_context.tags],
             dependencies=[*self.dependencies, *child_context.dependencies],
@@ -1394,6 +1475,9 @@ class _RouterIncludeContext:
                 child_context.strict_content_type, self.strict_content_type
             ),
             dependency_overrides_provider=self.dependency_overrides_provider,
+            max_body_size=get_body_size_limit(
+                child_context.max_body_size, self.max_body_size
+            ),
         )
 
     def path_for(self, route: _RouteWithPath) -> str:
@@ -1433,6 +1517,7 @@ class _EffectiveRouteContext:
     strict_content_type: bool | DefaultPlaceholder = field(
         default_factory=lambda: Default(True)
     )
+    max_body_size: int | None = None
     tags: list[str | Enum] = field(default_factory=list)
     responses: dict[int | str, dict[str, Any]] = field(default_factory=dict)
     name: str = ""
@@ -1505,12 +1590,18 @@ class _EffectiveRouteContext:
                 include_context.strict_content_type,
             ),
             stream_item_type=route.stream_item_type,
+            max_body_size=get_body_size_limit(
+                route.max_body_size, include_context.max_body_size
+            ),
         )
         # Build once per inclusion context, just as APIRoute does for direct routes.
         # Integrations may wrap dependant.call while constructing the handler.
         token = _effective_route_context_var.set(context)
         try:
-            context.app = request_response(original_route.get_route_handler())
+            context.app = wrap_app_with_body_limit(
+                request_response(original_route.get_route_handler()),
+                context.max_body_size,
+            )
         finally:
             _effective_route_context_var.reset(token)
         return context
@@ -1593,6 +1684,8 @@ class RouteContext:
     @property
     def _effective_route(self) -> BaseRoute | _EffectiveRouteContext:
         if self._route_context is not None:
+            if self._route_context.starlette_route is not None:
+                return self._route_context.starlette_route
             return self._route_context
         return self.route
 
@@ -1673,6 +1766,11 @@ class _IncludedRouter(BaseRoute):
             for route in self.original_router._low_priority_routes:
                 route_context = self._build_effective_context(route)
                 if route_context is not None:
+                    if not isinstance(route, APIRoute):
+                        effective_route = route_context.starlette_route or route
+                        route_context.app = wrap_app_with_body_limit(
+                            effective_route.handle, self.include_context.max_body_size
+                        )
                     effective_low_priority_routes.append(route_context)
             for route in self.original_router.routes:
                 if isinstance(route, _IncludedRouter):
@@ -1814,6 +1912,7 @@ class _IncludedRouter(BaseRoute):
             )
 
     async def handle(self, scope: Scope, receive: Receive, send: Send) -> None:
+        _apply_router_form_limits(scope, self.include_context.form_limits)
         _get_fastapi_scope(scope)[_FASTAPI_INCLUDED_ROUTER_KEY] = self
         await self.original_router.handle(scope, receive, send)
 
@@ -1822,9 +1921,12 @@ class _IncludedRouter(BaseRoute):
     ) -> None:
         match, child_scope, route, effective_context = self._match(scope)
         if match == Match.NONE or route is None:
-            await self.original_router.default(scope, receive, send)
+            default = wrap_app_with_body_limit(
+                self.original_router.default, self.include_context.max_body_size
+            )
+            await default(scope, receive, send)
             return
-        scope.update(child_scope)
+        _update_scope(scope, child_scope)
         if isinstance(route, _IncludedRouter):
             await route.handle(scope, receive, send)
             return
@@ -1843,7 +1945,12 @@ class _IncludedRouter(BaseRoute):
                 scope["route"] = original_route
                 await original_route.handle(scope, receive, send)
                 return
-        await route.handle(scope, receive, send)
+        # FastAPI routes already apply their resolved limit in effective_context.app.
+        # Other routes, including mounts, inherit this inclusion's default.
+        handle = wrap_app_with_body_limit(
+            route.handle, self.include_context.max_body_size
+        )
+        await handle(scope, receive, send)
 
     def effective_route_contexts(self) -> Iterator[_EffectiveRouteContext]:
         for candidate in self.effective_candidates():
@@ -2003,13 +2110,16 @@ class _FrontendStaticFiles(StaticFiles):
             return self.file_response(full_path, stat_result, scope)
 
         if self.fallback == "404.html" or (
-            self.fallback == "auto" and self._fallback_file_exists("404.html")
+            self.fallback == "auto" and await self._fallback_file_exists("404.html")
         ):
             return await self._fallback_response("404.html", scope, status_code=404)
 
         if (
             self.fallback == "index.html"
-            or (self.fallback == "auto" and self._fallback_file_exists("index.html"))
+            or (
+                self.fallback == "auto"
+                and await self._fallback_file_exists("index.html")
+            )
         ) and _is_frontend_navigation_request(scope):
             return await self._fallback_response("index.html", scope, status_code=200)
 
@@ -2042,8 +2152,8 @@ class _FrontendStaticFiles(StaticFiles):
                 return full_path, stat_result, True
         return None
 
-    def _fallback_file_exists(self, fallback: str) -> bool:
-        _, stat_result = self.lookup_path(fallback)
+    async def _fallback_file_exists(self, fallback: str) -> bool:
+        _, stat_result = await run_in_threadpool(self.lookup_path, fallback)
         return stat_result is not None and stat.S_ISREG(stat_result.st_mode)
 
     async def _fallback_response(
@@ -2564,7 +2674,32 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(True),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
+        validate_max_body_size(max_body_size)
         # Determine the lifespan context to use
         if lifespan is None:
             # Use the default lifespan that runs on_startup/on_shutdown handlers
@@ -2582,6 +2717,11 @@ class APIRouter(routing.Router):
             redirect_slashes=redirect_slashes,
             default=default,
             lifespan=lifespan_context,
+            middleware=(
+                [Middleware(wrap_app_with_body_limit, max_body_size=max_body_size)]
+                if max_body_size is not None
+                else None
+            ),
         )
         if prefix:
             assert prefix.startswith("/"), "A path prefix must start with '/'"
@@ -2610,7 +2750,9 @@ class APIRouter(routing.Router):
         self.route_class = route_class
         self.default_response_class = default_response_class
         self.generate_unique_id_function = generate_unique_id_function
+        self.form_limits = _validate_form_limits(form_limits)
         self.strict_content_type = strict_content_type
+        self.max_body_size = max_body_size
         self._routes_version = 0
         self._low_priority_routes: list[BaseRoute] = []
         self._frontend_routes: _FrontendRouteGroup | None = None
@@ -2767,6 +2909,7 @@ class APIRouter(routing.Router):
     async def app(self, scope: Scope, receive: Receive, send: Send) -> None:
         assert scope["type"] in ("http", "websocket", "lifespan")
 
+        _apply_router_form_limits(scope, self.form_limits)
         if "router" not in scope:
             scope["router"] = self
 
@@ -2778,7 +2921,7 @@ class APIRouter(routing.Router):
         for route in self.routes:
             match, child_scope = route.matches(scope)
             if match == Match.FULL:
-                scope.update(child_scope)
+                _update_scope(scope, child_scope)
                 _route_selected(
                     scope=scope,
                     path=getattr(route, "path_format", None),
@@ -2791,7 +2934,7 @@ class APIRouter(routing.Router):
 
         if partial is not None:
             route, child_scope = partial
-            scope.update(child_scope)
+            _update_scope(scope, child_scope)
             _route_selected(
                 scope=scope,
                 path=getattr(route, "path_format", None),
@@ -2856,7 +2999,10 @@ class APIRouter(routing.Router):
                     scope["route"] = original_route
                     await original_route.handle(scope, receive, send)
                     return
-            await low_priority_route.handle(scope, receive, send)
+                assert low_priority_context.app is not None
+                await low_priority_context.app(scope, receive, send)
+            else:
+                await low_priority_route.handle(scope, receive, send)
             return
 
         await self.default(scope, receive, send)
@@ -2998,6 +3144,30 @@ class APIRouter(routing.Router):
         generate_unique_id_function: Callable[[APIRoute], str]
         | DefaultPlaceholder = Default(generate_unique_id),
         strict_content_type: bool | DefaultPlaceholder = Default(True),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
         route_class = route_class_override or self.route_class
         responses = responses or {}
@@ -3017,6 +3187,10 @@ class APIRouter(routing.Router):
         current_generate_unique_id = get_value_or_default(
             generate_unique_id_function, self.generate_unique_id_function
         )
+        # Keep the existing constructor call for custom routes without form settings.
+        route_options: dict[str, Any] = {}
+        if form_limits is not None:
+            route_options["form_limits"] = form_limits
         route = route_class(
             self.prefix + path,
             endpoint=endpoint,
@@ -3047,6 +3221,8 @@ class APIRouter(routing.Router):
             strict_content_type=get_value_or_default(
                 strict_content_type, self.strict_content_type
             ),
+            max_body_size=get_body_size_limit(max_body_size, self.max_body_size),
+            **route_options,
         )
         self.routes.append(route)
         self._mark_routes_changed()
@@ -3080,6 +3256,30 @@ class APIRouter(routing.Router):
         generate_unique_id_function: Callable[[APIRoute], str] = Default(
             generate_unique_id
         ),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         def decorator(func: DecoratedCallable) -> DecoratedCallable:
             self.add_api_route(
@@ -3108,6 +3308,8 @@ class APIRouter(routing.Router):
                 callbacks=callbacks,
                 openapi_extra=openapi_extra,
                 generate_unique_id_function=generate_unique_id_function,
+                max_body_size=max_body_size,
+                form_limits=form_limits,
             )
             return func
 
@@ -3322,6 +3524,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
         """
         Include another `APIRouter` in the same current `APIRouter`.
@@ -3386,6 +3612,8 @@ class APIRouter(routing.Router):
             deprecated=deprecated,
             include_in_schema=include_in_schema,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
         self.routes.append(
             _IncludedRouter(original_router=router, include_context=include_context)
@@ -3731,6 +3959,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP GET operation.
@@ -3775,6 +4027,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def put(
@@ -4108,6 +4362,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP PUT operation.
@@ -4157,6 +4435,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def post(
@@ -4490,6 +4770,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP POST operation.
@@ -4539,6 +4843,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def delete(
@@ -4872,6 +5178,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP DELETE operation.
@@ -4916,6 +5246,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def options(
@@ -5249,6 +5581,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP OPTIONS operation.
@@ -5293,6 +5649,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def head(
@@ -5626,6 +5984,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP HEAD operation.
@@ -5675,6 +6057,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def patch(
@@ -6008,6 +6392,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP PATCH operation.
@@ -6057,6 +6465,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def trace(
@@ -6390,6 +6800,30 @@ class APIRouter(routing.Router):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP TRACE operation.
@@ -6439,6 +6873,8 @@ class APIRouter(routing.Router):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     # TODO: remove this once the lifespan (or alternative) interface is improved

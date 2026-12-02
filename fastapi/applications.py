@@ -1,18 +1,24 @@
 import os
+import warnings
 from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from enum import Enum
 from typing import Annotated, Any, Literal, TypeVar
 
 from annotated_doc import Doc
 from fastapi import routing
+from fastapi._body_limit import AppBodyLimitMiddleware
+from fastapi._form_limits import _FormLimits
 from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.exception_handlers import (
     http_exception_handler,
     request_validation_exception_handler,
     websocket_request_validation_exception_handler,
 )
-from fastapi.exceptions import RequestValidationError, WebSocketRequestValidationError
-from fastapi.logger import logger
+from fastapi.exceptions import (
+    FastAPIDeprecationWarning,
+    RequestValidationError,
+    WebSocketRequestValidationError,
+)
 from fastapi.middleware.asyncexitstack import AsyncExitStackMiddleware
 from fastapi.openapi.docs import (
     get_redoc_html,
@@ -641,38 +647,22 @@ class FastAPI(Starlette):
                 """
             ),
         ] = None,
-        openapi_prefix: Annotated[
-            str,
-            Doc(
-                """
-                A URL prefix for the OpenAPI URL.
-                """
-            ),
-            deprecated(
-                """
-                "openapi_prefix" has been deprecated in favor of "root_path", which
-                follows more closely the ASGI standard, is simpler, and more
-                automatic.
-                """
-            ),
-        ] = "",
         root_path: Annotated[
             str,
             Doc(
                 """
-                A path prefix handled by a proxy that is not seen by the application
-                but is seen by external clients, which affects things like Swagger UI.
+                Deprecated. Configure the server with
+                `fastapi run --root-path /api/v1` instead.
 
-                Read more about it at the
+                Read more in the
                 [FastAPI docs for Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/).
-
-                **Example**
-
-                ```python
-                from fastapi import FastAPI
-
-                app = FastAPI(root_path="/api/v1")
-                ```
+                """
+            ),
+            deprecated(
+                """
+                The `root_path` parameter is deprecated. Configure the server's
+                root path instead, for example with
+                `fastapi run --root-path /api/v1`.
                 """
             ),
         ] = "",
@@ -879,16 +869,32 @@ class FastAPI(Starlette):
                 """
             ),
         ] = True,
-        **extra: Annotated[
-            Any,
+        max_body_size: Annotated[
+            int | None,
             Doc(
                 """
-                Extra keyword arguments to be stored in the app, not used by FastAPI
-                anywhere.
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
                 """
             ),
-        ],
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
+        self.max_body_size = max_body_size
         self.debug = debug
         self.title = title
         self.summary = summary
@@ -908,7 +914,6 @@ class FastAPI(Starlette):
         self.servers = servers or []
         self.separate_input_output_schemas = separate_input_output_schemas
         self.openapi_external_docs = openapi_external_docs
-        self.extra = extra
         self.openapi_version: Annotated[
             str,
             Doc(
@@ -945,14 +950,6 @@ class FastAPI(Starlette):
         if self.openapi_url:
             assert self.title, "A title must be provided for OpenAPI, e.g.: 'My API'"
             assert self.version, "A version must be provided for OpenAPI, e.g.: '2.1.0'"
-        # TODO: remove when discarding the openapi_prefix parameter
-        if openapi_prefix:
-            logger.warning(
-                '"openapi_prefix" has been deprecated in favor of "root_path", which '
-                "follows more closely the ASGI standard, is simpler, and more "
-                "automatic. Check the docs at "
-                "https://fastapi.tiangolo.com/advanced/sub-applications/"
-            )
         self.webhooks: Annotated[
             routing.APIRouter,
             Doc(
@@ -965,7 +962,15 @@ class FastAPI(Starlette):
                 """
             ),
         ] = webhooks or routing.APIRouter()
-        self.root_path = root_path or openapi_prefix
+        if root_path:
+            warnings.warn(
+                "The `root_path` parameter is deprecated. Configure the "
+                "server's root path instead, for example with "
+                "`fastapi run --root-path /api/v1`.",
+                category=FastAPIDeprecationWarning,
+                stacklevel=2,
+            )
+        self.root_path = root_path
         self.state: Annotated[
             State,
             Doc(
@@ -1015,6 +1020,8 @@ class FastAPI(Starlette):
             responses=responses,
             generate_unique_id_function=generate_unique_id_function,
             strict_content_type=strict_content_type,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
         self.exception_handlers: dict[
             Any, Callable[[Request, Any], Response | Awaitable[Response]]
@@ -1038,7 +1045,8 @@ class FastAPI(Starlette):
             "metrics": True,
             "logs": True,
             "operation_spans": True,
-            "auto_configure": True,
+            "auto_configure": os.getenv("FASTAPI_OTEL_AUTO_CONFIGURE", "").lower()
+            == "true",
             "exclude": None,
             **(telemetry if telemetry is not None else {}),
         }
@@ -1067,6 +1075,7 @@ class FastAPI(Starlette):
             [
                 Middleware(ServerErrorMiddleware, handler=error_handler, debug=debug),
                 Middleware(ExceptionTelemetryMiddleware),
+                Middleware(AppBodyLimitMiddleware, max_body_size=self.max_body_size),
             ]
             + self.user_middleware
             + [
@@ -1254,6 +1263,30 @@ class FastAPI(Starlette):
         generate_unique_id_function: Callable[[routing.APIRoute], str] = Default(
             generate_unique_id
         ),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
         self.router.add_api_route(
             path,
@@ -1280,6 +1313,8 @@ class FastAPI(Starlette):
             name=name,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def frontend(
@@ -1389,6 +1424,30 @@ class FastAPI(Starlette):
         generate_unique_id_function: Callable[[routing.APIRoute], str] = Default(
             generate_unique_id
         ),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         def decorator(func: DecoratedCallable) -> DecoratedCallable:
             self.router.add_api_route(
@@ -1416,6 +1475,8 @@ class FastAPI(Starlette):
                 name=name,
                 openapi_extra=openapi_extra,
                 generate_unique_id_function=generate_unique_id_function,
+                max_body_size=max_body_size,
+                form_limits=form_limits,
             )
             return func
 
@@ -1674,6 +1735,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> None:
         """
         Include an `APIRouter` in the same app.
@@ -1704,6 +1789,8 @@ class FastAPI(Starlette):
             default_response_class=default_response_class,
             callbacks=callbacks,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def get(
@@ -2037,6 +2124,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP GET operation.
@@ -2077,6 +2188,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def put(
@@ -2410,6 +2523,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP PUT operation.
@@ -2455,6 +2592,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def post(
@@ -2788,6 +2927,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP POST operation.
@@ -2833,6 +2996,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def delete(
@@ -3166,6 +3331,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP DELETE operation.
@@ -3206,6 +3395,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def options(
@@ -3539,6 +3730,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP OPTIONS operation.
@@ -3579,6 +3794,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def head(
@@ -3912,6 +4129,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP HEAD operation.
@@ -3952,6 +4193,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def patch(
@@ -4285,6 +4528,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP PATCH operation.
@@ -4330,6 +4597,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def trace(
@@ -4663,6 +4932,30 @@ class FastAPI(Starlette):
                 """
             ),
         ] = Default(generate_unique_id),
+        max_body_size: Annotated[
+            int | None,
+            Doc(
+                """
+                Maximum total HTTP request body size in bytes, including files and
+                multipart overhead.
+
+                A more specific configured limit overrides the enclosing default.
+                `None` inherits that default, or leaves the body unlimited when no
+                limit is configured. `0` allows only an empty body.
+
+                Read more in the
+                [FastAPI docs for Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/).
+                """
+            ),
+        ] = None,
+        form_limits: Annotated[
+            _FormLimits | None,
+            Doc(
+                "Limits for automatic form parsing. Set field and file counts with "
+                "`max_fields` and `max_files`, or the size of a text field in bytes "
+                "with `max_part_size`. Each omitted setting inherits its default."
+            ),
+        ] = None,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         """
         Add a *path operation* using an HTTP TRACE operation.
@@ -4703,6 +4996,8 @@ class FastAPI(Starlette):
             callbacks=callbacks,
             openapi_extra=openapi_extra,
             generate_unique_id_function=generate_unique_id_function,
+            max_body_size=max_body_size,
+            form_limits=form_limits,
         )
 
     def websocket_route(
