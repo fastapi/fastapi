@@ -176,8 +176,8 @@ def test_included_low_priority_routes_cache_is_reused():
         if hasattr(route, "effective_low_priority_routes")
     )
 
-    first = included_router.effective_low_priority_routes()  # ty: ignore[call-non-callable]
-    second = included_router.effective_low_priority_routes()  # ty: ignore[call-non-callable]
+    first = included_router.effective_low_priority_routes()  # ty: ignore[not-callable]
+    second = included_router.effective_low_priority_routes()  # ty: ignore[not-callable]
     response = TestClient(app).get("/prefix/low")
 
     assert first is second
