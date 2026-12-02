@@ -11,7 +11,7 @@ class ORJSONResponse(JSONResponse):
     media_type = "application/x-orjson"
 
     def render(self, content: Any) -> bytes:
-        import orjson  # ty: ignore[unresolved-import]
+        import orjson  # ty: ignore[import-not-found]
 
         return orjson.dumps(content)
 
