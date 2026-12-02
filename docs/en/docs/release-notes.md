@@ -24,6 +24,7 @@ hide:
 
 ### Internal
 
+* ⬆ Bump pre-commit hooks. PR [#16854](https://github.com/fastapi/fastapi/pull/16854) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔧 Update sponsors: remove SerpApi. PR [#16856](https://github.com/fastapi/fastapi/pull/16856) by [@tiangolo](https://github.com/tiangolo).
 * 👥 Update FastAPI GitHub topic repositories. PR [#16855](https://github.com/fastapi/fastapi/pull/16855) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 👥 Update FastAPI People - Sponsors. PR [#16845](https://github.com/fastapi/fastapi/pull/16845) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
