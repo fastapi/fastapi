@@ -24,6 +24,7 @@ hide:
 
 ### Internal
 
+* ⬆ Bump typing-inspection from 0.4.4 to 0.4.5. PR [#16852](https://github.com/fastapi/fastapi/pull/16852) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump the github-actions group with 4 updates. PR [#16848](https://github.com/fastapi/fastapi/pull/16848) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump pre-commit hooks. PR [#16854](https://github.com/fastapi/fastapi/pull/16854) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
 * 🔧 Update sponsors: remove SerpApi. PR [#16856](https://github.com/fastapi/fastapi/pull/16856) by [@tiangolo](https://github.com/tiangolo).
