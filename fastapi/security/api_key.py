@@ -9,7 +9,7 @@ from starlette.status import HTTP_401_UNAUTHORIZED
 
 
 class APIKeyBase(SecurityBase):
-    model: APIKey
+    model: APIKey  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,

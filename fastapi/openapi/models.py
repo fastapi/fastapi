@@ -346,7 +346,7 @@ class HTTPBase(SecurityBase):
 
 
 class HTTPBearer(HTTPBase):
-    scheme: Literal["bearer"] = "bearer"
+    scheme: Literal["bearer"] = "bearer"  # ty: ignore[incompatible-mutable-override]
     bearerFormat: str | None = None
 
 
