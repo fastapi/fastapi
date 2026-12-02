@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterator, MutableMapping, Sequence
+from collections.abc import Callable, Generator, MutableMapping, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from time import time_ns
@@ -200,7 +200,7 @@ def _traced_operation(
     request_telemetry: _RequestTelemetry,
     name: str,
     function: Callable[..., Any] | None,
-) -> Iterator[None]:
+) -> Generator[None]:
     assert request_telemetry.tracer is not None
     attributes = {}
     if function is not None:
