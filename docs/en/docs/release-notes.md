@@ -24,6 +24,7 @@ hide:
 
 ### Internal
 
+* ⬆ Bump the python-packages group across 1 directory with 24 updates. PR [#16849](https://github.com/fastapi/fastapi/pull/16849) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump python-multipart from 0.0.32 to 0.0.34. PR [#16851](https://github.com/fastapi/fastapi/pull/16851) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump annotated-doc from 0.0.5 to 0.0.7. PR [#16853](https://github.com/fastapi/fastapi/pull/16853) by [@dependabot[bot]](https://github.com/apps/dependabot).
 * ⬆ Bump anyio from 4.14.2 to 4.16.0. PR [#16850](https://github.com/fastapi/fastapi/pull/16850) by [@dependabot[bot]](https://github.com/apps/dependabot).
