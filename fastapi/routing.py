@@ -251,7 +251,7 @@ def _merge_lifespan_context(
                 else:
                     yield {**(maybe_nested_state or {}), **(maybe_original_state or {})}
 
-    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]
 
 
 class _DefaultLifespan:
