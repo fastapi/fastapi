@@ -948,8 +948,12 @@ class FastAPI(Starlette):
         self.openapi_schema: dict[str, Any] | None = None
         self._openapi_routes_version: int | None = None
         if self.openapi_url:
-            assert self.title, "A title must be provided for OpenAPI, e.g.: 'My API'"
-            assert self.version, "A version must be provided for OpenAPI, e.g.: '2.1.0'"
+            if not self.title:
+                raise ValueError("A title must be provided for OpenAPI, e.g.: 'My API'")
+            if not self.version:
+                raise ValueError(
+                    "A version must be provided for OpenAPI, e.g.: '2.1.0'"
+                )
         self.webhooks: Annotated[
             routing.APIRouter,
             Doc(
