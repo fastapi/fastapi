@@ -244,9 +244,12 @@ def test_encode_datetime_enum_value():
         launch = datetime(2025, 1, 2, tzinfo=UTC)
 
     assert jsonable_encoder(Event.launch) == "2025-01-02T00:00:00+00:00"
-    assert jsonable_encoder(
-        Event.launch, custom_encoder={datetime: lambda value: value.year}
-    ) == 2025
+    assert (
+        jsonable_encoder(
+            Event.launch, custom_encoder={datetime: lambda value: value.year}
+        )
+        == 2025
+    )
 
 
 def test_custom_enum_encoders():
