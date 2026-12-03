@@ -58,6 +58,14 @@ The way HTML forms (`<form></form>`) send the data to the server normally uses a
 
 **FastAPI** will make sure to read that data from the right place instead of JSON.
 
+/// warning | `Json` in a form field
+
+A form field containing JSON is still form data. If you declare the field with Pydantic's `Json[Item]`, Pydantic parses the text in that field after **FastAPI** reads the form. A browser can submit the form from another origin without a CORS preflight.
+
+You rarely need Pydantic's `Json` in a form field, and we discourage using it here. If submitting the form changes data, consider how your app prevents cross-site request forgery (CSRF).
+
+///
+
 /// note | Technical Details
 
 Data from forms is normally encoded using the "media type" `application/x-www-form-urlencoded`.
