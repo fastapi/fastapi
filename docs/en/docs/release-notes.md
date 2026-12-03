@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Docs
+
+* 📝 Document CSRF risks when using Pydantic's `Json` type. PR [#16866](https://github.com/fastapi/fastapi/pull/16866) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.165.1 (2026-12-03)
 
 ### Fixes
