@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix multiple file upload pickers in Swagger UI. PR [#16861](https://github.com/fastapi/fastapi/pull/16861) by [@tiangolo](https://github.com/tiangolo).
+
 ### Translations
 
 * 🌐 Update translations for hi (add-missing). PR [#16839](https://github.com/fastapi/fastapi/pull/16839) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
