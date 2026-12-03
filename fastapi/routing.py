@@ -12,6 +12,7 @@ import threading
 import types
 import warnings
 from collections.abc import (
+    AsyncGenerator,
     AsyncIterator,
     Awaitable,
     Callable,
@@ -253,7 +254,7 @@ def _merge_lifespan_context(
     @asynccontextmanager
     async def merged_lifespan(
         app: AppType,
-    ) -> AsyncIterator[Mapping[str, Any] | None]:
+    ) -> AsyncGenerator[Mapping[str, Any] | None]:
         async with original_context(app) as maybe_original_state:
             async with nested_context(app) as maybe_nested_state:
                 if maybe_nested_state is None and maybe_original_state is None:
@@ -261,7 +262,7 @@ def _merge_lifespan_context(
                 else:
                     yield {**(maybe_nested_state or {}), **(maybe_original_state or {})}
 
-    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]
 
 
 class _DefaultLifespan:
@@ -612,7 +613,7 @@ def get_request_handler(
                     sse_aiter = iterate_in_threadpool(gen)
 
                 @asynccontextmanager
-                async def _sse_producer_cm() -> AsyncIterator[
+                async def _sse_producer_cm() -> AsyncGenerator[
                     ObjectReceiveStream[bytes]
                 ]:
                     # Use a memory stream to decouple generator iteration
@@ -2379,7 +2380,7 @@ class _FrontendRouteGroup(BaseRoute):
         dependant: Dependant,
         dependency_overrides_provider: Any | None,
         embed_body_fields: bool,
-    ) -> AsyncIterator[SolvedDependency]:
+    ) -> AsyncGenerator[SolvedDependency]:
         request = Request(scope, receive, send)
         previous_inner_astack = scope.get("fastapi_inner_astack", _SCOPE_MISSING)
         previous_function_astack = scope.get("fastapi_function_astack", _SCOPE_MISSING)
