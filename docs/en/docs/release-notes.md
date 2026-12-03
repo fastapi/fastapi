@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.165.1 (2026-12-03)
+
 ### Fixes
 
 * 🐛 Fix multiple file upload pickers in Swagger UI. PR [#16861](https://github.com/fastapi/fastapi/pull/16861) by [@tiangolo](https://github.com/tiangolo).
