@@ -77,6 +77,13 @@ def test_swagger_ui_file_format_only_applies_to_uploaded_bytes():
     response = openapi["paths"]["/"]["post"]["responses"]["200"]["content"]
     assert "format" not in response["application/json"]["schema"]["items"]
 
+    client = TestClient(app)
+    result = client.post(
+        "/", files={"files": ("a.txt", b"hello"), "text": (None, "label")}
+    )
+    assert result.status_code == 200, result.text
+    assert result.json() == ["hello"]
+
 
 @pytest.mark.parametrize(
     "path",
