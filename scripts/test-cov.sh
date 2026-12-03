@@ -3,4 +3,4 @@
 set -e
 set -x
 
-bash scripts/test.sh --cov --cov-context=test ${@}
+bash scripts/test.sh --cov --cov-context=test "$@"
