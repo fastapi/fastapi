@@ -1,8 +1,10 @@
+from collections.abc import Sequence
 from typing import Annotated
 
 import pytest
 from fastapi import FastAPI, File, UploadFile
 from fastapi.testclient import TestClient
+from pydantic import Field
 
 from .utils import get_body_model_name
 
@@ -39,6 +41,7 @@ def test_list_schema(path: str):
                 "type": "array",
                 "items": {
                     "type": "string",
+                    "format": "binary",
                     "contentMediaType": "application/octet-stream",
                 },
                 "title": "P",
@@ -48,6 +51,38 @@ def test_list_schema(path: str):
         "title": body_model_name,
         "type": "object",
     }
+
+
+def test_swagger_ui_file_format_only_applies_to_uploaded_bytes():
+    app = FastAPI()
+
+    Text = Annotated[
+        str, Field(json_schema_extra={"contentMediaType": "application/octet-stream"})
+    ]
+
+    @app.post("/")
+    def upload(
+        files: Annotated[Sequence[bytes], File()], text: Annotated[list[Text], File()]
+    ) -> Sequence[bytes]:
+        return files
+
+    openapi = app.openapi()
+    body = get_body_model_name(openapi, "/")
+    properties = openapi["components"]["schemas"][body]["properties"]
+    assert properties["files"]["items"]["format"] == "binary"
+    assert properties["text"]["items"] == {
+        "type": "string",
+        "contentMediaType": "application/octet-stream",
+    }
+    response = openapi["paths"]["/"]["post"]["responses"]["200"]["content"]
+    assert "format" not in response["application/json"]["schema"]["items"]
+
+    client = TestClient(app)
+    result = client.post(
+        "/", files={"files": ("a.txt", b"hello"), "text": (None, "label")}
+    )
+    assert result.status_code == 200, result.text
+    assert result.json() == ["hello"]
 
 
 @pytest.mark.parametrize(
@@ -120,6 +155,7 @@ def test_list_alias_schema(path: str):
                 "type": "array",
                 "items": {
                     "type": "string",
+                    "format": "binary",
                     "contentMediaType": "application/octet-stream",
                 },
                 "title": "P Alias",
@@ -229,6 +265,7 @@ def test_list_validation_alias_schema(path: str):
                 "type": "array",
                 "items": {
                     "type": "string",
+                    "format": "binary",
                     "contentMediaType": "application/octet-stream",
                 },
                 "title": "P Val Alias",
@@ -349,6 +386,7 @@ def test_list_alias_and_validation_alias_schema(path: str):
                 "type": "array",
                 "items": {
                     "type": "string",
+                    "format": "binary",
                     "contentMediaType": "application/octet-stream",
                 },
                 "title": "P Val Alias",
