@@ -75,7 +75,6 @@ But you can instruct **FastAPI** to treat it as another body key using `Body`:
 
 {* ../../docs_src/body_multiple_params/tutorial003.py hl[23] *}
 
-
 In this case, **FastAPI** will expect a body like:
 
 ```JSON
@@ -98,7 +97,7 @@ Again, it will convert the data types, validate, document, etc.
 
 ## Multiple body params and query { #multiple-body-params-and-query }
 
-Of course, you can also declare additional query parameters whenever you need, additional to any body parameters.
+Of course, you can also declare extra query parameters whenever you need, in addition to any body parameters.
 
 As, by default, singular values are interpreted as query parameters, you don't have to explicitly add a `Query`, you can just do:
 
@@ -109,7 +108,6 @@ q: str | None = None
 For example:
 
 {* ../../docs_src/body_multiple_params/tutorial004.py hl[28] *}
-
 
 /// note
 
@@ -132,7 +130,6 @@ item: Annotated[Item, Body(embed=True)]
 as in:
 
 {* ../../docs_src/body_multiple_params/tutorial005.py hl[17] *}
-
 
 In this case **FastAPI** will expect a body like:
 
