@@ -94,7 +94,7 @@ Again, doing just that declaration, with **FastAPI** you get:
 
 ## Special types and validation { #special-types-and-validation }
 
-Apart from normal singular types like `str`, `int`, `float`, etc. you can use more complex singular types that inherit from `str`.
+Apart from standard types like `str`, `int`, `float`, etc., you can use more complex types that inherit from `str`.
 
 To see all the options you have, check out [Pydantic's Type Overview](https://pydantic.dev/docs/validation/latest/concepts/types/). You will see some examples in the next chapter.
 
