@@ -8,15 +8,16 @@ from fastapi import __version__
 from fastapi.telemetry._api import (
     _HTTP_METHODS,
     _REQUEST_TELEMETRY_KEY,
+    SeverityNumber,
     TelemetryConfig,
     _exception_type,
+    _logs,
     _normal_websocket_disconnect,
     _RequestTelemetry,
     _unconfigured,
 )
-from opentelemetry import _logs, metrics, propagate, trace
 from opentelemetry import context as otel_context
-from opentelemetry._logs import SeverityNumber
+from opentelemetry import metrics, propagate, trace
 from opentelemetry.metrics import Histogram, UpDownCounter
 from opentelemetry.propagators.textmap import Getter
 from opentelemetry.trace import SpanKind, StatusCode
@@ -329,14 +330,15 @@ class NativeTelemetry:
             span=span,
             span_method=span_method,
             tracer=tracer if config["operation_spans"] else None,
-            logger=_logs.get_logger(
-                "fastapi",
-                __version__,
-                config["logger_provider"],
-                schema_url=_SCHEMA_URL,
-            )
-            if logging
-            else None,
+            logger=(
+                (config["logger_provider"] or _logs.get_logger_provider()).get_logger(
+                    "fastapi",
+                    version=__version__,
+                    schema_url=_SCHEMA_URL,
+                )
+                if logging
+                else None
+            ),
             _mount_prefix=scope.get("app_root_path", scope.get("root_path", "")).rstrip(
                 "/"
             ),

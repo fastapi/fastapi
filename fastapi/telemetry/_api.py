@@ -7,7 +7,6 @@ from typing import Annotated, Any
 from annotated_doc import Doc
 from fastapi.exceptions import RequestValidationError, WebSocketRequestValidationError
 from opentelemetry import context as otel_context
-from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
 from opentelemetry.context import Context
 from opentelemetry.metrics import MeterProvider
 from opentelemetry.trace import Span, StatusCode, Tracer, TracerProvider
@@ -15,6 +14,16 @@ from starlette.exceptions import HTTPException, WebSocketException
 from starlette.requests import Request
 from starlette.websockets import WebSocket, WebSocketDisconnect
 from typing_extensions import TypedDict
+
+try:
+    # 1.46 moved this API and deprecated opentelemetry._logs.
+    from opentelemetry import logs as _logs
+except ImportError:  # opentelemetry-api < 1.46
+    from opentelemetry import _logs
+
+Logger = _logs.Logger
+LoggerProvider = _logs.LoggerProvider
+SeverityNumber = _logs.SeverityNumber
 
 _HTTP_METHODS = frozenset(
     {
@@ -269,6 +278,8 @@ _DEFERRED_PROVIDERS = frozenset(
         ("opentelemetry.trace", "ProxyTracerProvider"),
         ("opentelemetry.metrics._internal", "_ProxyMeterProvider"),
         ("opentelemetry._logs._internal", "ProxyLoggerProvider"),
+        # 1.46 moved the default logger provider with the logs API.
+        ("opentelemetry.logs._internal", "ProxyLoggerProvider"),
     }
 )
 

@@ -8,8 +8,8 @@ from urllib.parse import urlsplit
 from anyio.to_thread import run_sync
 from fastapi.exceptions import FastAPIError
 from fastapi.logger import logger
-from fastapi.telemetry._api import TelemetryConfig, _unconfigured
-from opentelemetry import _logs, metrics, trace
+from fastapi.telemetry._api import TelemetryConfig, _logs, _unconfigured
+from opentelemetry import metrics, trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _lock = threading.RLock()
