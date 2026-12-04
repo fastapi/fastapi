@@ -8,7 +8,6 @@ First, you have to import it:
 
 {* ../../docs_src/body_fields/tutorial001.py hl[4] *}
 
-
 /// warning
 
 Notice that `Field` is imported directly from `pydantic`, not from `fastapi` as are all the rest (`Query`, `Path`, `Body`, etc).
