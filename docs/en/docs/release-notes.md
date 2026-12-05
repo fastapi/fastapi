@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.165.2 (2026-12-05)
+
 ### Fixes
 
 * 🐛 Fix OpenTelemetry 1.46 logging compatibility. PR [#16881](https://github.com/fastapi/fastapi/pull/16881) by [@tiangolo](https://github.com/tiangolo).
