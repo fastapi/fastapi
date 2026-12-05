@@ -11,6 +11,10 @@ hide:
 
 * 📝 Document CSRF risks when using Pydantic's `Json` type. PR [#16866](https://github.com/fastapi/fastapi/pull/16866) by [@tiangolo](https://github.com/tiangolo).
 
+### Internal
+
+* 🔧 Publish coverage reports with Artifact Viewer. PR [#16880](https://github.com/fastapi/fastapi/pull/16880) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.165.1 (2026-12-03)
 
 ### Fixes
