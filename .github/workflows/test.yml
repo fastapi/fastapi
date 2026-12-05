@@ -157,14 +157,14 @@ jobs:
           COVERAGE_FILE: coverage/.coverage.${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.deprecated-tests}}
           CONTEXT: ${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.deprecated-tests}}
           PYTEST_OPTIONS: ${{ (matrix.without-httpx2 == 'true') && '-W ignore::UserWarning' || '' }}
-      # Do not store coverage for all possible combinations to avoid file size max errors in Smokeshow
       - name: Store coverage files
         if: matrix.coverage == 'coverage'
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: coverage-${{ runner.os }}-${{ matrix.python-version }}-${{ matrix.deprecated-tests}}-${{ hashFiles('**/coverage/.coverage.*') }}
+          name: coverage-data-${{ runner.os }}-${{ matrix.python-version }}-${{ matrix.deprecated-tests }}
           path: coverage
           include-hidden-files: true
+          overwrite: true
 
   benchmark:
     needs:
@@ -307,18 +307,34 @@ jobs:
       - name: Get coverage files
         uses: actions/download-artifact@v8.0.2
         with:
-          pattern: coverage-*
+          pattern: coverage-data-*
           path: coverage
           merge-multiple: true
-      - run: ls -la coverage
       - run: uv run coverage combine coverage
-      - run: uv run coverage html --title "Coverage for ${{ github.sha }}"
+      - name: Generate coverage reports
+        run: |
+          uv run coverage html --fail-under=0 --title "Coverage for $GITHUB_SHA"
+          total=$(uv run coverage report --format=total --precision=2 --fail-under=0)
+          printf '{"coverage": %s}\n' "$total" > summary.json
       - name: Store coverage HTML
+        id: coverage-html
         uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-html
           path: htmlcov
-          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+      - name: Store coverage summary
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-summary
+          path: summary.json
+          if-no-files-found: error
+          overwrite: true
+      - name: Link to the coverage report
+        env:
+          ARTIFACT_ID: ${{ steps.coverage-html.outputs.artifact-id }}
+        run: echo "[Coverage report](https://artifact-viewer.fastapicloud.dev/artifacts/$GITHUB_REPOSITORY/$ARTIFACT_ID/)" >> "$GITHUB_STEP_SUMMARY"
       - run: uv run coverage report --fail-under=100
 
   # https://github.com/marketplace/actions/alls-green#why

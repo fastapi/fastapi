@@ -17,6 +17,8 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'astral-sh/setup-uv@v10.4.0'
         - 'tiangolo/pr-submit@0.0.1'
+    '.github/workflows/coverage-status.yml':
+        - 'tiangolo/artifact-viewer@0.0.1'
     '.github/workflows/create-draft-release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
@@ -47,11 +49,6 @@ workflows:
         - 'tiangolo/pr-submit@0.0.1'
     '.github/workflows/publish.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-python@v7.1.0'
-        - 'astral-sh/setup-uv@v10.4.0'
-    '.github/workflows/smokeshow.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/download-artifact@v8.0.2'
         - 'actions/setup-python@v7.1.0'
         - 'astral-sh/setup-uv@v10.4.0'
     '.github/workflows/sponsors.yml':
@@ -177,6 +174,11 @@ dependencies:
         commit: 'sha1-b5b5b37504aa4183270bd3d855c52a67f212be35'
         owner_id: 46427759
         repo_id: 434447646
+    'tiangolo/artifact-viewer@0.0.1':
+        ref: '0.0.1'
+        commit: 'sha1-12a42514ef1e5b20269f8e2ccd1dff0861987746'
+        owner_id: 1326112
+        repo_id: 1483846098
     'tiangolo/issue-manager@0.8.1':
         ref: '0.8.1'
         commit: 'sha1-dc846170c36eb62fb434b3d943b36399fe240fb5'
