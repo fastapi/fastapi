@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix OpenTelemetry 1.46 logging compatibility. PR [#16881](https://github.com/fastapi/fastapi/pull/16881) by [@tiangolo](https://github.com/tiangolo).
+
 ### Docs
 
 * 📝 Document CSRF risks when using Pydantic's `Json` type. PR [#16866](https://github.com/fastapi/fastapi/pull/16866) by [@tiangolo](https://github.com/tiangolo).
