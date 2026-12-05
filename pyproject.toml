@@ -170,7 +170,6 @@ github-actions = [
     "pydantic-settings >=2.1.0,<3.0.0",
     "pygithub >=2.3.0,<3.0.0",
     "pyyaml >=5.3.1,<7.0.0",
-    "smokeshow >=0.5.0",
 ]
 tests = [
     "opentelemetry-instrumentation-fastapi>=0.65b0",
