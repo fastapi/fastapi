@@ -1,7 +1,7 @@
 from typing import Any
 
 import pytest
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, WebSocket
 from fastapi.testclient import TestClient
 from inline_snapshot import snapshot
 from pydantic import BaseModel
@@ -91,6 +91,17 @@ def test_callbacks_from_included_router_keep_include_prefix():
     assert list(get_callbacks(openapi)["event_callback"]) == [
         "/hooks{$request.query.callback_url}/events"
     ]
+
+
+def test_non_http_routes_in_included_callback_router_are_skipped():
+    callback_router = make_callback_router()
+
+    @callback_router.websocket("/ws")
+    async def ws_callback(websocket: WebSocket):  # pragma: no cover
+        pass
+
+    openapi = get_openapi_for_callbacks(include_in_parent(callback_router))
+    assert list(get_callbacks(openapi)) == ["event_callback"]
 
 
 def test_callbacks_from_included_router_openapi_schema():
