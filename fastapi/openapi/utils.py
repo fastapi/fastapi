@@ -377,20 +377,22 @@ def get_openapi_path(
                     operation["requestBody"] = request_body_oai
             if route.callbacks:
                 callbacks = {}
-                for callback in route.callbacks:
-                    if isinstance(callback, routing.APIRoute):
-                        (
-                            cb_path,
-                            cb_security_schemes,
-                            cb_definitions,
-                        ) = get_openapi_path(
-                            route=cast(routing._APIRouteLike, callback),
-                            operation_ids=operation_ids,
-                            model_name_map=model_name_map,
-                            field_mapping=field_mapping,
-                            separate_input_output_schemas=separate_input_output_schemas,
-                        )
-                        callbacks[callback.name] = {callback.path: cb_path}
+                for callback_context in routing.iter_route_contexts(route.callbacks):
+                    callback = _get_api_route_for_openapi(callback_context)
+                    if callback is None:
+                        continue
+                    (
+                        cb_path,
+                        cb_security_schemes,
+                        cb_definitions,
+                    ) = get_openapi_path(
+                        route=callback,
+                        operation_ids=operation_ids,
+                        model_name_map=model_name_map,
+                        field_mapping=field_mapping,
+                        separate_input_output_schemas=separate_input_output_schemas,
+                    )
+                    callbacks[callback.name] = {callback.path: cb_path}
                 operation["callbacks"] = callbacks
             if route.status_code is not None:
                 status_code = str(route.status_code)
