@@ -805,6 +805,9 @@ def get_request_handler(
                         response = actual_response_class(content, **response_args)
                     if not is_body_allowed_for_status_code(response.status_code):
                         response.body = b""
+                        content_length = response.headers.get("content-length")
+                        if content_length is not None:
+                            del response.headers["content-length"]
                     response.headers.raw.extend(solved_result.response.headers.raw)
         if errors:
             validation_error = RequestValidationError(
