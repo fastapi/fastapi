@@ -1,6 +1,6 @@
 """FastAPI framework, high performance, easy to learn, fast to code, ready for production"""
 
-__version__ = "0.156.8"
+__version__ = "0.165.2"
 
 from starlette import status as status
 

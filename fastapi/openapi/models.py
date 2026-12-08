@@ -14,9 +14,7 @@ from typing_extensions import TypedDict
 from typing_extensions import deprecated as typing_deprecated
 
 try:
-    import email_validator
-
-    assert email_validator  # make autoflake ignore the unused import
+    import email_validator  # noqa: F401
     from pydantic import EmailStr
 except ImportError:  # pragma: no cover
 
@@ -348,7 +346,7 @@ class HTTPBase(SecurityBase):
 
 
 class HTTPBearer(HTTPBase):
-    scheme: Literal["bearer"] = "bearer"
+    scheme: Literal["bearer"] = "bearer"  # ty: ignore[incompatible-mutable-override]
     bearerFormat: str | None = None
 
 

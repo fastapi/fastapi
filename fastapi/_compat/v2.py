@@ -161,7 +161,7 @@ class ModelField:
                 Field(**field_dict["attributes"]),
             )
             self._type_adapter: TypeAdapter[Any] = TypeAdapter(
-                Annotated[annotated_args],  # ty: ignore[invalid-type-form]
+                cast(Any, Annotated[annotated_args]),  # ty: ignore[invalid-type-form]
                 config=self.config,
             )
 
@@ -244,11 +244,35 @@ class ModelField:
         return id(self)
 
 
-def _has_computed_fields(field: ModelField) -> bool:
-    computed_fields = field._type_adapter.core_schema.get("schema", {}).get(
-        "computed_fields", []
+def _annotation_has_computed_fields(
+    annotation: Any, *, known_models: set[type[BaseModel]]
+) -> bool:
+    if lenient_issubclass(annotation, BaseModel):
+        if annotation in known_models:
+            return False
+        known_models.add(annotation)
+        if annotation.model_computed_fields:
+            return True
+        return any(
+            _annotation_has_computed_fields(
+                field_info.annotation, known_models=known_models
+            )
+            for field_info in annotation.model_fields.values()
+        )
+    return any(
+        _annotation_has_computed_fields(arg, known_models=known_models)
+        for arg in get_args(annotation)
     )
-    return len(computed_fields) > 0
+
+
+def _has_computed_fields(field: ModelField) -> bool:
+    type_adapter_core_schema = field._type_adapter.core_schema
+    # Dataclasses can have computed fields without being BaseModel subclasses.
+    if type_adapter_core_schema.get("schema", {}).get("computed_fields", []):
+        return True
+    return _annotation_has_computed_fields(
+        field.field_info.annotation, known_models=set()
+    )
 
 
 def get_schema_from_model_field(
@@ -261,11 +285,9 @@ def get_schema_from_model_field(
     separate_input_output_schemas: bool = True,
     field_alias: str | None = None,
 ) -> dict[str, Any]:
-    override_mode: Literal["validation"] | None = (
-        None
-        if (separate_input_output_schemas or _has_computed_fields(field))
-        else "validation"
-    )
+    override_mode: Literal["validation"] | None = None
+    if not separate_input_output_schemas:
+        override_mode = None if _has_computed_fields(field) else "validation"
     if field_alias is None:
         field_alias = (
             (field.validation_alias or field.alias)
@@ -378,7 +400,7 @@ def serialize_sequence_value(*, field: ModelField, value: Any) -> Sequence[Any]:
             origin_type = get_origin(union_arg) or union_arg
             break
     assert issubclass(origin_type, shared.sequence_types)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-    return shared.sequence_annotation_to_type[origin_type](value)  # type: ignore[no-any-return,index]  # ty: ignore[invalid-return-type]
+    return shared.sequence_annotation_to_type[origin_type](value)  # type: ignore[no-any-return,index]  # ty: ignore[invalid-explicit-return]
 
 
 def get_missing_field_error(loc: tuple[int | str, ...]) -> dict[str, Any]:
@@ -386,14 +408,47 @@ def get_missing_field_error(loc: tuple[int | str, ...]) -> dict[str, Any]:
         "Field required", [{"type": "missing", "loc": loc, "input": {}}]
     ).errors(include_url=False)[0]
     error["input"] = None
-    return error  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+    return error  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]
+
+
+def _add_swagger_ui_file_format(schema: JsonSchemaValue) -> None:
+    # Swagger UI needs format: binary on array items to render file pickers.
+    # If Swagger UI support is dropped, remove this hook and the format in UploadFile.
+    if (
+        schema.get("contentMediaType") == "application/octet-stream"
+        and "contentEncoding" not in schema
+    ):
+        schema.setdefault("format", "binary")
+    if isinstance(items := schema.get("items"), dict):
+        _add_swagger_ui_file_format(items)
+    for keyword in ("anyOf", "prefixItems"):
+        for item in schema.get(keyword, []):
+            if isinstance(item, dict):
+                _add_swagger_ui_file_format(item)
 
 
 def create_body_model(
-    *, fields: Sequence[ModelField], model_name: str
+    *, fields: Sequence[ModelField], model_name: str, config: ConfigDict | None = None
 ) -> type[BaseModel]:
-    field_params = {f.name: (f.field_info.annotation, f.field_info) for f in fields}
-    BodyModel: type[BaseModel] = create_model(model_name, **field_params)  # type: ignore[call-overload]  # ty: ignore[no-matching-overload]
+    from fastapi import params
+
+    field_params = {}
+    for field in fields:
+        field_info = field.field_info
+        annotation = field_info.annotation
+        if isinstance(field_info, params.File) and (
+            shared.is_bytes_or_nonable_bytes_annotation(annotation)
+            or shared.is_bytes_sequence_annotation(annotation)
+        ):
+            field_info = copy(field_info)
+            field_info.metadata = [
+                Field(json_schema_extra=_add_swagger_ui_file_format),
+                *field_info.metadata,
+            ]
+        field_params[field.name] = (annotation, field_info)
+    BodyModel: type[BaseModel] = create_model(
+        model_name, __config__=config, **field_params
+    )  # type: ignore[call-overload]  # ty: ignore[no-matching-overload]
     return BodyModel
 
 

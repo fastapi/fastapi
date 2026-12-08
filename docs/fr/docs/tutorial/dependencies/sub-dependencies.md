@@ -10,7 +10,7 @@ Elles peuvent être aussi **profondes** que nécessaire.
 
 Vous pouvez créer une première dépendance (« dependable ») comme :
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[8:9] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[8:9] *}
 
 Elle déclare un paramètre de requête optionnel `q` de type `str`, puis le retourne simplement.
 
@@ -20,7 +20,7 @@ C'est assez simple (pas très utile), mais cela nous aidera à nous concentrer s
 
 Vous pouvez ensuite créer une autre fonction de dépendance (un « dependable ») qui, en même temps, déclare sa propre dépendance (elle est donc aussi un « dependant ») :
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[13] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[13] *}
 
 Concentrons-nous sur les paramètres déclarés :
 
@@ -33,7 +33,7 @@ Concentrons-nous sur les paramètres déclarés :
 
 Nous pouvons ensuite utiliser la dépendance avec :
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[23] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[23] *}
 
 /// note | Remarque
 
@@ -62,16 +62,18 @@ Et il enregistrera la valeur renvoyée dans un <dfn title="Un utilitaire/systèm
 
 Dans un scénario avancé où vous savez que vous avez besoin que la dépendance soit appelée à chaque étape (éventuellement plusieurs fois) dans la même requête au lieu d'utiliser la valeur « mise en cache », vous pouvez définir le paramètre `use_cache=False` lors de l'utilisation de `Depends` :
 
-//// tab | Python 3.10+
+//// tab | Python
 
-```Python hl_lines="1"
-async def needy_dependency(fresh_value: Annotated[str, Depends(get_value, use_cache=False)]):
+```Python hl_lines="2"
+async def needy_dependency(
+    fresh_value: Annotated[str, Depends(get_value, use_cache=False)],
+):
     return {"fresh_value": fresh_value}
 ```
 
 ////
 
-//// tab | Python 3.10+ non annoté
+//// tab | Python non annoté
 
 /// tip | Astuce
 

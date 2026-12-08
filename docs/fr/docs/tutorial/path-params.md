@@ -2,7 +2,7 @@
 
 Vous pouvez déclarer des « paramètres » ou « variables » de chemin avec la même syntaxe utilisée par les chaînes de format Python :
 
-{* ../../docs_src/path_params/tutorial001_py310.py hl[6:7] *}
+{* ../../docs_src/path_params/tutorial001.py hl[6:7] *}
 
 La valeur du paramètre de chemin `item_id` sera transmise à votre fonction dans l'argument `item_id`.
 
@@ -16,7 +16,7 @@ Donc, si vous exécutez cet exemple et allez sur [http://127.0.0.1:8000/items/fo
 
 Vous pouvez déclarer le type d'un paramètre de chemin dans la fonction, en utilisant les annotations de type Python standard :
 
-{* ../../docs_src/path_params/tutorial002_py310.py hl[7] *}
+{* ../../docs_src/path_params/tutorial002.py hl[7] *}
 
 Ici, `item_id` est déclaré comme `int`.
 
@@ -118,13 +118,13 @@ Et vous pouvez aussi avoir un chemin `/users/{user_id}` pour récupérer des don
 
 Comme les *chemins d'accès* sont évalués dans l'ordre, vous devez vous assurer que le chemin `/users/me` est déclaré avant celui de `/users/{user_id}` :
 
-{* ../../docs_src/path_params/tutorial003_py310.py hl[6,11] *}
+{* ../../docs_src/path_params/tutorial003.py hl[6,11] *}
 
 Sinon, le chemin `/users/{user_id}` correspondrait aussi à `/users/me`, « pensant » qu'il reçoit un paramètre `user_id` avec la valeur `"me"`.
 
 De même, vous ne pouvez pas redéfinir un chemin d'accès :
 
-{* ../../docs_src/path_params/tutorial003b_py310.py hl[6,11] *}
+{* ../../docs_src/path_params/tutorial003b.py hl[6,11] *}
 
 Le premier sera toujours utilisé puisque le chemin correspond en premier.
 
@@ -134,13 +134,13 @@ Si vous avez un *chemin d'accès* qui reçoit un *paramètre de chemin*, mais qu
 
 ### Créer une classe `Enum` { #create-an-enum-class }
 
-Importez `Enum` et créez une sous-classe qui hérite de `str` et de `Enum`.
+Importez `StrEnum` et créez une sous-classe qui en hérite.
 
-En héritant de `str`, la documentation de l'API saura que les valeurs doivent être de type `string` et pourra donc s'afficher correctement.
+Les membres de `StrEnum` sont aussi des chaînes de caractères, donc les documents de l'API sauront que les valeurs doivent être de type `string` et les afficheront correctement.
 
 Créez ensuite des attributs de classe avec des valeurs fixes, qui seront les valeurs valides disponibles :
 
-{* ../../docs_src/path_params/tutorial005_py310.py hl[1,6:9] *}
+{* ../../docs_src/path_params/tutorial005.py hl[1,6:9] *}
 
 /// tip | Astuce
 
@@ -148,15 +148,15 @@ Si vous vous demandez, « AlexNet », « ResNet » et « LeNet » sont juste des
 
 ///
 
-### Déclarer un paramètre de chemin { #declare-a-path-parameter }
+### Déclarer un *paramètre de chemin* { #declare-a-path-parameter }
 
 Créez ensuite un *paramètre de chemin* avec une annotation de type utilisant la classe d'énumération que vous avez créée (`ModelName`) :
 
-{* ../../docs_src/path_params/tutorial005_py310.py hl[16] *}
+{* ../../docs_src/path_params/tutorial005.py hl[16] *}
 
 ### Consultez les documents { #check-the-docs }
 
-Comme les valeurs disponibles pour le *paramètre de chemin* sont prédéfinies, la documentation interactive peut les afficher clairement :
+Comme les valeurs disponibles pour le *paramètre de chemin* sont prédéfinies, les documents interactifs peuvent les afficher clairement :
 
 <img src="/img/tutorial/path-params/image03.png">
 
@@ -168,13 +168,13 @@ La valeur du *paramètre de chemin* sera un *membre d'énumération*.
 
 Vous pouvez le comparer avec le *membre d'énumération* dans votre enum `ModelName` :
 
-{* ../../docs_src/path_params/tutorial005_py310.py hl[17] *}
+{* ../../docs_src/path_params/tutorial005.py hl[17] *}
 
 #### Obtenir la *valeur de l'énumération* { #get-the-enumeration-value }
 
-Vous pouvez obtenir la valeur réelle (une `str` dans ce cas) avec `model_name.value`, ou en général, `votre_membre_d_enum.value` :
+Vous pouvez obtenir la valeur réelle (une `str` dans ce cas) avec `model_name.value`, ou en général, `your_enum_member.value` :
 
-{* ../../docs_src/path_params/tutorial005_py310.py hl[20] *}
+{* ../../docs_src/path_params/tutorial005.py hl[20] *}
 
 /// tip | Astuce
 
@@ -188,7 +188,7 @@ Vous pouvez retourner des *membres d'énumération* depuis votre *chemin d'accè
 
 Ils seront convertis vers leurs valeurs correspondantes (des chaînes de caractères ici) avant d'être renvoyés au client :
 
-{* ../../docs_src/path_params/tutorial005_py310.py hl[18,21,23] *}
+{* ../../docs_src/path_params/tutorial005.py hl[18,21,23] *}
 
 Dans votre client, vous recevrez une réponse JSON comme :
 
@@ -213,7 +213,7 @@ OpenAPI ne prend pas en charge une manière de déclarer un *paramètre de chemi
 
 Néanmoins, vous pouvez toujours le faire dans **FastAPI**, en utilisant l'un des outils internes de Starlette.
 
-Et la documentation fonctionnera quand même, même si aucune indication supplémentaire ne sera ajoutée pour dire que le paramètre doit contenir un chemin.
+Et les documents fonctionneront quand même, même si aucune indication supplémentaire ne sera ajoutée pour dire que le paramètre doit contenir un chemin.
 
 ### Convertisseur de chemin { #path-convertor }
 
@@ -227,7 +227,7 @@ Dans ce cas, le nom du paramètre est `file_path`, et la dernière partie, `:pat
 
 Vous pouvez donc l'utiliser ainsi :
 
-{* ../../docs_src/path_params/tutorial004_py310.py hl[6] *}
+{* ../../docs_src/path_params/tutorial004.py hl[6] *}
 
 /// tip | Astuce
 

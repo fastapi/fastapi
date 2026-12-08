@@ -1,20 +1,22 @@
 # Strict Content-Type Checking { #strict-content-type-checking }
 
-By default, **FastAPI** uses strict `Content-Type` header checking for JSON request bodies, this means that JSON requests **must** include a valid `Content-Type` header (e.g. `application/json`) in order for the body to be parsed as JSON.
+By default, **FastAPI** parses a request body as JSON only when the `Content-Type` header indicates JSON, for example `application/json`.
+
+/// warning | Pydantic's `Json` type
+
+Avoid using Pydantic's `Json` type for request data.
+
+For a JSON request body, declare the type you expect directly, for example `Item`. Don't wrap the body type in Pydantic's `Json[Item]`.
+
+That type asks Pydantic to decode JSON from a string or bytes during validation. An endpoint declared this way can accept JSON sent as `text/plain` even with `strict_content_type=True`.
+
+A browser can send a plain-text request across origins without a CORS preflight. The endpoint can change state even if the browser prevents the sending page from reading the response.
+
+///
 
 ## CSRF Risk { #csrf-risk }
 
-This default behavior provides protection against a class of **Cross-Site Request Forgery (CSRF)** attacks in a very specific scenario.
-
-These attacks exploit the fact that browsers allow scripts to send requests without doing any CORS preflight check when they:
-
-* don't have a `Content-Type` header (e.g. using `fetch()` with a `Blob` body)
-* and don't send any authentication credentials.
-
-This type of attack is mainly relevant when:
-
-* the application is running locally (e.g. on `localhost`) or in an internal network
-* and the application doesn't have any authentication, it expects that any request from the same network can be trusted.
+Strict content-type checking helps protect JSON endpoints against **cross-site request forgery (CSRF)** when an app runs on `localhost` or an internal network and trusts requests from that network without authentication.
 
 ## Example Attack { #example-attack }
 
@@ -56,10 +58,7 @@ And that malicious website sends requests using `fetch()` with a `Blob` body to 
 http://localhost:8000/v1/agents/multivac
 ```
 
-Even though the host of the malicious website and the local app is different, the browser won't trigger a CORS preflight request because:
-
-* It's running without any authentication, it doesn't have to send any credentials.
-* The browser thinks it's not sending JSON (because of the missing `Content-Type` header).
+In this example, the request has no `Content-Type` header or other headers that would trigger a CORS preflight. The local API accepts requests without credentials because it trusts access from the local network.
 
 Then the malicious website could make the local AI agent send angry messages to the user's ex-boss... or worse. 😅
 
@@ -69,15 +68,13 @@ If your app is in the open internet, you wouldn't "trust the network" and let an
 
 Attackers could simply run a script to send requests to your API, no need for browser interaction, so you are probably already securing any privileged endpoints.
 
-In that case **this attack / risk doesn't apply to you**.
-
-This risk and attack is mainly relevant when the app runs on the **local network** and that is the **only assumed protection**.
+The example above relies on the local network being the app's only protection.
 
 ## Allowing Requests Without Content-Type { #allowing-requests-without-content-type }
 
 If you need to support clients that don't send a `Content-Type` header, you can disable strict checking by setting `strict_content_type=False`:
 
-{* ../../docs_src/strict_content_type/tutorial001_py310.py hl[4] *}
+{* ../../docs_src/strict_content_type/tutorial001.py hl[4] *}
 
 With this setting, requests without a `Content-Type` header will have their body parsed as JSON, which is the same behavior as older versions of FastAPI.
 

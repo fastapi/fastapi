@@ -1,13 +1,13 @@
-from collections.abc import Callable, Iterator, MutableMapping, Sequence
+from collections.abc import Callable, Generator, MutableMapping, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from time import time_ns
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from annotated_doc import Doc
 from fastapi.exceptions import RequestValidationError, WebSocketRequestValidationError
 from opentelemetry import context as otel_context
-from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
 from opentelemetry.context import Context
 from opentelemetry.metrics import MeterProvider
 from opentelemetry.trace import Span, StatusCode, Tracer, TracerProvider
@@ -15,6 +15,13 @@ from starlette.exceptions import HTTPException, WebSocketException
 from starlette.requests import Request
 from starlette.websockets import WebSocket, WebSocketDisconnect
 from typing_extensions import TypedDict
+
+# OpenTelemetry 1.46 made the logs modules public. Type check against our minimum.
+_USE_LEGACY_LOGS = find_spec("opentelemetry.logs") is None
+if TYPE_CHECKING or _USE_LEGACY_LOGS:
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+else:  # pragma: no cover - OpenTelemetry >= 1.46
+    from opentelemetry.logs import Logger, LoggerProvider, SeverityNumber
 
 _HTTP_METHODS = frozenset(
     {
@@ -204,7 +211,7 @@ def _traced_operation(
     request_telemetry: _RequestTelemetry,
     name: str,
     function: Callable[..., Any] | None,
-) -> Iterator[None]:
+) -> Generator[None]:
     assert request_telemetry.tracer is not None
     attributes = {}
     if function is not None:
@@ -269,6 +276,7 @@ _DEFERRED_PROVIDERS = frozenset(
         ("opentelemetry.trace", "ProxyTracerProvider"),
         ("opentelemetry.metrics._internal", "_ProxyMeterProvider"),
         ("opentelemetry._logs._internal", "ProxyLoggerProvider"),
+        ("opentelemetry.logs._internal", "ProxyLoggerProvider"),
     }
 )
 

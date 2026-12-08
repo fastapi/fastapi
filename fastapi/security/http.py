@@ -67,7 +67,7 @@ class HTTPAuthorizationCredentials(BaseModel):
 
 
 class HTTPBase(SecurityBase):
-    model: HTTPBaseModel
+    model: HTTPBaseModel  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,
