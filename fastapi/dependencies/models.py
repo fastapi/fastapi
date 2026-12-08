@@ -1,5 +1,6 @@
 import inspect
 import sys
+import weakref
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache, partial
@@ -61,16 +62,60 @@ _CALLABLE_CLASSIFICATION_CACHE_SIZE = 4096
 
 
 class _CallIdentity:
-    __slots__ = ("call",)
+    """Identity of a callable, used as the key of the classification caches.
+
+    The callable is held weakly when possible, so classifying a short-lived
+    callable (e.g. a ``lambda: client`` dependency override) does not keep
+    it, and everything it closes over, alive in the cache forever.
+    Callables that cannot be weakly referenced (some builtins) fall back to
+    a strong reference, as before.
+    """
+
+    __slots__ = ("_weak_call", "_strong_call", "_id")
 
     def __init__(self, call: Callable[..., Any]) -> None:
-        self.call = call
+        self._id = id(call)
+        try:
+            self._weak_call: weakref.ReferenceType[Callable[..., Any]] | None = (
+                weakref.ref(call)
+            )
+            self._strong_call: Callable[..., Any] | None = None
+        except TypeError:
+            # Not weak-referenceable (e.g. some builtins): fall back to a
+            # strong reference, as before.
+            self._weak_call = None
+            self._strong_call = call
+
+    def _resolve_call(self) -> Callable[..., Any] | None:
+        if self._weak_call is not None:
+            return self._weak_call()
+        return self._strong_call
+
+    @property
+    def call(self) -> Callable[..., Any]:
+        call = self._resolve_call()
+        # The referent is alive while the callable is being classified: the
+        # caller holds it for the duration of the call, so a cache miss can
+        # only happen with a live referent.
+        assert call is not None, "classified callable was collected"
+        return call
 
     def __hash__(self) -> int:
-        return id(self.call)
+        return self._id
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, _CallIdentity) and self.call is other.call
+        if not isinstance(other, _CallIdentity):
+            return False
+        if self._id != other._id:
+            return False
+        this_call = self._resolve_call()
+        other_call = other._resolve_call()
+        if this_call is None or other_call is None:
+            # A collected callable never equals a live one, and two
+            # collected ones must not match either: a new callable reusing
+            # the id must not hit the stale cache entry.
+            return False
+        return this_call is other_call
 
 
 def _get_oauth_scopes(*, dependant: Dependant) -> list[str]:

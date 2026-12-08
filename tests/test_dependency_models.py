@@ -1,3 +1,5 @@
+import gc
+import weakref
 from collections.abc import AsyncGenerator, Callable, Generator
 from typing import Any
 
@@ -93,6 +95,110 @@ def test_callable_classification_is_shared_by_call() -> None:
         assert cache_info.hits == 1
         assert cache_info.misses == 1
         assert cache_info.maxsize == 4096
+
+
+def test_classification_caches_do_not_retain_callables() -> None:
+    _is_gen_callable_cached.cache_clear()
+    _is_async_gen_callable_cached.cache_clear()
+    _is_coroutine_callable_cached.cache_clear()
+
+    def make_closure() -> tuple[Callable[[], Any], weakref.ReferenceType[Any]]:
+        class Captured:
+            pass
+
+        captured = Captured()
+        return (lambda: captured), weakref.ref(captured)
+
+    for _ in range(3):
+        closure, captured_ref = make_closure()
+        closure_ref = weakref.ref(closure)
+
+        assert not _is_gen_callable(closure)
+        assert not _is_async_gen_callable(closure)
+        assert not _is_coroutine_callable(closure)
+
+        del closure
+        gc.collect()
+
+        assert closure_ref() is None
+        assert captured_ref() is None
+
+
+def test_classification_caches_do_not_retain_bound_methods() -> None:
+    _is_gen_callable_cached.cache_clear()
+    _is_async_gen_callable_cached.cache_clear()
+    _is_coroutine_callable_cached.cache_clear()
+
+    class Service:
+        def get_thing(self) -> None:
+            pass  # pragma: no cover
+
+    service = Service()
+    service_ref = weakref.ref(service)
+    method = service.get_thing
+    method_ref = weakref.ref(method)
+
+    assert not _is_gen_callable(method)
+    assert not _is_async_gen_callable(method)
+    assert not _is_coroutine_callable(method)
+
+    del method
+    del service
+    gc.collect()
+
+    assert method_ref() is None
+    assert service_ref() is None
+
+
+def test_classification_of_builtin_callables() -> None:
+    _is_gen_callable_cached.cache_clear()
+    _is_async_gen_callable_cached.cache_clear()
+    _is_coroutine_callable_cached.cache_clear()
+
+    # Builtins cannot be weakly referenced, so they use the strong-ref
+    # fallback and must still be cached.
+    for _ in range(2):
+        assert not _is_gen_callable(len)
+        assert not _is_async_gen_callable(len)
+        assert not _is_coroutine_callable(len)
+
+    for cached_function in (
+        _is_gen_callable_cached,
+        _is_async_gen_callable_cached,
+        _is_coroutine_callable_cached,
+    ):
+        cache_info = cached_function.cache_info()
+        assert cache_info.hits == 1
+        assert cache_info.misses == 1
+
+
+def test_classification_is_not_confused_by_id_reuse() -> None:
+    _is_gen_callable_cached.cache_clear()
+
+    def make_generator() -> Callable[[], Any]:
+        def gen() -> Generator[None, None, None]:
+            yield  # pragma: no cover
+
+        return gen
+
+    gen = make_generator()
+    gen_id = id(gen)
+    assert _is_gen_callable(gen)
+    del gen
+    gc.collect()
+
+    # Allocate sync callables until one reuses the freed id. It must not
+    # hit the stale cache entry left by the collected generator.
+    reused: Callable[[], Any] | None = None
+    for _ in range(10_000):
+        candidate = lambda: None  # noqa: E731
+        if id(candidate) == gen_id:
+            reused = candidate
+            break
+    assert reused is not None, (
+        "the collected generator was never freed, so its id could not be reused"
+    )
+    assert not _is_gen_callable(reused)
 
 
 def test_callable_classification_cache_supports_large_apps() -> None:
