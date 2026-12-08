@@ -2581,9 +2581,7 @@ class APIRouter(routing.Router):
                 """
                 A list of startup event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2593,10 +2591,7 @@ class APIRouter(routing.Router):
                 """
                 A list of shutdown event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2606,11 +2601,10 @@ class APIRouter(routing.Router):
             Lifespan[Any] | None,
             Doc(
                 """
-                A `Lifespan` context manager handler. This replaces `startup` and
-                `shutdown` functions with a single context manager.
+                A [lifespan context manager](https://fastapi.tiangolo.com/advanced/lifespan/#use-a-lifespan-context-manager)
+                for application startup and shutdown.
 
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -6972,10 +6966,10 @@ class APIRouter(routing.Router):
 
     @deprecated(
         """
-        on_event is deprecated, use lifespan event handlers instead.
+        on_event is deprecated, use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/events/).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
         """
     )
     def on_event(
@@ -6992,10 +6986,10 @@ class APIRouter(routing.Router):
         """
         Add an event handler for the router.
 
-        `on_event` is deprecated, use `lifespan` event handlers instead.
+        `on_event` is deprecated. Use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/#alternative-events-deprecated).
         """
 
         def decorator(func: DecoratedCallable) -> DecoratedCallable:

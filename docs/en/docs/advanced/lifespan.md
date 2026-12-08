@@ -14,23 +14,23 @@ Open [http://127.0.0.1:8000/items/1](http://127.0.0.1:8000/items/1). You'll get 
 
 ### Choose what runs at startup { #choose-what-runs-at-startup }
 
-FastAPI calls `get_connection()` once at startup. The code before `yield` opens the database and fills the catalog. Each request gets the connection that the dependency yielded. When you stop the app, FastAPI runs the `finally` block and closes the connection.
+FastAPI calls `get_connection()` once at startup. The code before `yield` opens the database and fills the catalog. Each request gets the connection that the dependency yielded. When you stop the app, FastAPI runs the `finally` block and closes the connection. If you run [multiple worker processes](../deployment/server-workers.md), each worker opens and closes its own connection.
 
 A lifespan dependency can itself depend on other lifespan dependencies. Here, `get_connection()` needs the database settings, so it declares `get_settings` with `scope="lifespan"` too. FastAPI loads the settings first and passes them to `get_connection()`.
 
 The item ID comes from the URL. Keep that part in a regular dependency like `get_item()`, which runs for each request with its item ID and the shared connection.
 
-To make a request against this catalog in a test, see [Testing Lifespan Dependencies](testing-events.md).
+To make a request against this catalog in a test, see [Testing Lifespan Dependencies](testing-lifespan.md).
 
 ### Run a dependency for the whole application { #run-a-dependency-for-the-whole-application }
 
-Sometimes you want to run a task at startup even if no endpoint needs its return value. For example, if `check_schema()` verifies that the database is ready, register it as an application dependency.
+Sometimes you want to run a task at startup even if no endpoint needs its return value. For example, the [SQL tutorial](../tutorial/sql-databases.md#create-database-tables-on-startup) registers the function that creates the tables as an application dependency.
 
 ```Python
-app = FastAPI(dependencies=[Depends(check_schema, scope="lifespan")])
+app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
 ```
 
-FastAPI runs the check before serving requests. If the task also needs cleanup, it can use `yield` the same way as `get_connection()`.
+FastAPI creates the tables before serving requests. If the task also needs cleanup, it can use `yield` the same way as `get_connection()`.
 
 ## Included routers and mounted applications { #included-routers-and-mounted-applications }
 
@@ -47,6 +47,8 @@ FastAPI also supports Starlette's lower-level lifespan interface. If you already
 {* ../../docs_src/events/tutorial003.py hl[13:19,22] *}
 
 In this example, the code before `yield` makes the model available to `/predict`. The code after `yield` clears the models when the app shuts down.
+
+To convert this example to a lifespan dependency, remove `@asynccontextmanager` and the unused `app` parameter. Then register the function as an [application dependency](#run-a-dependency-for-the-whole-application).
 
 ## Alternative Events (deprecated) { #alternative-events-deprecated }
 

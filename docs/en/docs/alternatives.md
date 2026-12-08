@@ -428,7 +428,7 @@ It has:
 * Seriously impressive performance.
 * WebSocket support.
 * In-process background tasks.
-* Startup and shutdown events.
+* Lifespan support for application startup and shutdown.
 * Test client built on HTTPX.
 * CORS, GZip, Static Files, Streaming responses.
 * Session and Cookie support.

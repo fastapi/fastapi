@@ -2,7 +2,7 @@
 
 To test an endpoint that uses a lifespan dependency, make the request inside `with TestClient(app) as client`. Entering the block runs startup. Leaving it runs cleanup.
 
-For example, use the catalog app from [Lifespan Dependencies](events.md#share-a-connection-across-requests). Put an empty `__init__.py` and the following `test_main.py` next to `main.py` so the test can import the app from `.main`.
+For example, use the catalog app from [Lifespan Dependencies](lifespan.md#share-a-connection-across-requests). Put an empty `__init__.py` and the following `test_main.py` next to `main.py` so the test can import the app from `.main`.
 
 {* ../../docs_src/events/catalog/test_main.py ln[3:12] hl[9:12] *}
 

@@ -53,7 +53,7 @@ The database session above belongs to one request. Some resources need to stay o
 
 For example, use `Depends(get_connection, scope="lifespan")` to share a database connection across requests. FastAPI opens the connection once at startup and runs the cleanup after `yield` at shutdown.
 
-Try it with a [small SQLite catalog in Lifespan Dependencies](../../advanced/events.md#share-a-connection-across-requests).
+Try it with a [small SQLite catalog in Lifespan Dependencies](../../advanced/lifespan.md#share-a-connection-across-requests).
 
 ## A dependency with `yield` and `try` { #a-dependency-with-yield-and-try }
 
