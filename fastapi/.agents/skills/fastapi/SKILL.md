@@ -246,7 +246,7 @@ Apply shared dependencies at the router level via `dependencies=[Depends(...)]`.
 
 When concurrent dependency calls could exhaust a shared resource, use `Depends(max_concurrency=...)`. Read [dependency concurrency](references/dependencies.md#limit-dependency-concurrency) to choose the limit and share it across routes.
 
-See [the dependency injection reference](references/dependencies.md) for `yield` with `scope`, concurrency limits, and class dependencies.
+Use `Depends(get_pool, scope="lifespan")` to share a resource across requests. See [the dependency injection reference](references/dependencies.md) for scopes, concurrency limits, and class dependencies.
 
 ## Async vs Sync *path operations*
 

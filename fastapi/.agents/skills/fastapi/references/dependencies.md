@@ -64,6 +64,8 @@ def get_user_me(username: UserNameDep):
     return username
 ```
 
+With `scope="lifespan"`, FastAPI calls the dependency once at startup and runs any cleanup after `yield` at shutdown. Each parameter must be another dependency declared with `scope="lifespan"`.
+
 ## Limit dependency concurrency
 
 Use `max_concurrency` when concurrent dependency calls could exhaust a shared resource, such as a database connection pool.

@@ -156,10 +156,10 @@ Underneath, in the ASGI technical specification, this is part of the [Lifespan P
 
 You can read more about the Starlette `lifespan` handlers in [Starlette's  Lifespan' docs](https://starlette.dev/lifespan/).
 
-Including how to handle lifespan state that can be used in other areas of your code.
-
 ///
 
 ## Sub Applications { #sub-applications }
 
 🚨 Keep in mind that these lifespan events (startup and shutdown) will only be executed for the main application, not for [Sub Applications - Mounts](sub-applications.md).
+
+Routes you add with `app.include_router()` belong to the main application. If only one of those routes uses a [lifespan dependency](../tutorial/dependencies/dependencies-with-yield.md#lifespan-dependencies), FastAPI still runs the dependency at startup, even if the route never receives a request.

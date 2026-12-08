@@ -1023,6 +1023,9 @@ class FastAPI(Starlette):
             max_body_size=max_body_size,
             form_limits=form_limits,
         )
+        self.router.lifespan_context = routing._merge_lifespan_context(
+            self.router._lifespan_dependencies, self.router.lifespan_context
+        )
         self.exception_handlers: dict[
             Any, Callable[[Request, Any], Response | Awaitable[Response]]
         ] = {} if exception_handlers is None else dict(exception_handlers)
