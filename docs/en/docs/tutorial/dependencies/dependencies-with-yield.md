@@ -49,23 +49,11 @@ You can use `async` or regular functions.
 
 ## Lifespan dependencies { #lifespan-dependencies }
 
-Suppose you want to serve a small catalog from an in-memory SQLite database. SQLite keeps the catalog as long as its connection stays open, so you want to open one connection and reuse it for every item lookup.
+The database session above belongs to one request. Some resources need to stay open for the application's whole **lifespan**, from startup to shutdown.
 
-The time from application startup to shutdown is the application's **lifespan**. Use `Depends(get_connection, scope="lifespan")` to open the connection before the first request. FastAPI gives each request the same connection and runs the cleanup after `yield` when you stop the app.
+For example, use `Depends(get_connection, scope="lifespan")` to share a database connection across requests. FastAPI opens the connection once at startup and runs the cleanup after `yield` at shutdown.
 
-In this example, `get_settings()` supplies the database name, and `get_connection()` uses it to create the catalog. Save the example as `main.py` and run `uv run fastapi dev`.
-
-{* ../../docs_src/dependencies/tutorial008f.py hl[20,29,31,34,37] *}
-
-Open [http://127.0.0.1:8000/items/1](http://127.0.0.1:8000/items/1). You'll get `{"name": "Coffee"}`.
-
-Open [http://127.0.0.1:8000/items/2](http://127.0.0.1:8000/items/2) and you'll get `{"name": "Tea"}` from the same database.
-
-### Choose what runs at startup { #choose-what-runs-at-startup }
-
-`get_connection()` needs the database settings before it can open the connection. Giving its `get_settings` dependency `scope="lifespan"` too lets FastAPI load the settings once when the app is starting and pass them to `get_connection()`.
-
-The `item_id` comes from the URL, so keep it in the regular dependency, `get_item()`. FastAPI calls `get_item()` for each request with that request's ID and the connection it already opened.
+Try it with a [small SQLite catalog in Lifespan Dependencies](../../advanced/events.md#share-a-connection-across-requests).
 
 ## A dependency with `yield` and `try` { #a-dependency-with-yield-and-try }
 

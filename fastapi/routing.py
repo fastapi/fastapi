@@ -6975,7 +6975,7 @@ class APIRouter(routing.Router):
         on_event is deprecated, use lifespan event handlers instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/events/).
         """
     )
     def on_event(
@@ -6995,7 +6995,7 @@ class APIRouter(routing.Router):
         `on_event` is deprecated, use `lifespan` event handlers instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
         """
 
         def decorator(func: DecoratedCallable) -> DecoratedCallable:

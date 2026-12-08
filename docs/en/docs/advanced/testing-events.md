@@ -1,13 +1,21 @@
-# Testing Events: lifespan and startup - shutdown { #testing-events-lifespan-and-startup-shutdown }
+# Testing Lifespan Dependencies { #testing-lifespan-dependencies }
 
-When you need `lifespan` to run in your tests, you can use the `TestClient` with a `with` statement:
+To test an endpoint that uses a lifespan dependency, make the request inside `with TestClient(app) as client`. Entering the block runs startup. Leaving it runs cleanup.
 
-{* ../../docs_src/app_testing/tutorial004.py hl[9:15,18,27:28,30:32,41:43] *}
+For example, use the catalog app from [Lifespan Dependencies](events.md#share-a-connection-across-requests). Put an empty `__init__.py` and the following `test_main.py` next to `main.py` so the test can import the app from `.main`.
 
-If your app uses `Depends(scope="lifespan")`, entering `with TestClient(app)` runs those dependencies, and leaving the block runs their cleanup. To replace one of them for a test, set the replacement before entering the block. See [Testing Dependencies with Overrides](testing-dependencies.md).
+{* ../../docs_src/events/catalog/test_main.py ln[3:12] hl[9:12] *}
 
-You can read more details about the ["Running lifespan in tests in the official Starlette documentation site."](https://starlette.dev/lifespan/#running-lifespan-in-tests)
+Run `uv run pytest`. When the test requests `/items/1`, the catalog already contains Coffee. When the test leaves the block, the app closes the database connection.
 
-For the deprecated `startup` and `shutdown` events, you can use the `TestClient` as follows:
+## Use a test database { #use-a-test-database }
 
-{* ../../docs_src/app_testing/tutorial003.py hl[9:12,20:24] *}
+Suppose you want to test the same endpoint with a different catalog. Add a test that supplies its own connection with a single item, Cocoa.
+
+FastAPI looks up lifespan dependencies at startup, so set `app.dependency_overrides[get_connection]` **before entering** `with TestClient(app)`. Remove the override in a `finally` block so later tests use the original connection dependency even if an assertion fails.
+
+{* ../../docs_src/events/catalog/test_main.py ln[1:5,15:32] hl[25,27,32] *}
+
+The endpoint reads Cocoa from the test database, and FastAPI closes the test connection on leaving the block. You can use the same technique for other [dependency overrides](testing-dependencies.md).
+
+Apps that pass a lifespan handler to `FastAPI(lifespan=...)` use the same `with TestClient(app)` pattern.
