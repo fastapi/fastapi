@@ -1,10 +1,18 @@
 # Lifespan Dependencies { #lifespan-dependencies }
 
-Suppose you want to serve a catalog from an in-memory SQLite database. SQLite keeps the catalog as long as its connection stays open, so you want to open one connection and reuse it for every item lookup.
+Use `Depends(your_dependency, scope="lifespan")` to create a resource once at startup and share it across requests. This is a **lifespan dependency**. Its value stays available throughout the application's **lifespan**, from startup to shutdown.
 
-The time from application startup to shutdown is the application's **lifespan**. The recommended way to share a resource for that long is a **lifespan dependency**.
+You can write the dependency with `def` or `async def`. If the resource needs no cleanup, `return` it. Otherwise, `yield` it and put the cleanup after `yield`. FastAPI runs that cleanup at shutdown.
+
+Some use cases include:
+
+* Database connection pools.
+* HTTP clients.
+* Machine Learning models.
 
 ## Share a connection across requests { #share-a-connection-across-requests }
+
+Suppose you want to serve a catalog from an in-memory SQLite database. SQLite keeps the catalog as long as its connection stays open, so you want to open one connection and reuse it for every item lookup.
 
 Use `Depends(get_connection, scope="lifespan")` to open the connection before the first request. Save this example as `main.py` and run `uv run fastapi dev`.
 
