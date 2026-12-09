@@ -2,20 +2,16 @@
 
 To test a *path operation* that uses a lifespan dependency, make the request inside `with TestClient(app) as client`. Entering the block runs startup. Leaving it runs cleanup.
 
-For example, use the catalog app from [Lifespan Dependencies](lifespan.md#share-a-connection-across-requests). Put an empty `__init__.py` and the following `test_main.py` next to `main.py` so the test can import the app from `.main`.
+For example, `/version` and `/release-notes` from [Lifespan Dependencies](lifespan.md#share-an-http-client-across-requests) both use GitHub. Override the shared HTTP client once to test both routes offline with a known release.
 
-{* ../../docs_src/events/catalog/test_main.py ln[3:12] hl[9:12] *}
+## Test with a fixed GitHub response { #test-with-a-fixed-github-response }
 
-Run `uv run pytest`. When the test requests `/items/1`, the catalog already contains Coffee. When the test leaves the block, the app closes the database connection.
+Give the app's HTTP client a `MockTransport` that calls `github_response()` for each outgoing request. The function returns a release with a known version and release notes.
 
-## Use a test database { #use-a-test-database }
+Put an empty `__init__.py` and the following `test_main.py` next to `main.py` so the test can import the app from `.main`.
 
-Suppose you want to test the same endpoint with a different catalog. Add a test that supplies its own connection with a single item, Cocoa.
+{* ../../docs_src/events/github/test_main.py hl[7:9,14,20,22:25,27:29,31] *}
 
-FastAPI looks up lifespan dependencies at startup, so set `app.dependency_overrides[get_connection]` **before entering** `with TestClient(app)`. Remove the override in a `finally` block so later tests use the original connection dependency even if an assertion fails.
-
-{* ../../docs_src/events/catalog/test_main.py ln[1:5,15:32] hl[25,27,32] *}
-
-The endpoint reads Cocoa from the test database, and FastAPI closes the test connection on leaving the block. You can use the same technique for other [dependency overrides](testing-dependencies.md).
+Run `uv run pytest`. FastAPI looks up lifespan dependencies at startup, so the test sets `app.dependency_overrides[github_client]` **before entering** `with TestClient(app)`. Inside the block, the two requests read the version and notes from the test release. Leaving the block closes the shared HTTP client. Removing the [dependency override](testing-dependencies.md) in `finally` restores the original dependency for later tests.
 
 Apps that pass a lifespan handler to `FastAPI(lifespan=...)` use the same `with TestClient(app)` pattern.

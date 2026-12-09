@@ -10,25 +10,25 @@ Some use cases include:
 * HTTP clients.
 * Machine Learning models.
 
-## Share a connection across requests { #share-a-connection-across-requests }
+## Share an HTTP client across requests { #share-an-http-client-across-requests }
 
-Suppose you want to serve a catalog from an in-memory SQLite database. SQLite keeps the catalog as long as its connection stays open, so you want to open one connection and reuse it for every item lookup.
+Suppose you want an update checker to read the latest FastAPI version and users to be able to read what changed. You can serve the version as JSON at `/version` and the release notes as text at `/release-notes`. Both need the latest release from GitHub. Sharing one HTTP client lets them reuse open connections to GitHub.
 
-Use `Depends(get_connection, scope="lifespan")` to open the connection before the first request. Save this example as `main.py` and run `uv run fastapi dev`.
+Install the HTTP client with `uv add httpx2`. Save this example as `main.py` and run `uv run fastapi dev`.
 
-{* ../../docs_src/events/catalog/main.py hl[29,31,34] *}
+{* ../../docs_src/events/github/main.py hl[17:18,21,24,30,34,39] *}
 
-Open [http://127.0.0.1:8000/items/1](http://127.0.0.1:8000/items/1). You'll get `{"name": "Coffee"}`. Open [http://127.0.0.1:8000/items/2](http://127.0.0.1:8000/items/2) and you'll get `{"name": "Tea"}` from the same database.
+Open [`/version`](http://127.0.0.1:8000/version) to see the latest version, then [`/release-notes`](http://127.0.0.1:8000/release-notes) to read about that release.
 
 ### Choose what runs at startup { #choose-what-runs-at-startup }
 
-FastAPI calls `get_connection()` once at startup. The code before `yield` opens the database and fills the catalog. Each request gets the connection that the dependency yielded. When you stop the app, FastAPI runs the `finally` block and closes the connection. If you run [multiple worker processes](../deployment/server-workers.md), each worker opens and closes its own connection.
+`Depends(github_client, scope="lifespan")` tells FastAPI to call `github_client()` once at startup. The `async with` block opens the client, and `yield` makes it available to requests. At shutdown the block exits and closes the client. If you run [multiple worker processes](../deployment/server-workers.md), each worker has its own client.
 
-A lifespan dependency can itself depend on other lifespan dependencies. Here, `get_connection()` needs the database settings, so it declares `get_settings` with `scope="lifespan"` too. FastAPI loads the settings first and passes them to `get_connection()`.
+A lifespan dependency can itself depend on other lifespan dependencies. Here, `github_client()` needs the GitHub API URL, so it declares `github_api_url` with `scope="lifespan"` too. FastAPI gets the URL first and passes it to `github_client()`.
 
-The item ID comes from the URL. Keep that part in a regular dependency like `get_item()`, which runs for each request with its item ID and the shared connection.
+Both *path operations* declare `get_latest_release()` through `ReleaseDep`. This regular dependency uses the shared client to fetch the release on each request, so a newly published version appears without restarting the app.
 
-To make a request against this catalog in a test, see [Testing Lifespan Dependencies](testing-lifespan.md).
+To test both routes with a known release, see [Testing Lifespan Dependencies](testing-lifespan.md).
 
 ### Run a dependency for the whole application { #run-a-dependency-for-the-whole-application }
 
@@ -38,7 +38,9 @@ Sometimes you want to run a task at startup even if no endpoint needs its return
 app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
 ```
 
-FastAPI creates the tables before serving requests. If the task also needs cleanup, it can use `yield` the same way as `get_connection()`.
+FastAPI creates the tables before serving requests. If the task also needs cleanup, it can use `yield` the same way as `github_client()`.
+
+For database access, you can share an engine or connection pool across requests. Give each request its own [database session](../tutorial/sql-databases.md#create-a-session-dependency) so it can commit or roll back its own transaction.
 
 ## Included routers and mounted applications { #included-routers-and-mounted-applications }
 
@@ -48,7 +50,7 @@ A [mounted sub-application](sub-applications.md) has its own lifespan. Starting 
 
 ## Use a lifespan context manager { #use-a-lifespan-context-manager }
 
-For startup and shutdown logic in FastAPI, it's recommended to use [lifespan dependencies](#share-a-connection-across-requests) as explained above. They let your *path operations* and other dependencies use the resources you create at startup through `Depends()`.
+For startup and shutdown logic in FastAPI, it's recommended to use [lifespan dependencies](#share-an-http-client-across-requests) as explained above. They let your *path operations* and other dependencies use the resources you create at startup through `Depends()`.
 
 FastAPI also supports Starlette's lower-level lifespan interface. If you already have a lifespan handler, or a library provides one, you can pass that function directly to `FastAPI(lifespan=...)`. In the example below, `@asynccontextmanager` lets you write the handler as an async function with `yield`.
 
