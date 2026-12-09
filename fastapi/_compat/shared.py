@@ -163,7 +163,9 @@ def is_bytes_sequence_annotation(annotation: Any) -> bool:
                 continue
         return at_least_one
     return field_annotation_is_sequence(annotation) and all(
-        is_bytes_or_nonable_bytes_annotation(sub_annotation)
+        # Ellipsis marks a variable-length tuple, e.g. tuple[bytes, ...]
+        sub_annotation is Ellipsis
+        or is_bytes_or_nonable_bytes_annotation(sub_annotation)
         for sub_annotation in get_args(annotation)
     )
 
@@ -178,7 +180,9 @@ def is_uploadfile_sequence_annotation(annotation: Any) -> bool:
                 continue
         return at_least_one
     return field_annotation_is_sequence(annotation) and all(
-        is_uploadfile_or_nonable_uploadfile_annotation(sub_annotation)
+        # Ellipsis marks a variable-length tuple, e.g. tuple[UploadFile, ...]
+        sub_annotation is Ellipsis
+        or is_uploadfile_or_nonable_uploadfile_annotation(sub_annotation)
         for sub_annotation in get_args(annotation)
     )
 

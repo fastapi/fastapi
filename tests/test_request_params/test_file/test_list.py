@@ -489,3 +489,33 @@ def test_list_alias_and_validation_alias_by_validation_alias(path: str):
     )
     assert response.status_code == 200, response.text
     assert response.json() == {"file_size": [5, 5]}
+
+
+# =====================================================================================
+# Variable-length tuple
+
+
+@app.post("/tuple-bytes", operation_id="tuple_bytes")
+async def read_tuple_bytes(p: Annotated[tuple[bytes, ...], File()]):
+    return {"contents": [file.decode() for file in p]}
+
+
+@app.post("/tuple-uploadfile", operation_id="tuple_uploadfile")
+async def read_tuple_uploadfile(p: Annotated[tuple[UploadFile, ...], File()]):
+    return {"file_size": [file.size for file in p]}
+
+
+def test_tuple_bytes():
+    client = TestClient(app)
+    response = client.post("/tuple-bytes", files=[("p", b"hello"), ("p", b"world")])
+    assert response.status_code == 200, response.text
+    assert response.json() == {"contents": ["hello", "world"]}
+
+
+def test_tuple_uploadfile():
+    client = TestClient(app)
+    response = client.post(
+        "/tuple-uploadfile", files=[("p", b"hello"), ("p", b"world")]
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {"file_size": [5, 5]}

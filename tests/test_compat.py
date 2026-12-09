@@ -104,6 +104,20 @@ def test_is_uploadfile_sequence_annotation():
     assert is_uploadfile_sequence_annotation(list[str] | list[UploadFile])
 
 
+def test_is_bytes_sequence_annotation_variable_length_tuple():
+    assert is_bytes_sequence_annotation(tuple[bytes, ...])
+    assert is_bytes_sequence_annotation(list[bytes])
+    assert not is_bytes_sequence_annotation(tuple[str, ...])
+    assert not is_bytes_sequence_annotation(tuple[bytes, str])
+
+
+def test_is_uploadfile_sequence_annotation_variable_length_tuple():
+    assert is_uploadfile_sequence_annotation(tuple[UploadFile, ...])
+    assert is_uploadfile_sequence_annotation(list[UploadFile])
+    assert not is_uploadfile_sequence_annotation(tuple[str, ...])
+    assert not is_uploadfile_sequence_annotation(tuple[UploadFile, str])
+
+
 def test_serialize_sequence_value_with_optional_list():
     """Test that serialize_sequence_value handles optional lists correctly."""
     from fastapi._compat import v2
