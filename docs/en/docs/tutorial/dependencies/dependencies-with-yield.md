@@ -51,9 +51,9 @@ You can use `async` or regular functions.
 
 The database session above belongs to one request. Some resources need to stay open for the application's whole **lifespan**, from startup to shutdown.
 
-For example, use `Depends(get_connection, scope="lifespan")` to share a database connection across requests. FastAPI opens the connection once at startup and runs the cleanup after `yield` at shutdown.
+For example, suppose `get_http_client()` opens an HTTP client and yields it. With `Depends(get_http_client, scope="lifespan")`, FastAPI calls the dependency once at startup, shares the client across requests, and runs the cleanup after `yield` at shutdown.
 
-Try it with a [small SQLite catalog in Lifespan Dependencies](../../advanced/lifespan.md#share-a-connection-across-requests).
+You can read more in the advanced tutorial for [Lifespan Dependencies](../../advanced/lifespan.md).
 
 ## A dependency with `yield` and `try` { #a-dependency-with-yield-and-try }
 
@@ -139,7 +139,7 @@ Now the client will get the same *HTTP 500 Internal Server Error* response, but 
 
 ## Execution of dependencies with `yield` { #execution-of-dependencies-with-yield }
 
-This diagram follows one request from top to bottom. The request dependency yields a database session. It uses a shared connection that a lifespan dependency opened at startup.
+This diagram follows one request from top to bottom. The request dependency yields a database session. Each session gets its connection from a pool that a lifespan dependency created at startup.
 
 ```mermaid
 sequenceDiagram
@@ -150,9 +150,10 @@ participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Use the shared connection
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
@@ -174,7 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
-    Note over dep: Shared connection stays open for later requests
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note
@@ -215,7 +217,7 @@ A dependency with `yield` needs its sub-dependencies to stay available until its
 * A `"request"` dependency with `yield` can use `"request"` or `"lifespan"` dependencies.
 * A `"function"` dependency can use all three scopes.
 
-For example, a request-scoped dependency can use a shared database connection. A function-scoped dependency can then use the value yielded by the request-scoped dependency.
+For example, a request-scoped dependency can create a session using a shared database connection pool. A function-scoped dependency can then use the value yielded by the request-scoped dependency.
 
 ```mermaid
 sequenceDiagram
@@ -226,11 +228,11 @@ participant life as scope="lifespan"
 participant dep_req as scope="request"
 participant dep_func as scope="function"
 
-    app ->> life: Open connection at startup
-    life -->> app: Yield connection
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
     loop Each request
         client ->> app: Send request
-        app ->> dep_req: Pass shared connection
+        app ->> dep_req: Pass shared connection pool
         dep_req -->> app: Yield request-scoped value
         app ->> dep_func: Pass request-scoped value
         dep_func -->> app: Yield function-scoped value
@@ -239,7 +241,7 @@ participant dep_func as scope="function"
         app -->> client: Send response
         app ->> dep_req: Run cleanup after yield
     end
-    app ->> life: Close connection at shutdown
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## Dependencies with `yield`, `HTTPException`, `except` and Background Tasks { #dependencies-with-yield-httpexception-except-and-background-tasks }
