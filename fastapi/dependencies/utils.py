@@ -101,6 +101,9 @@ from starlette.responses import Response
 from starlette.websockets import WebSocket
 from typing_inspection.typing_objects import is_typealiastype
 
+_FASTAPI_SCOPE_KEY = "fastapi"
+_LIFESPAN_DEPENDENCIES_KEY = "lifespan_dependencies"
+
 multipart_not_installed_error = (
     'Form data requires "python-multipart" to be installed. \n'
     'You can install "python-multipart" with: \n\n'
@@ -307,7 +310,7 @@ def get_dependant(
     own_oauth_scopes: list[str] | None = None,
     parent_oauth_scopes: list[str] | None = None,
     use_cache: bool = True,
-    scope: Literal["function", "request"] | None = None,
+    scope: Literal["function", "request", "lifespan"] | None = None,
     concurrency: _DependencyConcurrency | None = None,
 ) -> Dependant:
     dependant = Dependant(
@@ -331,6 +334,14 @@ def get_dependant(
             value=param.default,
             path_param_names=path_param_names,
         )
+        if scope == "lifespan" and (
+            param_details.depends is None or param_details.depends.scope != "lifespan"
+        ):
+            call_name = getattr(call, "__name__", type(call).__name__)
+            raise DependencyScopeError(
+                f'Lifespan dependency "{call_name}" requires "{param_name}" to be '
+                'a dependency with scope="lifespan".'
+            )
         if param_details.depends is not None:
             assert param_details.depends.dependency
             if (
@@ -630,22 +641,25 @@ async def _solve_generator(
     dependant: Dependant,
     stack: AsyncExitStack,
     sub_values: dict[str, Any],
-    request: Request | WebSocket,
+    request: Request | WebSocket | None,
 ) -> Any:
     assert dependant.call
     if _is_async_gen_callable(dependant.call):
         cm = asynccontextmanager(dependant.call)(**sub_values)
-        cleanup_scopes: dict[AsyncExitStack, CancelScope] = request.scope.setdefault(
-            "fastapi_async_cleanup_scopes", {}
-        )
-        request_stack = cast(AsyncExitStack, request.scope["fastapi_inner_astack"])
-        cleanup_scope = cleanup_scopes.get(request_stack)
-        if cleanup_scope is None:
-            # The request stack outlives both dependency scopes. Enter this
-            # before the first async generator so it encloses their own scopes.
-            cleanup_scope = request_stack.enter_context(CancelScope())
-            cleanup_scopes[request_stack] = cleanup_scope
-            request_stack.callback(cleanup_scopes.pop, request_stack)
+        if request is not None:
+            cleanup_scopes: dict[AsyncExitStack, CancelScope] = (
+                request.scope.setdefault("fastapi_async_cleanup_scopes", {})
+            )
+            request_stack = cast(AsyncExitStack, request.scope["fastapi_inner_astack"])
+            cleanup_scope = cleanup_scopes.get(request_stack)
+            if cleanup_scope is None:
+                # The request stack outlives both dependency scopes. Enter this
+                # before the first async generator so it encloses their own scopes.
+                cleanup_scope = request_stack.enter_context(CancelScope())
+                cleanup_scopes[request_stack] = cleanup_scope
+                request_stack.callback(cleanup_scopes.pop, request_stack)
+        else:
+            cleanup_scope = stack.enter_context(CancelScope())
         cm = _asynccontextmanager_with_shielded_exit(cm, cleanup_scope)
     elif _is_gen_callable(dependant.call):
         cm = contextmanager_in_threadpool(contextmanager(dependant.call)(**sub_values))
@@ -667,27 +681,28 @@ class SolvedDependency:
 
 async def solve_dependencies(
     *,
-    request: Request | WebSocket,
+    request: Request | WebSocket | None,
     dependant: Dependant,
     body: Any = Undefined,
     background_tasks: StarletteBackgroundTasks | None = None,
     response: Response | None = None,
     dependency_overrides_provider: Any | None = None,
     dependency_cache: dict[DependencyCacheKey, Any] | None = None,
-    # TODO: remove this parameter later, no longer used, not removing it yet as some
-    # people might be monkey patching this function (although that's not supported)
     async_exit_stack: AsyncExitStack,
     embed_body_fields: bool,
     _uses_scopes_cache: _UsesScopesCache | None = None,
 ) -> SolvedDependency:
-    request_astack = request.scope.get("fastapi_inner_astack")
-    assert isinstance(request_astack, AsyncExitStack), (
-        "fastapi_inner_astack not found in request scope"
-    )
-    function_astack = request.scope.get("fastapi_function_astack")
-    assert isinstance(function_astack, AsyncExitStack), (
-        "fastapi_function_astack not found in request scope"
-    )
+    if request is not None:
+        request_astack = request.scope.get("fastapi_inner_astack")
+        assert isinstance(request_astack, AsyncExitStack), (
+            "fastapi_inner_astack not found in request scope"
+        )
+        function_astack = request.scope.get("fastapi_function_astack")
+        assert isinstance(function_astack, AsyncExitStack), (
+            "fastapi_function_astack not found in request scope"
+        )
+    else:
+        request_astack = function_astack = async_exit_stack
     values: dict[str, Any] = {}
     errors: list[Any] = []
     if response is None:
@@ -699,6 +714,24 @@ async def solve_dependencies(
     if _uses_scopes_cache is None:
         _uses_scopes_cache = {}
     for sub_dependant in dependant.dependencies:
+        sub_dependant_cache_key = _get_cache_key(
+            dependant=sub_dependant, uses_scopes_cache=_uses_scopes_cache
+        )
+        if sub_dependant.scope == "lifespan" and request is not None:
+            fastapi_state = request.scope.get("state", {}).get(_FASTAPI_SCOPE_KEY, {})
+            owner, cache = fastapi_state.get(_LIFESPAN_DEPENDENCIES_KEY, (None, {}))
+            if (
+                owner is not request.scope.get("app")
+                or sub_dependant_cache_key not in cache
+            ):
+                raise DependencyScopeError(
+                    f"Lifespan dependency {sub_dependant.call!r} was not initialized. "
+                    "Register it before startup and run the application's lifespan. "
+                    "In tests, use TestClient as a context manager."
+                )
+            if sub_dependant.name is not None:
+                values[sub_dependant.name] = cache[sub_dependant_cache_key]
+            continue
         sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)
         call = sub_dependant.call
         use_sub_dependant = sub_dependant
@@ -736,10 +769,9 @@ async def solve_dependencies(
         if solved_result.errors:
             errors.extend(solved_result.errors)
             continue
-        sub_dependant_cache_key = _get_cache_key(
-            dependant=sub_dependant,
-            uses_scopes_cache=_uses_scopes_cache,
-        )
+        if request is None and sub_dependant.scope != "lifespan":
+            # Its children may need startup, but this dependency runs during a request.
+            continue
         if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:
             solved = dependency_cache[sub_dependant_cache_key]
         elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(
@@ -770,6 +802,10 @@ async def solve_dependencies(
             values[sub_dependant.name] = solved
         if sub_dependant_cache_key not in dependency_cache:
             dependency_cache[sub_dependant_cache_key] = solved
+    if request is None:
+        return SolvedDependency(
+            values, errors, background_tasks, response, dependency_cache
+        )
     path_values, path_errors = request_params_to_args(
         dependant.path_params, request.path_params
     )

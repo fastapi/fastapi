@@ -45,12 +45,7 @@ def get_session():
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
-app = FastAPI()
-
-
-@app.on_event("startup")
-def on_startup():
-    create_db_and_tables()
+app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
 
 
 @app.post("/heroes/", response_model=HeroPublic)

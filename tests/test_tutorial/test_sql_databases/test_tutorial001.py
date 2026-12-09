@@ -6,7 +6,7 @@ import pytest
 from dirty_equals import IsInt
 from fastapi.testclient import TestClient
 from inline_snapshot import snapshot
-from sqlalchemy import StaticPool
+from sqlalchemy import StaticPool, inspect
 from sqlmodel import SQLModel, create_engine
 from sqlmodel.main import default_registry
 
@@ -30,12 +30,9 @@ def clear_sqlmodel():
 )
 def get_client(request: pytest.FixtureRequest):
     clear_sqlmodel()
-    # TODO: remove when updating SQL tutorial to use new lifespan API
-    with warnings.catch_warnings(record=True):
-        warnings.simplefilter("always")
-        mod = importlib.import_module(f"docs_src.sql_databases.{request.param}")
-        clear_sqlmodel()
-        importlib.reload(mod)
+    mod = importlib.import_module(f"docs_src.sql_databases.{request.param}")
+    clear_sqlmodel()
+    importlib.reload(mod)
     mod_any = cast(Any, mod)
     mod_any.sqlite_url = "sqlite://"
     mod_any.engine = create_engine(
@@ -45,6 +42,7 @@ def get_client(request: pytest.FixtureRequest):
     )
 
     with TestClient(mod_any.app) as c:
+        assert inspect(mod_any.engine).has_table("hero")
         yield c
     # Clean up connection explicitly to avoid resource warning
     mod_any.engine.dispose()

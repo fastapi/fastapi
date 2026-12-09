@@ -52,6 +52,10 @@ theme:
 repo_name: fastapi/fastapi
 repo_url: https://github.com/fastapi/fastapi
 plugins:
+  redirects:
+    redirect_maps:
+      advanced/events.md: advanced/lifespan.md
+      advanced/testing-events.md: advanced/testing-lifespan.md
   mkdocstrings:
     handlers:
       python:
@@ -158,10 +162,10 @@ nav:
     - advanced/behind-a-proxy.md
     - advanced/templates.md
     - advanced/websockets.md
-    - advanced/events.md
+    - advanced/lifespan.md
     - advanced/opentelemetry.md
     - advanced/testing-websockets.md
-    - advanced/testing-events.md
+    - advanced/testing-lifespan.md
     - advanced/testing-dependencies.md
     - advanced/async-tests.md
     - advanced/settings.md

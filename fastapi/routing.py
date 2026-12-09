@@ -32,6 +32,7 @@ from contextlib import (
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
+from itertools import chain
 from typing import (
     Annotated,
     Any,
@@ -65,6 +66,8 @@ from fastapi.dependencies.models import (
     _is_gen_callable,
 )
 from fastapi.dependencies.utils import (
+    _FASTAPI_SCOPE_KEY,
+    _LIFESPAN_DEPENDENCIES_KEY,
     SolvedDependency,
     _get_body_field,
     _get_flat_body_params,
@@ -97,7 +100,7 @@ from fastapi.telemetry._api import (
     _validation_failed,
     get_telemetry_data,
 )
-from fastapi.types import DecoratedCallable, IncEx
+from fastapi.types import DecoratedCallable, DependencyCacheKey, IncEx
 from fastapi.utils import (
     create_model_field,
     generate_unique_id,
@@ -249,7 +252,10 @@ def _wrap_gen_lifespan_context(
 
 
 def _merge_lifespan_context(
-    original_context: Lifespan[Any], nested_context: Lifespan[Any]
+    original_context: Callable[
+        [Any], AbstractAsyncContextManager[Mapping[str, Any] | None]
+    ],
+    nested_context: Lifespan[Any],
 ) -> Lifespan[Any]:
     @asynccontextmanager
     async def merged_lifespan(
@@ -908,7 +914,6 @@ class APIWebSocketRoute(routing.WebSocketRoute):
         return match, child_scope
 
 
-_FASTAPI_SCOPE_KEY = "fastapi"
 _FASTAPI_EFFECTIVE_ROUTE_CONTEXT_KEY = "effective_route_context"
 _FASTAPI_FORM_LIMITS_KEY = "form_limits"
 _FASTAPI_FRONTEND_PATH_KEY = "frontend_path"
@@ -2576,9 +2581,7 @@ class APIRouter(routing.Router):
                 """
                 A list of startup event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2588,10 +2591,7 @@ class APIRouter(routing.Router):
                 """
                 A list of shutdown event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2601,11 +2601,10 @@ class APIRouter(routing.Router):
             Lifespan[Any] | None,
             Doc(
                 """
-                A `Lifespan` context manager handler. This replaces `startup` and
-                `shutdown` functions with a single context manager.
+                A [lifespan context manager](https://fastapi.tiangolo.com/advanced/lifespan/#use-a-lifespan-context-manager)
+                for application startup and shutdown.
 
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2756,6 +2755,42 @@ class APIRouter(routing.Router):
         self._routes_version = 0
         self._low_priority_routes: list[BaseRoute] = []
         self._frontend_routes: _FrontendRouteGroup | None = None
+
+    def _iter_dependency_roots(self) -> Iterator[Dependant]:
+        for depends in self.dependencies:
+            yield get_parameterless_sub_dependant(depends=depends, path=self.prefix)
+        for route in chain(self.routes, self._low_priority_routes):
+            if isinstance(route, _IncludedRouter):
+                for depends in route.include_context.dependencies:
+                    yield get_parameterless_sub_dependant(
+                        depends=depends, path=route.include_context.prefix
+                    )
+                yield from route.original_router._iter_dependency_roots()
+            elif isinstance(route, (APIRoute, APIWebSocketRoute, _FrontendRouteGroup)):
+                yield from route.dependant.dependencies
+
+    @asynccontextmanager
+    async def _lifespan_dependencies(
+        self, app: Any
+    ) -> AsyncGenerator[Mapping[str, Any] | None]:
+        # The root router already includes dependencies from its child routers.
+        if getattr(app, "router", None) is not self:
+            yield None
+            return
+        cache: dict[DependencyCacheKey, Any] = {}
+        async with AsyncExitStack() as stack:
+            stack.callback(cache.clear)
+            await solve_dependencies(
+                request=None,
+                dependant=Dependant(dependencies=list(self._iter_dependency_roots())),
+                dependency_overrides_provider=self.dependency_overrides_provider,
+                dependency_cache=cache,
+                async_exit_stack=stack,
+                embed_body_fields=False,
+            )
+            # Mounted apps receive the same ASGI state, so keep its owner with the cache.
+            fastapi_state = {_LIFESPAN_DEPENDENCIES_KEY: (app, cache)}
+            yield {_FASTAPI_SCOPE_KEY: fastapi_state} if cache else None
 
     def _mark_routes_changed(self) -> None:
         self._routes_version += 1
@@ -6931,10 +6966,10 @@ class APIRouter(routing.Router):
 
     @deprecated(
         """
-        on_event is deprecated, use lifespan event handlers instead.
+        on_event is deprecated, use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
         """
     )
     def on_event(
@@ -6951,10 +6986,10 @@ class APIRouter(routing.Router):
         """
         Add an event handler for the router.
 
-        `on_event` is deprecated, use `lifespan` event handlers instead.
+        `on_event` is deprecated. Use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/#alternative-events-deprecated).
         """
 
         def decorator(func: DecoratedCallable) -> DecoratedCallable:

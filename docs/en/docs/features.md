@@ -141,7 +141,8 @@ FastAPI includes an extremely easy to use, but extremely powerful <dfn title='al
 
 * Even dependencies can have dependencies, creating a hierarchy or **"graph" of dependencies**.
 * All **automatically handled** by the framework.
-* All the dependencies can require data from requests and **augment the path operation** constraints and automatic documentation.
+* Request dependencies can require data from requests and **augment the path operation** constraints and automatic documentation.
+* Share resources across requests with [lifespan dependencies](advanced/lifespan.md).
 * **Automatic validation** even for *path operation* parameters defined in dependencies.
 * Support for complex user authentication systems, **database connections**, etc.
 * **No compromise** with databases, frontends, etc. But easy integration with all of them.
@@ -169,7 +170,7 @@ With **FastAPI** you get all of **Starlette**'s features (as FastAPI is just Sta
 * Seriously impressive performance. It is [one of the fastest Python frameworks available, on par with **NodeJS** and **Go**](https://github.com/encode/starlette#performance).
 * **WebSocket** support.
 * In-process background tasks.
-* Startup and shutdown events.
+* Application startup and shutdown.
 * Test client built on HTTPX.
 * **CORS**, GZip, Static Files, Streaming responses.
 * **Session and Cookie** support.
