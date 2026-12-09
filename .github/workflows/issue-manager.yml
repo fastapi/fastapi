@@ -9,9 +9,6 @@ on:
   issues:
     types:
       - labeled
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types:
-      - labeled
   workflow_dispatch:
 
 permissions: {}
