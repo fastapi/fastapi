@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Features
+
+* ✨ Support `Annotated` dependencies in `dependencies=` lists. PR [#16900](https://github.com/fastapi/fastapi/pull/16900) by [@tiangolo](https://github.com/tiangolo).
+
 ### Docs
 
 * 📝 Show how to share an HTTP client with lifespan dependencies. PR [#16894](https://github.com/fastapi/fastapi/pull/16894) by [@tiangolo](https://github.com/tiangolo).
