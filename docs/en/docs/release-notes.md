@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.167.0 (2026-12-10)
+
 ### Features
 
 * ✨ Support `Annotated` dependencies in `dependencies=` lists. PR [#16900](https://github.com/fastapi/fastapi/pull/16900) by [@tiangolo](https://github.com/tiangolo).
