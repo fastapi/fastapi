@@ -3,14 +3,14 @@ import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeAlias
 
 from fastapi.concurrency import _DependencyConcurrency
 from fastapi.exceptions import FastAPIDeprecationWarning
 from fastapi.openapi.models import Example
 from pydantic import AliasChoices, AliasPath, Discriminator
 from pydantic.fields import FieldInfo
-from typing_extensions import deprecated
+from typing_extensions import TypeForm, deprecated
 
 from ._compat import (
     Undefined,
@@ -822,3 +822,6 @@ class Depends:
 @dataclass(frozen=True)
 class Security(Depends):
     scopes: Sequence[str] | None = None
+
+
+Dependency: TypeAlias = Depends | TypeForm[Any]

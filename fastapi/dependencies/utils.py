@@ -145,7 +145,34 @@ def ensure_multipart_is_installed() -> None:
             raise RuntimeError(multipart_not_installed_error) from None
 
 
-def get_parameterless_sub_dependant(*, depends: params.Depends, path: str) -> Dependant:
+def _get_annotated_info(
+    annotation: Any,
+) -> tuple[Any, FieldInfo | params.Depends | None]:
+    if get_origin(annotation) is Annotated:
+        annotation, *metadata = get_args(annotation)
+        for item in reversed(metadata):
+            if isinstance(item, (params.Param, params.Body, params.Depends)):
+                return annotation, item
+    return annotation, None
+
+
+def _resolve_depends(depends: params.Depends, annotation: Any) -> params.Depends:
+    if depends.dependency is None:
+        return dataclasses.replace(depends, dependency=annotation)
+    return depends
+
+
+def get_parameterless_sub_dependant(
+    *, depends: params.Dependency, path: str
+) -> Dependant:
+    if not isinstance(depends, params.Depends):
+        annotation = depends.__value__ if is_typealiastype(depends) else depends
+        type_annotation, marker = _get_annotated_info(annotation)
+        if not isinstance(marker, params.Depends):
+            raise TypeError(
+                "Items in `dependencies` must be Depends() or Annotated types with Depends()."
+            )
+        depends = _resolve_depends(marker, type_annotation)
     assert callable(depends.dependency), (
         "A parameter-less dependency must have a callable dependency"
     )
@@ -155,6 +182,7 @@ def get_parameterless_sub_dependant(*, depends: params.Depends, path: str) -> De
     return get_dependant(
         path=path,
         call=depends.dependency,
+        use_cache=depends.use_cache,
         scope=depends.scope,
         concurrency=depends._concurrency,
         own_oauth_scopes=own_oauth_scopes,
@@ -432,62 +460,31 @@ def analyze_param(
     is_path_param = param_name in path_param_names
     field_info = None
     depends = None
-    type_annotation: Any = Any
     use_annotation: Any = Any
     if is_typealiastype(annotation):
         # unpack in case PEP 695 type syntax is used
         annotation = annotation.__value__
     if annotation is not inspect.Signature.empty:
         use_annotation = annotation
-        type_annotation = annotation
-    # Extract Annotated info
-    if get_origin(use_annotation) is Annotated:
-        annotated_args = get_args(annotation)
-        type_annotation = annotated_args[0]
-        fastapi_annotations = [
-            arg
-            for arg in annotated_args[1:]
-            if isinstance(arg, (FieldInfo, params.Depends))
-        ]
-        fastapi_specific_annotations = [
-            arg
-            for arg in fastapi_annotations
-            if isinstance(
-                arg,
-                (
-                    params.Param,
-                    params.Body,
-                    params.Depends,
-                ),
-            )
-        ]
-        if fastapi_specific_annotations:
-            fastapi_annotation: FieldInfo | params.Depends | None = (
-                fastapi_specific_annotations[-1]
-            )
+    type_annotation, fastapi_annotation = _get_annotated_info(use_annotation)
+    # Set default for Annotated FieldInfo
+    if isinstance(fastapi_annotation, FieldInfo):
+        # Copy `field_info` because we mutate `field_info.default` below.
+        field_info = copy_field_info(
+            field_info=fastapi_annotation,
+            annotation=use_annotation,
+        )
+        assert field_info.default == Undefined or field_info.default == RequiredParam, (
+            f"`{field_info.__class__.__name__}` default value cannot be set in"
+            f" `Annotated` for {param_name!r}. Set the default value with `=` instead."
+        )
+        if value is not inspect.Signature.empty:
+            assert not is_path_param, "Path parameters cannot have default values"
+            field_info.default = value
         else:
-            fastapi_annotation = None
-        # Set default for Annotated FieldInfo
-        if isinstance(fastapi_annotation, FieldInfo):
-            # Copy `field_info` because we mutate `field_info.default` below.
-            field_info = copy_field_info(
-                field_info=fastapi_annotation,
-                annotation=use_annotation,
-            )
-            assert (
-                field_info.default == Undefined or field_info.default == RequiredParam
-            ), (
-                f"`{field_info.__class__.__name__}` default value cannot be set in"
-                f" `Annotated` for {param_name!r}. Set the default value with `=` instead."
-            )
-            if value is not inspect.Signature.empty:
-                assert not is_path_param, "Path parameters cannot have default values"
-                field_info.default = value
-            else:
-                field_info.default = RequiredParam
-        # Get Annotated Depends
-        elif isinstance(fastapi_annotation, params.Depends):
-            depends = fastapi_annotation
+            field_info.default = RequiredParam
+    elif isinstance(fastapi_annotation, params.Depends):
+        depends = fastapi_annotation
     # Get Depends from default value
     if isinstance(value, params.Depends):
         assert depends is None, (
@@ -510,10 +507,8 @@ def analyze_param(
             field_info.annotation = type_annotation
 
     # Get Depends from type annotation
-    if depends is not None and depends.dependency is None:
-        # Copy `depends` before mutating it
-        depends = copy(depends)
-        depends = dataclasses.replace(depends, dependency=type_annotation)
+    if depends is not None:
+        depends = _resolve_depends(depends, type_annotation)
 
     # Handle non-param type annotations like Request
     # Only apply special handling when there's no explicit Depends - if there's a Depends,
