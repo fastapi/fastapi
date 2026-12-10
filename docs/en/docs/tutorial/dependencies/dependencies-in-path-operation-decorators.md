@@ -12,11 +12,13 @@ For those cases, instead of declaring a *path operation function* parameter with
 
 The *path operation decorator* receives an optional argument `dependencies`.
 
-It should be a `list` of `Depends()`:
+This example uses a `list` of `Depends()` objects.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 These dependencies will be executed/solved the same way as normal dependencies. But their value (if they return any) won't be passed to your *path operation function*.
+
+If you already use `VerifiedKey = Annotated[str, Depends(verify_key)]` as a function parameter type, you can pass `dependencies=[Depends(verify_token), VerifiedKey]` to the decorator. You can reuse the same alias anywhere FastAPI accepts `dependencies=`.
 
 /// tip
 

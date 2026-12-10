@@ -882,7 +882,7 @@ class APIWebSocketRoute(routing.WebSocketRoute):
         endpoint: Callable[..., Any],
         *,
         name: str | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         dependency_overrides_provider: Any | None = None,
     ) -> None:
         self.path = path
@@ -933,7 +933,7 @@ def _build_dependant_with_parameterless_dependencies(
     *,
     path: str,
     call: Callable[..., Any],
-    dependencies: Sequence[params.Depends],
+    dependencies: Sequence[params.Dependency],
 ) -> tuple[Dependant, list[ModelField], bool]:
     dependant = get_dependant(path=path, call=call, scope="function")
     for depends in dependencies[::-1]:
@@ -1041,7 +1041,7 @@ class _APIRouteLike(Protocol):
     status_code: int | None
     response_field: ModelField | None
     stream_item_field: ModelField | None
-    dependencies: list[params.Depends]
+    dependencies: list[params.Dependency]
     description: str
     response_fields: dict[int | str, ModelField]
     dependant: Dependant
@@ -1059,7 +1059,7 @@ def _populate_api_route_state(
     response_model: Any = Default(None),
     status_code: int | None = None,
     tags: list[str | Enum] | None = None,
-    dependencies: Sequence[params.Depends] | None = None,
+    dependencies: Sequence[params.Dependency] | None = None,
     summary: str | None = None,
     description: str | None = None,
     response_description: str = "Successful Response",
@@ -1246,7 +1246,7 @@ class APIRoute(routing.Route):
     status_code: int | None
     response_field: ModelField | None
     stream_item_field: ModelField | None
-    dependencies: list[params.Depends]
+    dependencies: list[params.Dependency]
     description: str
     response_fields: dict[int | str, ModelField]
     dependant: Dependant
@@ -1263,7 +1263,7 @@ class APIRoute(routing.Route):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1386,7 +1386,7 @@ class _RouterIncludeContext:
     included_router: "APIRouter"
     prefix: str = ""
     tags: list[str | Enum] = field(default_factory=list)
-    dependencies: list[params.Depends] = field(default_factory=list)
+    dependencies: list[params.Dependency] = field(default_factory=list)
     default_response_class: type[Response] | DefaultPlaceholder = field(
         default_factory=lambda: Default(JSONResponse)
     )
@@ -1412,7 +1412,7 @@ class _RouterIncludeContext:
         included_router: "APIRouter",
         prefix: str = "",
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         default_response_class: type[Response] | DefaultPlaceholder = Default(
             JSONResponse
         ),
@@ -1534,7 +1534,7 @@ class _EffectiveRouteContext:
     status_code: int | None = None
     response_field: ModelField | None = None
     stream_item_field: ModelField | None = None
-    dependencies: list[params.Depends] = field(default_factory=list)
+    dependencies: list[params.Dependency] = field(default_factory=list)
     description: str = ""
     response_fields: dict[int | str, ModelField] = field(default_factory=dict)
     dependant: Dependant | None = None
@@ -2263,7 +2263,7 @@ class _FrontendRouteGroup(BaseRoute):
     def __init__(
         self,
         *,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         dependency_overrides_provider: Any | None = None,
     ) -> None:
         self.routes: list[_FrontendRoute] = []
@@ -2461,11 +2461,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -3156,7 +3156,7 @@ class APIRouter(routing.Router):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -3269,7 +3269,7 @@ class APIRouter(routing.Router):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -3356,7 +3356,7 @@ class APIRouter(routing.Router):
         endpoint: Callable[..., Any],
         name: str | None = None,
         *,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
     ) -> None:
         current_dependencies = self.dependencies.copy()
         if dependencies:
@@ -3392,11 +3392,11 @@ class APIRouter(routing.Router):
         ] = None,
         *,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be used for this
-                WebSocket.
+                A list of dependencies for this WebSocket, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for WebSockets](https://fastapi.tiangolo.com/advanced/websockets/).
@@ -3468,11 +3468,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -3737,11 +3737,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4140,11 +4140,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4548,11 +4548,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4956,11 +4956,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -5359,11 +5359,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -5762,11 +5762,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -6170,11 +6170,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -6578,11 +6578,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).

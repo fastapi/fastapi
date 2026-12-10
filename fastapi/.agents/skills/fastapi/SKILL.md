@@ -99,7 +99,7 @@ CurrentUserDep = Annotated[dict, Depends(get_current_user)]
 
 @app.get("/items/")
 async def read_item(current_user: CurrentUserDep):
-    return {"message": "Hello World"}
+    return current_user
 ```
 
 ## Do not use Ellipsis for *path operations* or Pydantic models
@@ -164,6 +164,8 @@ Instead, declare a return type or response model. Pydantic will handle the data 
 When declaring routers, prefer to add router-level parameters like prefix, tags, and shared dependencies to the router itself instead of in `include_router()`.
 
 ```python
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, FastAPI
 
 app = FastAPI()
@@ -173,10 +175,12 @@ def get_current_user():
     return {"username": "johndoe"}
 
 
+CurrentUserDep = Annotated[dict, Depends(get_current_user)]
+
 router = APIRouter(
     prefix="/items",
     tags=["items"],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[CurrentUserDep],
 )
 
 
@@ -242,7 +246,7 @@ See the [OpenTelemetry tutorial](https://fastapi.tiangolo.com/advanced/opentelem
 
 Use dependencies when the logic can't be declared in Pydantic validation, depends on external resources, needs cleanup with `yield`, or is shared across endpoints.
 
-Apply shared dependencies at the router level via `dependencies=[Depends(...)]`.
+Prefer a reusable `Annotated` dependency alias. Use it as a parameter type when the endpoint needs the value. When the dependency only needs to run, pass the alias in `dependencies=[CurrentUserDep]` on the app, router, `include_router()`, or path operation decorator.
 
 When concurrent dependency calls could exhaust a shared resource, use `Depends(max_concurrency=...)`. Read [dependency concurrency](references/dependencies.md#limit-dependency-concurrency) to choose the limit and share it across routes.
 

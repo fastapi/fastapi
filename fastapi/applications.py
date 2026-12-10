@@ -26,7 +26,7 @@ from fastapi.openapi.docs import (
     get_swagger_ui_oauth2_redirect_html,
 )
 from fastapi.openapi.utils import get_openapi
-from fastapi.params import Depends
+from fastapi.params import Dependency
 from fastapi.telemetry import TelemetryConfig
 from fastapi.telemetry._asgi import (
     ExceptionTelemetryMiddleware,
@@ -354,11 +354,12 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of global dependencies, they will be applied to each
-                *path operation*, including in sub-routers.
+                A list of global dependencies declared with `Depends()` or
+                `Annotated[T, Depends(dependency_function)]`.
+                They apply to each *path operation*, including in sub-routers.
 
                 Read more about it in the
                 [FastAPI docs for Global Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/global-dependencies/).
@@ -1239,7 +1240,7 @@ class FastAPI(Starlette):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1400,7 +1401,7 @@ class FastAPI(Starlette):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1485,7 +1486,7 @@ class FastAPI(Starlette):
         endpoint: Callable[..., Any],
         name: str | None = None,
         *,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
     ) -> None:
         self.router.add_api_websocket_route(
             path,
@@ -1514,11 +1515,11 @@ class FastAPI(Starlette):
         ] = None,
         *,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be used for this
-                WebSocket.
+                A list of dependencies for this WebSocket, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for WebSockets](https://fastapi.tiangolo.com/advanced/websockets/).
@@ -1579,11 +1580,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -1864,11 +1865,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -2263,11 +2264,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -2667,11 +2668,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3071,11 +3072,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3470,11 +3471,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3869,11 +3870,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4268,11 +4269,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4672,11 +4673,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).

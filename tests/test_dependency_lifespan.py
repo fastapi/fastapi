@@ -111,7 +111,7 @@ def test_startup_failure_unwinds_without_requests():
     def fail():
         raise RuntimeError("startup failed")
 
-    app = FastAPI(dependencies=[Depends(resource, scope="lifespan")])
+    app = FastAPI(dependencies=[Annotated[None, Depends(resource, scope="lifespan")]])
     router = APIRouter(dependencies=[Depends(fail, scope="lifespan")])
     parent = APIRouter()
     parent.include_router(router, dependencies=[Depends(prepare, scope="lifespan")])
