@@ -1,0 +1,18 @@
+{
+  "id": "ADLC-321",
+  "title": "Remove deprecated openapi_prefix parameter",
+  "description": "As a maintainer I want to remove the deprecated openapi_prefix parameter from FastAPI and update all internal references, so the codebase is cleaner and easier to maintain. The parameter has been deprecated since early FastAPI versions and should be fully removed.",
+  "acceptanceCriteria": [
+    "FastAPI(__init__) no longer accepts openapi_prefix argument",
+    "all internal usages of openapi_prefix replaced with router.prefix",
+    "existing apps using openapi_prefix get clear deprecation warning",
+    "ruff check passes across entire fastapi/ directory",
+    "git grep -R 'openapi_prefix' fastapi/ returns only test fixtures"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_deprecated_openapi_prefix.py -q"
+  },
+  "meta": { "priority": "P1", "type": "fastapi-story", "note": "high risk - verify no apps in wild depend on this parameter" }
+}

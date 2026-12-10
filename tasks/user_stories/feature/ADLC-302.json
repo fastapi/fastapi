@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-302",
+  "title": "Add OpenAPI 3.1 schema generation support",
+  "description": "As an API designer I want FastAPI to generate OpenAPI 3.1 schema output alongside the existing 3.0 output, so that I can use the latest specification features like improved security schemes and better parameter encoding. Add optional OpenAPI version selection to the FastAPI app constructor.",
+  "acceptanceCriteria": [
+    "app = FastAPI(openapi_version='3.1') generates valid OpenAPI 3.1 schema",
+    "existing tests still pass with default OpenAPI 3.0",
+    "ruff check passes on fastapi/openapi/ directory",
+    "schema diff shows 3.1-specific features present (e.g., enhanced security schemes)"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_openapi_schema_type.py -q"
+  },
+  "meta": { "priority": "P2", "type": "fastapi-story", "note": "requires pydantic v2.12+ for 3.1 support" }
+}

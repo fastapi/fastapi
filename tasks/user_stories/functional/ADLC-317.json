@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-317",
+  "title": "Add security scheme discovery from OpenAPI spec",
+  "description": "As an API client developer I want automatic discovery of security schemes from the OpenAPI spec with proper type mapping for authentication headers so that I can generate authentication code without manually reading security definitions.",
+  "acceptanceCriteria": [
+    "FastAPI generates security scheme metadata from OpenAPI spec automatically",
+    "scheme types mapped to proper authentication header formats",
+    "existing security tests pass: uv run pytest tests/test_security_http_bearer.py -q",
+    "ruff check passes on fastapi/security/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_security_http_bearer.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to identify current security scheme gaps" }
+}

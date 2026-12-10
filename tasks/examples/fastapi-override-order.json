@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-310",
+  "title": "Pin stacked dependency overrides resolution order",
+  "description": "As a FastAPI contributor I want the resolution order of stacked dependency_overrides pinned: when two overrides apply to the same dependency chain, the most recently registered override wins and the overridden dependency body never executes. Add a regression test to tests/test_dependency_overrides.py with an execution counter proving the original never runs.",
+  "acceptanceCriteria": [
+    "new test asserts last-registered override wins",
+    "execution counter proves the original dependency body never runs",
+    "scoped suite passes: uv run pytest tests/test_dependency_overrides.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_dependency_overrides.py -q" },
+  "meta": { "priority": "P2", "area": "dependencies" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-327",
+  "title": "Refactor SecurityBase class to reduce code duplication",
+  "description": "As a security implementer I want to refactor the SecurityBase class to reduce code duplication across OAuth2, API key, and HTTP auth implementations. Extract common validation and scope propagation logic into shared base methods.",
+  "acceptanceCriteria": [
+    "SecurityBase base class has reduced method duplication (target: <50% reduction)",
+    "OAuth2, API key, and HTTP auth all inherit from refactored SecurityBase",
+    "existing security tests pass: uv run pytest tests/test_security_http_bearer.py -q",
+    "ruff check passes on fastapi/security/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_security_http_bearer.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to identify duplication hotspots in fastapi/security/" }
+}

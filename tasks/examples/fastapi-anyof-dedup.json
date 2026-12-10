@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-308",
+  "title": "Pin anyOf dedup for union response models",
+  "description": "As a FastAPI contributor I want the OpenAPI anyOf deduplication for union response models pinned: a response_model declared as a union of models sharing the same shape must produce a deduplicated anyOf in the generated schema. Extend tests/test_additional_responses_union_duplicate_anyof.py with an assertion on the exact anyOf entry count.",
+  "acceptanceCriteria": [
+    "new test asserts duplicate union members collapse to a single anyOf entry",
+    "generated schema snapshot/JSON asserted, not just status code",
+    "scoped suite passes: uv run pytest tests/test_additional_responses_union_duplicate_anyof.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_additional_responses_union_duplicate_anyof.py -q" },
+  "meta": { "priority": "P3", "area": "openapi" }
+}

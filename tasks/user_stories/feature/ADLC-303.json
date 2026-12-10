@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-303",
+  "title": "Add background task progress reporting endpoint",
+  "description": "As a API developer building long-running jobs I want background tasks to support progress reporting so clients can poll a status endpoint and see completion percentage. Add ProgressBackgroundTask class and optional status tracking to the FastAPI background task system.",
+  "acceptanceCriteria": [
+    "ProgressBackgroundTask can be used as dependency: Depends(ProgressBackgroundTask())",
+    "POST /progress endpoint returns {percentage: int, status: str}",
+    "existing background task tests pass: uv run pytest tests/test_background_tasks.py -q",
+    "ruff check passes on fastapi/background.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_background_tasks.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "requires careful interaction with FastAPI's ThreadPoolEvent" }
+}

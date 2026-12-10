@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-201",
+  "title": "Add greeting utility with tests",
+  "description": "As a consumer of the pilot utils package I want a greet(name) helper that returns a friendly greeting so that CLI output stays consistent. greet('Ada') should return 'Hello, Ada!'. Empty or blank names should throw a TypeError with a clear message.",
+  "acceptanceCriteria": [
+    "greet('Ada') returns 'Hello, Ada!'",
+    "blank names throw TypeError with clear message",
+    "unit test added covering happy path and blank-name path",
+    "npm test passes"
+  ],
+  "branchBase": "main",
+  "constraints": { "language": "typescript", "testCmd": "npm test" },
+  "meta": { "priority": "P2", "type": "mock-user-story" }
+}

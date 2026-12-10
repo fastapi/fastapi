@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-315",
+  "title": "Add fast path response serialization for common types",
+  "description": "As a high-performance API developer I want optional fast path serialization for common types (dict, pydantic models) without full model validation overhead so that response throughput is maximized for read-heavy endpoints.",
+  "acceptanceCriteria": [
+    "Response fast_path() method bypasses validation for dict and simple pydantic models",
+    "performance benchmark shows 20-30% improvement for dict responses",
+    "existing serialization tests pass: uv run pytest tests/test_serialize_response.py -q",
+    "ruff check passes on fastapi/encoders.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_serialize_response.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to identify current serialization bottlenecks" }
+}

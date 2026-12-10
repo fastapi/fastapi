@@ -1,0 +1,13 @@
+{
+  "id": "ADLC-101",
+  "title": "Add retry with backoff to fetchUser",
+  "description": "As a developer I want fetchUser to retry 3x with exponential backoff on 5xx so transient failures don't surface to users.",
+  "acceptanceCriteria": [
+    "retry 3x on 5xx with exponential backoff",
+    "unit test added covering retry path",
+    "npm test passes"
+  ],
+  "branchBase": "main",
+  "constraints": { "language": "typescript" },
+  "meta": { "priority": "P2" }
+}

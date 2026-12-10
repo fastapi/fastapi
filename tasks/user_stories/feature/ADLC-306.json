@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-306",
+  "title": "Add template engine agnostic templating support",
+  "description": "As a full-stack developer I want templating support that works with multiple template engines (Jinja2, Mako, Chameleon) without requiring specific FastAPI template extensions. Abstract the templating interface to support pluggable engine backends.",
+  "acceptanceCriteria": [
+    "templating module supports at least 2 template engines out of the box",
+    "existing templating tests pass: uv run pytest tests/test_tutorial/test_dataclasses.py -q",
+    "ruff check passes on fastapi/templating.py and touched files",
+    "new template engine can be registered without modifying core FastAPI code"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_tutorial/ -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to identify current templating limitations" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-325",
+  "title": "Clean up type annotations in OpenAPI utility functions",
+  "description": "As a static type checker user I want to remove unnecessary type: ignore comments and fix type issues in the OpenAPI utility functions so that mypy passes without suppressions across the openapi/ module.",
+  "acceptanceCriteria": [
+    "mypy passes on fastapi/openapi/ directory without -pdb Ignore",
+    "no type: ignore comments in fastapi/openapi/utils.py",
+    "existing OpenAPI tests pass: uv run pytest tests/test_openapi_schema_type.py -q",
+    "ruff check passes on fastapi/openapi/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_openapi_schema_type.py -q && mypy fastapi/openapi/ --ignore-missing-imports"
+  },
+  "meta": { "priority": "P2", "type": "fastapi-story", "note": "improves developer experience for type-checker users" }
+}

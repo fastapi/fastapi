@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-316",
+  "title": "Add middleware chain debugging information",
+  "description": "As a DevOps engineer I want better debugging information when middleware chains fail including which middleware caused the error and in what order they executed so that middleware debugging is faster and less error-prone.",
+  "acceptanceCriteria": [
+    "exception handler includes middleware execution order in error details",
+    "middleware name and position identified in 500 error responses",
+    "existing middleware tests pass: uv run pytest tests/test_advanced_middleware.py -q",
+    "ruff check passes on fastapi/middleware/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_advanced_middleware.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current middleware error reporting" }
+}

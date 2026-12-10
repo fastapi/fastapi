@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-318",
+  "title": "Add parameter validation error localization",
+  "description": "As an internationalization developer I want validation errors to include field-localized messages that can be translated without breaking client integrations so that FastAPI errors are i18n-friendly.",
+  "acceptanceCriteria": [
+    "validation error details include localized message keys per field",
+    "existing validation error tests pass: uv run pytest tests/test_validation_error_context.py -q",
+    "ruff check passes on fastapi/exceptions.py and touched files",
+    "i18n catalog can map keys to translated messages"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_validation_error_context.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current error message format" }
+}

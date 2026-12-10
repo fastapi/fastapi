@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-309",
+  "title": "Pin router-level default response class",
+  "description": "As a FastAPI contributor I want a regression test proving that default_response_class set on an APIRouter applies to all its routes' actual responses (content-type), including routes that do not declare response_class individually. Extend tests/test_default_response_class_router.py with a content-type assertion on a plain-dict route.",
+  "acceptanceCriteria": [
+    "new test asserts router default response class content-type on a plain route",
+    "per-route response_class override behaviour unchanged",
+    "scoped suite passes: uv run pytest tests/test_default_response_class_router.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_default_response_class_router.py -q" },
+  "meta": { "priority": "P3", "area": "routing" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-312",
+  "title": "Add request body media type prioritization",
+  "description": "As an API developer I want the request body parser to prioritize media types and provide clear error messages when incompatible content types are sent. Improve content negotiation with ranked media type acceptance and descriptive rejection errors.",
+  "acceptanceCriteria": [
+    "parser ranks media types: application/json > application/x-www-form-urlencoded > multipart/form-data",
+    "clear error detail when unsupported media type is sent",
+    "existing request body tests pass: uv run pytest tests/test_request_body_parameters_media_type.py -q",
+    "ruff check passes on fastapi/param_functions.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_request_body_parameters_media_type.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current media type handling" }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "ADLC-301",
+  "title": "Document extra=forbid 422 behaviour with a dedicated test",
+  "description": "As a FastAPI contributor I want the extra='forbid' 422 rejection path covered by a focused regression test so future refactors of request validation cannot silently turn extra-field rejections into 200s. Extend tests/test_additional_properties_bool.py with a case posting an unexpected top-level field and asserting HTTP 422 plus an error detail mentioning the offending field.",
+  "acceptanceCriteria": [
+    "new test posts unexpected field and asserts 422 with field named in detail",
+    "scoped suite passes: uv run pytest tests/test_additional_properties_bool.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_additional_properties_bool.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "first uv run syncs the venv (slow, one-time); run uv sync beforehand" }
+}

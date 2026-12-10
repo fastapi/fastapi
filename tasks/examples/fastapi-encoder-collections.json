@@ -1,0 +1,15 @@
+{
+  "id": "ADLC-306",
+  "title": "Extend jsonable_encoder coverage for set and tuple roots",
+  "description": "As a FastAPI contributor I want jsonable_encoder in fastapi/encoders.py covered for top-level set and tuple inputs, asserting deterministic JSON-compatible output (sorted lists), so refactors of the encoder cannot silently change collection serialisation. Extend tests/test_jsonable_encoder.py without altering existing expectations.",
+  "acceptanceCriteria": [
+    "new tests assert set root encodes to a sorted list",
+    "new tests assert tuple root encodes to a list preserving order",
+    "no existing expectations modified",
+    "scoped suite passes: uv run pytest tests/test_jsonable_encoder.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_jsonable_encoder.py -q" },
+  "meta": { "priority": "P3", "area": "encoders" }
+}

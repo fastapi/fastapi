@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-311",
+  "title": "Pin extra response model status-code contract",
+  "description": "As a FastAPI contributor I want the extra-responses contract pinned: a route declaring an additional response model must return that model's status code and shape for the documented condition while the default 200 path stays unchanged. Extend tests/test_additional_response_extra.py with status-code assertions on both paths.",
+  "acceptanceCriteria": [
+    "new test asserts the extra-response path status code and shape",
+    "new test asserts the default 200 path is unchanged",
+    "scoped suite passes: uv run pytest tests/test_additional_response_extra.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_additional_response_extra.py -q" },
+  "meta": { "priority": "P3", "area": "responses" }
+}

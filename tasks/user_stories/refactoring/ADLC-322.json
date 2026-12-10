@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-322",
+  "title": "Modernize lifespan interface to startup/shutdown handlers",
+  "description": "As a framework developer I want to replace the legacy lifespan interface with the newer startup/shutdown event handlers pattern, removing old code paths and simplifying the application lifecycle.",
+  "acceptanceCriteria": [
+    "FastAPI app uses startup/shutdown event handlers by default",
+    "legacy lifespan parameter deprecated with clear migration path",
+    "existing application tests pass: uv run pytest tests/test_application.py -q",
+    "ruff check passes on fastapi/applications.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_application.py -q"
+  },
+  "meta": { "priority": "P1", "type": "fastapi-story", "note": "references TODO at fastapi/applications.py:948" }
+}

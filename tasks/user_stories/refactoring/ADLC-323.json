@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-323",
+  "title": "Remove unused callback parameter from dependency utils",
+  "description": "As a code health improvement I want to remove the unused callback parameter from dependency utility functions that has been marked for removal since v0.100.x. Clean up _get_dependant and related functions to simplify the dependency injection system.",
+  "acceptanceCriteria": [
+    "callback parameter removed from all dependency utility function signatures",
+    "existing dependency tests pass: uv run pytest tests/test_dependency_utils.py -q",
+    "ruff check passes on fastapi/dependencies/utils.py",
+    "no TypeErrors or breakage in existing dependency code"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_dependency_utils.py -q"
+  },
+  "meta": { "priority": "P1", "type": "fastapi-story", "note": "references TODO at fastapi/dependencies/utils.py:595" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-313",
+  "title": "Add schema evolution tracking and compatibility warnings",
+  "description": "As an API maintainer I want automatic OpenAPI schema version tracking and backward compatibility warnings when adding new fields or changing types so that I can maintain client compatibility across API versions.",
+  "acceptanceCriteria": [
+    "FastAPI app tracks schema version changes between requests",
+    "warning emitted when OpenAPI schema adds new required fields",
+    "existing OpenAPI tests pass: uv run pytest tests/test_openapi_schema_type.py -q",
+    "ruff check passes on fastapi/openapi/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_openapi_schema_type.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "requires version tracking infrastructure in openapi/utils.py" }
+}

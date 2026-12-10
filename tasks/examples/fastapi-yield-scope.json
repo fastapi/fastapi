@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-305",
+  "title": "Pin yield-dependency exit behaviour on handler exception",
+  "description": "As a FastAPI contributor I want the exit-code path of yield dependencies in fastapi/dependencies/utils.py pinned: when the path operation raises, the code after yield in the dependency must still run (cleanup) and the original exception must propagate to the client unchanged. Add a regression test to tests/test_dependency_yield_scope.py covering a dependency that records cleanup execution.",
+  "acceptanceCriteria": [
+    "new test asserts post-yield cleanup runs when the handler raises",
+    "new test asserts the original exception status/body reaches the client",
+    "scoped suite passes: uv run pytest tests/test_dependency_yield_scope.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_dependency_yield_scope.py -q" },
+  "meta": { "priority": "P2", "area": "dependencies" }
+}

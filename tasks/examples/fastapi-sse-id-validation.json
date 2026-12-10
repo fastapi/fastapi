@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-303",
+  "title": "Reject SSE event IDs containing newlines",
+  "description": "As a FastAPI maintainer I want ServerSentEvent ID validation in fastapi/sse.py (_check_id_valid) covered by a test proving IDs containing newline characters are rejected, since a newline inside an id: field would corrupt the event stream framing. Valid IDs (alphanumeric, dashes) must continue to pass validation unchanged.",
+  "acceptanceCriteria": [
+    "new test asserts newline-containing event ID raises/behaves as invalid",
+    "existing valid-ID behaviour unchanged",
+    "scoped suite passes: uv run pytest tests/test_sse.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_sse.py -q" },
+  "meta": { "priority": "P2", "area": "sse" }
+}

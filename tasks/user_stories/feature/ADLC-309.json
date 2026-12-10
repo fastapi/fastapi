@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-309",
+  "title": "Add async context variable propagation support",
+  "description": "As a developer working with complex async workflows I want better support for contextvars propagation through middleware and dependency injection chains so that global state is correctly maintained across async boundaries.",
+  "acceptanceCriteria": [
+    "contextvars propagate correctly through FastAPI middleware layers",
+    "contextvars propagate correctly through dependency injection chains",
+    "existing telemetry tests pass: uv run pytest tests/test_telemetry -q",
+    "ruff check passes on fastapi/telemetry/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_telemetry -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to identify current contextvar gaps" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-319",
+  "title": "Add route tag inheritance from parent routers",
+  "description": "As an API designer I want route tags to automatically inherit from parent routers so that I can maintain consistent tag hierarchies without duplicating tag definitions across included routers.",
+  "acceptanceCriteria": [
+    "routes included via include_router() inherit parent router's tags",
+    "child tags can override or extend parent tags",
+    "existing router tests pass: uv run pytest tests/test_include_router_defaults_overrides.py -q",
+    "ruff check passes on fastapi/routing.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_include_router_defaults_overrides.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current tag inheritance behavior" }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-304",
+  "title": "Cover telemetry disabled-by-default no-op path",
+  "description": "As a FastAPI contributor I want unit tests for the telemetry helpers in fastapi/telemetry/ (_get_request_telemetry, get_telemetry_data) proving that with telemetry not configured they are pure no-ops returning empty/None data, so future changes cannot accidentally enable collection or raise on plain requests. Tests must not require network access.",
+  "acceptanceCriteria": [
+    "new tests/test_telemetry.py covers disabled-path no-op for _get_request_telemetry and get_telemetry_data",
+    "no network access in the new tests",
+    "scoped suite passes: uv run pytest tests/test_telemetry.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_telemetry.py -q" },
+  "meta": { "priority": "P3", "area": "telemetry" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-329",
+  "title": "Simplify router include defaults and overrides mechanism",
+  "description": "As a router user I want to simplify the include_router defaults and overrides mechanism to reduce cognitive overhead. Clarify the interaction between router defaults and individual route overrides.",
+  "acceptanceCriteria": [
+    "include_router() defaults documented with clear precedence rules",
+    "backward compatible - existing code using defaults continues to work",
+    "existing router tests pass: uv run pytest tests/test_include_router_defaults_overrides.py -q",
+    "ruff check passes on fastapi/routing.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_include_router_defaults_overrides.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "usability improvement for router users" }
+}

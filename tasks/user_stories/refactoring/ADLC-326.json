@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-326",
+  "title": "Modernize compatibility layer to drop Pydantic v1 support",
+  "description": "As a Python version supporter I want to update _compat/v2.py to remove Pydantic v1 support code paths that are no longer needed since FastAPI requires Pydantic v2+. Remove legacy compatibility branches and simplify type handling.",
+  "acceptanceCriteria": [
+    "fastapi/_compat/v2.py removes all Pydantic v1 conditional branches",
+    "existing compat tests pass: uv run pytest tests/test_compat.py -q",
+    "ruff check passes on fastapi/_compat/ and touched files",
+    "Python 3.10+ type hints used exclusively"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_compat.py -q"
+  },
+  "meta": { "priority": "P1", "type": "fastapi-story", "note": "Pydantic v1 EOL since v2.5; safe to remove v1 code" }
+}

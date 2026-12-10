@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-320",
+  "title": "Add SSE binary data payload support",
+  "description": "As a real-time developer I want SSE support for binary data payloads not just text strings so I can send binary blobs, images, or file chunks via Server-Sent Events. Extend sse.py to support binary message types with proper content-type handling.",
+  "acceptanceCriteria": [
+    "sse.send() accepts both str and bytes payloads",
+    "existing SSE tests pass: uv run pytest tests/test_sse.py -q",
+    "ruff check passes on fastapi/sse.py and touched files",
+    "client can distinguish text vs binary SSE messages via media type"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_sse.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "similar to ADLC-309 but for SSE binary specifically" }
+}

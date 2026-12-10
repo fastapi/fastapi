@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-311",
+  "title": "Add dependency injection cache invalidation control",
+  "description": "As a developer building complex dependency trees I want fine-grained control over dependency cache invalidation so that I can optimize performance for frequently changing data. Add cache_control parameter to Dependant and related functions.",
+  "acceptanceCriteria": [
+    "Dependant objects support explicit cache invalidation",
+    "use_cache=False disables caching for specific dependencies",
+    "existing dependency tests pass: uv run pytest tests/test_dependency_cache.py -q",
+    "ruff check passes on fastapi/dependencies/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_dependency_cache.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "references TODO at fastapi/dependencies/utils.py:595" }
+}

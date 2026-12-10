@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-307",
+  "title": "Add GraphQL-like field filtering support",
+  "description": "As a frontend developer I want built-in support for GraphQL-style field filtering and selection in query parameters so I can reduce data transfer in list endpoints. Add filter() parameter parser that supports field selection and exclusion syntax.",
+  "acceptanceCriteria": [
+    "GET /items?fields=id,name returns only id and name fields",
+    "GET /items?exclude=description excludes description field",
+    "existing query parameter tests pass: uv run pytest tests/test_query.py -q",
+    "ruff check passes on fastapi/param_functions.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_query.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "requires careful parsing to avoid breaking existing param handling" }
+}

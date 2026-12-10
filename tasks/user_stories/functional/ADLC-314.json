@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-314",
+  "title": "Add CORS preflight optimization with caching",
+  "description": "As a frontend developer I want optimized CORS preflight handling that caches results and reduces overhead for same-origin requests so that preflight OPTIONS requests are minimized in production.",
+  "acceptanceCriteria": [
+    "CORS middleware caches preflight results per origin+method combination",
+    "cache respects max_age directive from server",
+    "existing CORS tests pass: uv run pytest tests/test_cors.py -q",
+    "ruff check passes on fastapi/middleware/cors.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_cors.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current CORS preflight flow" }
+}

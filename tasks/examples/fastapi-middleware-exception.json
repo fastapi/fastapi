@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-307",
+  "title": "Pin unhandled-exception propagation through custom middleware",
+  "description": "As a FastAPI contributor I want a regression test in tests/test_custom_middleware_exception.py proving that an exception raised inside a path operation propagates through pure-ASGI custom middleware to the TestClient caller (not swallowed, not converted), pinning the current propagation contract of the middleware stack.",
+  "acceptanceCriteria": [
+    "new test asserts the raised exception type/message reaches the test client",
+    "middleware that only observes (no handling) is used",
+    "scoped suite passes: uv run pytest tests/test_custom_middleware_exception.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_custom_middleware_exception.py -q" },
+  "meta": { "priority": "P2", "area": "middleware" }
+}

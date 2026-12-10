@@ -1,0 +1,14 @@
+{
+  "id": "ADLC-302",
+  "title": "Pin SSE multiline data framing in format_sse_event",
+  "description": "As a FastAPI contributor I want the SSE multiline framing behaviour of format_sse_event in fastapi/sse.py pinned by a regression test, so refactors of _split_sse_lines cannot silently change the wire format. Data containing newlines must be emitted as one data: line per line, and a trailing-newline payload must keep the current line-splitting behaviour exactly.",
+  "acceptanceCriteria": [
+    "new test asserts multiline data produces one data: line per line",
+    "new test asserts trailing-newline payload framing is unchanged",
+    "scoped suite passes: uv run pytest tests/test_sse.py -q",
+    "ruff check passes on touched files"
+  ],
+  "branchBase": "master",
+  "constraints": { "language": "python", "testCmd": "uv run pytest tests/test_sse.py -q" },
+  "meta": { "priority": "P3", "area": "sse" }
+}

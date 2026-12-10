@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-310",
+  "title": "Add multi-ORM integration support",
+  "description": "As a database developer I want first-class ORM integration that works with multiple database libraries (SQLAlchemy 2.0, Tortoise, Pony) without requiring specific FastAPI-ORM extensions. Abstract ORM dependency patterns for ORM-agnostic usage.",
+  "acceptanceCriteria": [
+    "Depends(session) works with SQLAlchemy 2.0 sessions",
+    "Depends(session) works with Tortoise ORM connections",
+    "existing ORM-related tests pass: uv run pytest tests/ -k orm -q",
+    "ruff check passes on fastapi/dependencies/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_dependency_models.py -q"
+  },
+  "meta": { "priority": "P2", "type": "fastapi-story", "note": "research required to identify current ORM integration gaps" }
+}

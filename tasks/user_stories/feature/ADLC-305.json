@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-305",
+  "title": "Add WebSocket broadcast with room support",
+  "description": "As a real-time applications developer I want WebSocket broadcast functionality that supports room-based messaging so I can build chat applications and real-time notification systems. Add broadcast_to_room() function and RoomManager class to the WebSocket module.",
+  "acceptanceCriteria": [
+    "RoomManager tracks connected websockets by room name",
+    "broadcast_to_room(room, message) sends message to all clients in room",
+    "existing WebSocket tests pass: uv run pytest tests/test_ws_router.py -q",
+    "ruff check passes on fastapi/websockets.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_ws_router.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "new functionality, no existing tests cover room-based broadcasting" }
+}

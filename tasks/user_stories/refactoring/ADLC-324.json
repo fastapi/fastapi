@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-324",
+  "title": "Make status_code a default class attribute for OpenAPI responses",
+  "description": "As a type consistency improve I want to make status_code a default class attribute for all OpenAPI response models rather than passing it per-instance. This reduces boilerplate and ensures consistent status code handling across the OpenAPI schema generation.",
+  "acceptanceCriteria": [
+    "OpenAPI response models use status_code=200 as default when not explicitly set",
+    "existing OpenAPI schema tests pass: uv run pytest tests/test_openapi_schema_type.py -q",
+    "ruff check passes on fastapi/openapi/utils.py",
+    "backward compatible - explicit status_code still overrides default"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_openapi_schema_type.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "references TODO at fastapi/openapi/utils.py:409" }
+}

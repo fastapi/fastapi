@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-330",
+  "title": "Refactor middleware execution order documentation and implementation",
+  "description": "As a developer I want to refactor the middleware execution order documentation and implementation to be more intuitive and less error-prone. Clarify the middleware stacking order and ensure it matches documented behavior.",
+  "acceptanceCriteria": [
+    "middleware order documented with clear visual hierarchy",
+    "test confirms middleware executes in documented order",
+    "existing middleware tests pass: uv run pytest tests/test_advanced_middleware.py -q",
+    "ruff check passes on fastapi/middleware/ and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_advanced_middleware.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "documentation and implementation clarity improvement" }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-304",
+  "title": "Add OAuth2 password bearer token refresh support",
+  "description": "As a API developer I want OAuth2 password bearer tokens to automatically support refresh token flow with scope propagation through dependency chains, so that I can build secure token-based APIs without manually managing scope propagation. Add refresh_token parameter and automatic scope inheritance to OAuth2 password bearer scheme.",
+  "acceptanceCriteria": [
+    "oauth2 scheme with refresh_token=True accepts refresh tokens at /token endpoint",
+    "scopes automatically propagated from parent to child dependents",
+    "existing OAuth2 tests pass: uv run pytest tests/test_security_oauth2.py -q",
+    "ruff check passes on fastapi/security/ directory"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_security_oauth2.py -q"
+  },
+  "meta": { "priority": "P2", "type": "fastapi-story", "note": "builds on existing OAuth2 model in fastapi/security/" }
+}

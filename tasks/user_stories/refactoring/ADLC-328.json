@@ -1,0 +1,17 @@
+{
+  "id": "ADLC-328",
+  "title": "Consolidate exception handler implementations",
+  "description": "As an error handling developer I want to consolidate the multiple exception handler implementations into a more unified hierarchy so that error handling logic is easier to maintain and extend with new exception types.",
+  "acceptanceCriteria": [
+    "exception handlers grouped into fewer, more generic handler functions",
+    "all existing exception types still produce correct HTTP responses",
+    "existing exception handler tests pass: uv run pytest tests/test_exception_handlers.py -q",
+    "ruff check passes on fastapi/exception_handlers.py and touched files"
+  ],
+  "branchBase": "master",
+  "constraints": {
+    "language": "python",
+    "testCmd": "uv run pytest tests/test_exception_handlers.py -q"
+  },
+  "meta": { "priority": "P3", "type": "fastapi-story", "note": "research required to understand current exception handler structure" }
+}
