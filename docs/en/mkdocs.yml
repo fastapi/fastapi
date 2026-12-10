@@ -2,7 +2,7 @@ site_name: FastAPI
 site_description: FastAPI framework, high performance, easy to learn, fast to code, ready for production
 site_url: https://fastapi.tiangolo.com/
 theme:
-  variant: classic
+  variant: modern
   name: material
   custom_dir: overrides
   palette:
@@ -46,12 +46,16 @@ theme:
   - toc.follow
   icon:
     repo: octicons/mark-github-24
-  logo: img/icon-white.svg
+  logo: img/favicon.png
   favicon: img/favicon.png
   language: en
 repo_name: fastapi/fastapi
 repo_url: https://github.com/fastapi/fastapi
 plugins:
+  redirects:
+    redirect_maps:
+      advanced/events.md: advanced/lifespan.md
+      advanced/testing-events.md: advanced/testing-lifespan.md
   mkdocstrings:
     handlers:
       python:
@@ -158,10 +162,10 @@ nav:
     - advanced/behind-a-proxy.md
     - advanced/templates.md
     - advanced/websockets.md
-    - advanced/events.md
+    - advanced/lifespan.md
     - advanced/opentelemetry.md
     - advanced/testing-websockets.md
-    - advanced/testing-events.md
+    - advanced/testing-lifespan.md
     - advanced/testing-dependencies.md
     - advanced/async-tests.md
     - advanced/settings.md
@@ -172,8 +176,10 @@ nav:
     - advanced/advanced-python-types.md
     - advanced/json-base64-bytes.md
     - advanced/strict-content-type.md
+    - advanced/request-body-limits.md
   - fastapi-cli.md
   - editor-support.md
+  - ai-development.md
   - "":
     - deployment/index.md
     - deployment/versions.md

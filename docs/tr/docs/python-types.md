@@ -23,7 +23,7 @@ Eğer bir Python uzmanıysanız ve type hints hakkında her şeyi zaten biliyors
 
 Basit bir örnekle başlayalım:
 
-{* ../../docs_src/python_types/tutorial001_py310.py *}
+{* ../../docs_src/python_types/tutorial001.py *}
 
 Bu programı çalıştırınca şu çıktıyı alırsınız:
 
@@ -37,7 +37,7 @@ Fonksiyon şunları yapar:
 * `title()` ile her birinin ilk harfini büyük harfe çevirir.
 * Ortada bir boşluk olacak şekilde <dfn title="Onları tek bir bütün olarak bir araya getirir. İçerikler art arda gelir.">Birleştirir</dfn>.
 
-{* ../../docs_src/python_types/tutorial001_py310.py hl[2] *}
+{* ../../docs_src/python_types/tutorial001.py hl[2] *}
 
 ### Düzenleyelim { #edit-it }
 
@@ -79,7 +79,7 @@ Bu kadar.
 
 Bunlar "type hints":
 
-{* ../../docs_src/python_types/tutorial002_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial002.py hl[1] *}
 
 Bu, aşağıdaki gibi default değerler bildirmekle aynı şey değildir:
 
@@ -107,7 +107,7 @@ Bununla birlikte, seçenekleri görerek kaydırabilirsiniz; ta ki "tanıdık gel
 
 Şu fonksiyona bakın, zaten type hints içeriyor:
 
-{* ../../docs_src/python_types/tutorial003_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial003.py hl[1] *}
 
 Editör değişkenlerin tiplerini bildiği için, sadece completion değil, aynı zamanda hata kontrolleri de alırsınız:
 
@@ -115,7 +115,7 @@ Editör değişkenlerin tiplerini bildiği için, sadece completion değil, ayn�
 
 Artık bunu düzeltmeniz gerektiğini, `age`'i `str(age)` ile string'e çevirmeniz gerektiğini biliyorsunuz:
 
-{* ../../docs_src/python_types/tutorial004_py310.py hl[2] *}
+{* ../../docs_src/python_types/tutorial004.py hl[2] *}
 
 ## Tipleri Bildirmek { #declaring-types }
 
@@ -134,7 +134,7 @@ Sadece `str` değil, tüm standart Python tiplerini bildirebilirsiniz.
 * `bool`
 * `bytes`
 
-{* ../../docs_src/python_types/tutorial005_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial005.py hl[1] *}
 
 ### `typing` modülü { #typing-module }
 
@@ -171,7 +171,7 @@ Tip olarak `list` yazın.
 
 `list`, bazı iç tipleri barındıran bir tip olduğundan, bunları köşeli parantez içine yazarsınız:
 
-{* ../../docs_src/python_types/tutorial006_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial006.py hl[1] *}
 
 /// note | Not
 
@@ -197,7 +197,7 @@ Ve yine de editör bunun bir `str` olduğunu bilir ve buna göre destek sağlar.
 
 `tuple`'ları ve `set`'leri bildirmek için de aynısını yaparsınız:
 
-{* ../../docs_src/python_types/tutorial007_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial007.py hl[1] *}
 
 Bu şu anlama gelir:
 
@@ -212,7 +212,7 @@ Bir `dict` tanımlamak için, virgülle ayrılmış 2 type parameter verirsiniz.
 
 İkinci type parameter, `dict`'in value'ları içindir:
 
-{* ../../docs_src/python_types/tutorial008_py310.py hl[1] *}
+{* ../../docs_src/python_types/tutorial008.py hl[1] *}
 
 Bu şu anlama gelir:
 
@@ -229,7 +229,7 @@ Bunu tanımlamak için, her iki tipi ayırmak üzere <dfn title='başka adıyla 
 Buna "union" denir, çünkü değişken bu iki tip kümesinin birleşimindeki herhangi bir şey olabilir.
 
 ```Python hl_lines="1"
-{!> ../../docs_src/python_types/tutorial008b_py310.py!}
+{!> ../../docs_src/python_types/tutorial008b.py!}
 ```
 
 Bu, `item`'ın `int` veya `str` olabileceği anlamına gelir.
@@ -238,15 +238,15 @@ Bu, `item`'ın `int` veya `str` olabileceği anlamına gelir.
 
 Bir değerin `str` gibi bir tipi olabileceğini ama aynı zamanda `None` da olabileceğini bildirebilirsiniz.
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python hl_lines="1"
-{!> ../../docs_src/python_types/tutorial009_py310.py!}
+{!> ../../docs_src/python_types/tutorial009.py!}
 ```
 
 ////
 
-Sadece `str` yerine `str | None` kullanmak, aslında değer `None` olabilecekken her zaman `str` olduğunu varsaydığınız hataları editörün yakalamanıza yardımcı olur.
+Sadece `str` yerine `str | None` kullanmak, aslında değer `None` olabilecekken her zaman `str` olduğunu varsaydığınız hataları yakalamanıza editörün yardımcı olmasını sağlar.
 
 ### Tip olarak sınıflar { #classes-as-types }
 
@@ -254,11 +254,11 @@ Bir sınıfı da bir değişkenin tipi olarak bildirebilirsiniz.
 
 Örneğin, adı olan bir `Person` sınıfınız olsun:
 
-{* ../../docs_src/python_types/tutorial010_py310.py hl[1:3] *}
+{* ../../docs_src/python_types/tutorial010.py hl[1:3] *}
 
 Sonra bir değişkeni `Person` tipinde olacak şekilde bildirebilirsiniz:
 
-{* ../../docs_src/python_types/tutorial010_py310.py hl[6] *}
+{* ../../docs_src/python_types/tutorial010.py hl[6] *}
 
 Ve sonra, yine tüm editör desteğini alırsınız:
 
@@ -270,7 +270,7 @@ Bunun "`one_person`, `Person` sınıfının bir **instance**'ıdır" anlamına g
 
 ## Pydantic modelleri { #pydantic-models }
 
-[Pydantic](https://pydantic.dev/docs/) is a Python kütüphanesidir.
+[Pydantic](https://pydantic.dev/docs/), veri doğrulamak için kullanılan bir Python kütüphanesidir.
 
 Verinin "shape"'ini attribute'lara sahip sınıflar olarak tanımlarsınız.
 
@@ -282,7 +282,7 @@ Ve bu ortaya çıkan nesne ile tüm editör desteğini alırsınız.
 
 Resmî Pydantic dokümanlarından bir örnek:
 
-{* ../../docs_src/python_types/tutorial011_py310.py *}
+{* ../../docs_src/python_types/tutorial011.py *}
 
 /// note | Not
 
@@ -296,17 +296,17 @@ Bunların pratikte nasıl çalıştığını [Eğitim - Kullanım Kılavuzu](tut
 
 ## Metadata Annotations ile Type Hints { #type-hints-with-metadata-annotations }
 
-Python'da ayrıca, `Annotated` kullanarak bu type hints içine **ek <dfn title="Veri hakkında veri; bu durumda tip hakkında bilgi, örneğin bir açıklama.">üstveri</dfn>** koymayı sağlayan bir özellik de vardır.
+Python'da ayrıca, `Annotated` kullanarak bu type hints içine **ek <dfn title="Veri hakkında veri; bu durumda tip hakkında bilgi, örneğin bir açıklama.">metadata</dfn>** koymayı sağlayan bir özellik de vardır.
 
 `Annotated`'ı `typing` içinden import edebilirsiniz.
 
-{* ../../docs_src/python_types/tutorial013_py310.py hl[1,4] *}
+{* ../../docs_src/python_types/tutorial013.py hl[1,4] *}
 
 Python'un kendisi bu `Annotated` ile bir şey yapmaz. Editörler ve diğer araçlar için tip hâlâ `str`'dir.
 
 Ama **FastAPI**'ye uygulamanızın nasıl davranmasını istediğinize dair ek metadata sağlamak için `Annotated` içindeki bu alanı kullanabilirsiniz.
 
-Hatırlanması gereken önemli nokta: `Annotated`'a verdiğiniz **ilk *type parameter***, **gerçek tip**tir. Geri kalanı ise diğer araçlar için metadatadır.
+Hatırlanması gereken önemli nokta: `Annotated`'a verdiğiniz **ilk *type parameter***, **gerçek tip**tir. Geri kalanı ise diğer araçlar için metadata'dır.
 
 Şimdilik, sadece `Annotated`'ın var olduğunu ve bunun standart Python olduğunu bilmeniz yeterli. 😎
 
@@ -331,7 +331,7 @@ Ayrıca kodunuzun pek çok başka Python aracı ve kütüphanesiyle çok uyumlu 
 
 ...ve **FastAPI** aynı bildirimleri şunlar için de kullanır:
 
-* **Gereksinimleri tanımlamak**: request path parameters, query parameters, headers, bodies, bağımlılıklar (dependencies), vb.
+* **Gereksinimleri tanımlamak**: request path parametreleri, query parametreleri, header'lar, body'ler, bağımlılıklar (dependencies), vb.
 * **Veriyi dönüştürmek**: request'ten gerekli tipe.
 * **Veriyi doğrulamak**: her request'ten gelen veriyi:
     * Veri geçersiz olduğunda client'a dönen **otomatik hatalar** üretmek.

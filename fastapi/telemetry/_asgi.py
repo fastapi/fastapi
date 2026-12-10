@@ -1,27 +1,40 @@
 import os
 from contextlib import nullcontext
 from time import perf_counter, time_ns
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from fastapi import __version__
 from fastapi.telemetry._api import (
     _HTTP_METHODS,
     _REQUEST_TELEMETRY_KEY,
+    _USE_LEGACY_LOGS,
     TelemetryConfig,
     _exception_type,
     _normal_websocket_disconnect,
     _RequestTelemetry,
     _unconfigured,
 )
-from opentelemetry import _logs, metrics, propagate, trace
 from opentelemetry import context as otel_context
-from opentelemetry._logs import SeverityNumber
+from opentelemetry import metrics, propagate, trace
 from opentelemetry.metrics import Histogram, UpDownCounter
 from opentelemetry.propagators.textmap import Getter
 from opentelemetry.trace import SpanKind, StatusCode
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+if TYPE_CHECKING or _USE_LEGACY_LOGS:
+    from opentelemetry._logs import (
+        NoOpLoggerProvider,
+        SeverityNumber,
+        get_logger_provider,
+    )
+else:  # pragma: no cover - OpenTelemetry >= 1.46
+    from opentelemetry.logs import (
+        NoOpLoggerProvider,
+        SeverityNumber,
+        get_logger_provider,
+    )
 
 _DURATION_BUCKETS = (
     0.005,
@@ -168,6 +181,8 @@ class NativeTelemetry:
         self._provider: metrics.MeterProvider | None = None
         self._duration: Histogram | None = None
         self._active: UpDownCounter | None = None
+        self._tracer_provider: trace.TracerProvider | None = None
+        self._tracer: trace.Tracer | None = None
 
     def enabled(self) -> bool:
         config = self.config
@@ -190,7 +205,7 @@ class NativeTelemetry:
                 config["logs"]
                 and (
                     config["logger_provider"] is not None
-                    or not _unconfigured(_logs.get_logger_provider())
+                    or not _unconfigured(get_logger_provider())
                 )
             )
         )
@@ -214,6 +229,15 @@ class NativeTelemetry:
         assert self._duration is not None and self._active is not None
         return self._duration, self._active
 
+    def _get_tracer(self, *, provider: trace.TracerProvider) -> trace.Tracer:
+        if provider is not self._tracer_provider:
+            self._tracer = provider.get_tracer(
+                "fastapi", __version__, schema_url=_SCHEMA_URL
+            )
+            self._tracer_provider = provider
+        assert self._tracer is not None
+        return self._tracer
+
     async def __call__(
         self,
         *,
@@ -227,19 +251,26 @@ class NativeTelemetry:
         if config["exclude"] is not None and config["exclude"](scope):
             # Keep mounted FastAPI apps from observing this excluded request.
             scope["fastapi.telemetry"] = None
+            # An in-process request can inherit another request's telemetry.
+            token = otel_context.attach(
+                otel_context.set_value(_REQUEST_TELEMETRY_KEY, None)
+            )
             try:
                 await app(scope, receive, send)
             finally:
+                otel_context.detach(token)
                 scope.pop("fastapi.telemetry", None)
             return
         tracing = config["tracing"] and not legacy_otel
-        logging = config["logs"] and not legacy_otel
-        if logging:
-            logger_provider = config["logger_provider"] or _logs.get_logger_provider()
-            logging = not (
-                (config["logger_provider"] is None and _unconfigured(logger_provider))
-                or isinstance(logger_provider, _logs.NoOpLoggerProvider)
-            )
+        logger_provider = None
+        if config["logs"] and not legacy_otel:
+            logger_provider = config["logger_provider"]
+            if logger_provider is None:
+                logger_provider = get_logger_provider()
+                if _unconfigured(logger_provider):
+                    logger_provider = None
+            if isinstance(logger_provider, NoOpLoggerProvider):
+                logger_provider = None
         is_websocket = scope["type"] == "websocket"
         metering = config["metrics"] and not legacy_otel and not is_websocket
         if tracing:
@@ -254,7 +285,7 @@ class NativeTelemetry:
                 (config["meter_provider"] is None and _unconfigured(meter_provider))
                 or isinstance(meter_provider, metrics.NoOpMeterProvider)
             )
-        if not tracing and not metering and not logging:
+        if not tracing and not metering and logger_provider is None:
             await app(scope, receive, send)
             return
         original_method = scope.get("method", "")
@@ -282,12 +313,7 @@ class NativeTelemetry:
         if tracing:
             parent = propagate.extract(Headers(scope=scope), getter=_HEADERS_GETTER)
             parent_token = otel_context.attach(parent)
-            tracer = trace.get_tracer(
-                "fastapi",
-                __version__,
-                config["tracer_provider"],
-                schema_url=_SCHEMA_URL,
-            )
+            tracer = self._get_tracer(provider=provider)
             span_attributes = {**attributes, **_server_attributes(scope)}
             if not is_websocket:
                 span_attributes["url.path"] = scope["path"]
@@ -318,13 +344,10 @@ class NativeTelemetry:
             span=span,
             span_method=span_method,
             tracer=tracer if config["operation_spans"] else None,
-            logger=_logs.get_logger(
-                "fastapi",
-                __version__,
-                config["logger_provider"],
-                schema_url=_SCHEMA_URL,
+            logger=logger_provider.get_logger(
+                "fastapi", version=__version__, schema_url=_SCHEMA_URL
             )
-            if logging
+            if logger_provider is not None
             else None,
             _mount_prefix=scope.get("app_root_path", scope.get("root_path", "")).rstrip(
                 "/"

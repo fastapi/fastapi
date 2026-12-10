@@ -6,11 +6,11 @@ Avant d'aller plus loin dans le système d'**Injection de dépendances**, metton
 
 Dans l'exemple précédent, nous renvoyions un `dict` depuis notre dépendance (« dependable ») :
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[9] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[9] *}
 
 Mais nous recevons alors un `dict` dans le paramètre `commons` de la fonction de chemin d'accès.
 
-Et les éditeurs ne peuvent pas apporter beaucoup d'assistance (comme l'autocomplétion) pour les `dict`, car ils ne peuvent pas connaître leurs clés ni les types de valeurs.
+Et nous savons que les éditeurs ne peuvent pas apporter beaucoup d'assistance (comme l'autocomplétion) pour les `dict`, car ils ne peuvent pas connaître leurs clés ni les types de valeurs.
 
 Nous pouvons faire mieux ...
 
@@ -69,15 +69,15 @@ Cela s'applique également aux callables sans aucun paramètre. Comme ce serait 
 
 Nous pouvons alors remplacer la dépendance « dependable » `common_parameters` ci‑dessus par la classe `CommonQueryParams` :
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[11:15] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[11:15] *}
 
 Faites attention à la méthode `__init__` utilisée pour créer l'instance de la classe :
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[12] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[12] *}
 
-... il a les mêmes paramètres que notre précédent `common_parameters` :
+... elle a les mêmes paramètres que notre précédent `common_parameters` :
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[8] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[8] *}
 
 Ce sont ces paramètres que **FastAPI** utilisera pour « résoudre » la dépendance.
 
@@ -93,7 +93,7 @@ Dans les deux cas, les données seront converties, validées, documentées dans 
 
 Vous pouvez maintenant déclarer votre dépendance en utilisant cette classe.
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[19] *}
 
 **FastAPI** appelle la classe `CommonQueryParams`. Cela crée une « instance » de cette classe et l'instance sera passée comme paramètre `commons` à votre fonction.
 
@@ -101,7 +101,7 @@ Vous pouvez maintenant déclarer votre dépendance en utilisant cette classe.
 
 Remarquez que nous écrivons `CommonQueryParams` deux fois dans le code ci‑dessus :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -109,7 +109,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -137,7 +137,7 @@ C'est à partir de celui‑ci que FastAPI extraira les paramètres déclarés et
 
 Dans ce cas, le premier `CommonQueryParams`, dans :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, ...
@@ -145,7 +145,7 @@ commons: Annotated[CommonQueryParams, ...
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -163,7 +163,7 @@ commons: CommonQueryParams ...
 
 Vous pourriez en fait écrire simplement :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[Any, Depends(CommonQueryParams)]
@@ -171,7 +171,7 @@ commons: Annotated[Any, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -187,7 +187,7 @@ commons = Depends(CommonQueryParams)
 
 ... comme dans :
 
-{* ../../docs_src/dependencies/tutorial003_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial003.py hl[19] *}
 
 Mais il est recommandé de déclarer le type ; ainsi, votre éditeur saura ce qui sera passé comme paramètre `commons`, et pourra vous aider avec l'autocomplétion, les vérifications de type, etc. :
 
@@ -197,7 +197,7 @@ Mais il est recommandé de déclarer le type ; ainsi, votre éditeur saura ce q
 
 Mais vous voyez qu'il y a ici de la duplication de code : nous écrivons `CommonQueryParams` deux fois :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -205,7 +205,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -225,7 +225,7 @@ Pour ces cas précis, vous pouvez faire ce qui suit :
 
 Au lieu d'écrire :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -233,7 +233,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -249,7 +249,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 ... vous écrivez :
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends()]
@@ -257,7 +257,7 @@ commons: Annotated[CommonQueryParams, Depends()]
 
 ////
 
-//// tab | Python 3.10+ sans Annotated
+//// tab | Python sans Annotated
 
 /// tip | Astuce
 
@@ -275,7 +275,7 @@ Vous déclarez la dépendance comme type du paramètre et vous utilisez `Depends
 
 Le même exemple ressemblerait alors à ceci :
 
-{* ../../docs_src/dependencies/tutorial004_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial004.py hl[19] *}
 
 ... et **FastAPI** saura quoi faire.
 

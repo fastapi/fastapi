@@ -1,3 +1,4 @@
+import asyncio
 import errno
 import os
 import runpy
@@ -176,8 +177,8 @@ def test_included_low_priority_routes_cache_is_reused():
         if hasattr(route, "effective_low_priority_routes")
     )
 
-    first = included_router.effective_low_priority_routes()  # ty: ignore[call-non-callable]
-    second = included_router.effective_low_priority_routes()  # ty: ignore[call-non-callable]
+    first = included_router.effective_low_priority_routes()  # ty: ignore[not-callable]
+    second = included_router.effective_low_priority_routes()  # ty: ignore[not-callable]
     response = TestClient(app).get("/prefix/low")
 
     assert first is second
@@ -775,11 +776,22 @@ def test_auto_fallback_prefers_404_over_index(tmp_path: Path):
     assert response.text == "missing"
 
 
-def test_auto_fallback_uses_index_when_404_is_missing(tmp_path: Path):
+def test_auto_fallback_uses_index_when_404_is_missing(monkeypatch, tmp_path: Path):
     dist = tmp_path / "dist"
     write_file(dist / "index.html", "app shell")
     app = FastAPI()
     app.frontend("/", directory=dist)
+    frontend_routes = app.router._frontend_routes
+    assert frontend_routes is not None
+    static_files = frontend_routes.routes[0].app
+    original_lookup_path = static_files.lookup_path
+
+    def lookup_path(path: str):
+        with pytest.raises(RuntimeError, match="no running event loop"):
+            asyncio.get_running_loop()
+        return original_lookup_path(path)
+
+    monkeypatch.setattr(static_files, "lookup_path", lookup_path)
 
     response = TestClient(app).get("/dashboard", headers={"accept": "text/html"})
 
@@ -1305,42 +1317,42 @@ def test_frontend_routes_are_not_in_openapi(tmp_path: Path):
     ("example", "files", "path", "status_code", "body"),
     [
         (
-            "tutorial001_py310.py",
+            "tutorial001.py",
             {"asset.txt": "asset"},
             "/asset.txt",
             200,
             "asset",
         ),
         (
-            "tutorial002_py310.py",
+            "tutorial002.py",
             {"index.html": "index"},
             "/dashboard",
             200,
             "index",
         ),
         (
-            "tutorial003_py310.py",
+            "tutorial003.py",
             {"404.html": "missing"},
             "/missing",
             404,
             "missing",
         ),
         (
-            "tutorial004_py310.py",
+            "tutorial004.py",
             {"index.html": "index"},
             "/app/dashboard",
             200,
             "index",
         ),
         (
-            "tutorial005_py310.py",
+            "tutorial005.py",
             {"index.html": "index"},
             "/dashboard",
             404,
             '{"detail":"Not Found"}',
         ),
         (
-            "tutorial006_py310.py",
+            "tutorial006.py",
             {"asset.txt": "asset"},
             "/asset.txt",
             200,

@@ -9,8 +9,8 @@ from inline_snapshot import snapshot
 @pytest.fixture(
     name="app",
     params=[
-        "tutorial002_py310",
-        "tutorial002_an_py310",
+        "tutorial002_non_an",
+        "tutorial002",
     ],
 )
 def get_app(request: pytest.FixtureRequest):
@@ -197,6 +197,7 @@ def test_openapi_schema(client: TestClient):
                                 "type": "array",
                                 "items": {
                                     "type": "string",
+                                    "format": "binary",
                                     "contentMediaType": "application/octet-stream",
                                 },
                             }
@@ -212,6 +213,7 @@ def test_openapi_schema(client: TestClient):
                                 "type": "array",
                                 "items": {
                                     "type": "string",
+                                    "format": "binary",
                                     "contentMediaType": "application/octet-stream",
                                 },
                             }
