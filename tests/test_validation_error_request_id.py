@@ -48,9 +48,7 @@ def test_validation_error_echoes_incoming_request_id():
         return {"item_id": item_id}
 
     client = TestClient(app)
-    response = client.get(
-        "/items/not-an-int", headers={"X-Request-ID": "req-12345"}
-    )
+    response = client.get("/items/not-an-int", headers={"X-Request-ID": "req-12345"})
     assert response.status_code == 422
     assert response.headers["x-request-id"] == "req-12345"
 
