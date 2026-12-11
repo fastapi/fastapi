@@ -216,9 +216,11 @@ class RequestValidationError(ValidationException):
         *,
         body: Any = None,
         endpoint_ctx: EndpointContext | None = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(errors, endpoint_ctx=endpoint_ctx)
         self.body = body
+        self.headers = headers
 
 
 class WebSocketRequestValidationError(ValidationException):
