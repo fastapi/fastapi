@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError, WebSocketRequestValidationError
 from fastapi.utils import is_body_allowed_for_status_code
@@ -20,9 +22,17 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> Respon
 async def request_validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    headers = dict(exc.headers) if exc.headers else {}
+    request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+    # Header names are case-insensitive; drop any existing request-ID key so
+    # the response never carries two X-Request-ID headers.
+    for key in [k for k in headers if k.lower() == "x-request-id"]:
+        del headers[key]
+    headers["X-Request-ID"] = request_id
     return JSONResponse(
         status_code=422,
         content={"detail": jsonable_encoder(exc.errors())},
+        headers=headers,
     )
 
 
