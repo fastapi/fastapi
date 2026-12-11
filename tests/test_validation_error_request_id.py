@@ -20,6 +20,25 @@ def test_validation_error_generates_request_id():
     parsed = uuid.UUID(response.headers["x-request-id"])
     assert str(parsed) == response.headers["x-request-id"]
 
+    second = client.get("/items/not-an-int")
+    assert second.headers["x-request-id"] != response.headers["x-request-id"]
+
+
+def test_custom_request_id_header_case_is_normalized():
+    app = FastAPI()
+
+    @app.get("/custom")
+    def custom_validation_error():
+        raise RequestValidationError(
+            errors=[{"loc": ("query", "q"), "msg": "invalid", "type": "value_error"}],
+            headers={"x-request-id": "from-exception"},
+        )
+
+    client = TestClient(app)
+    response = client.get("/custom", headers={"X-Request-ID": "req-abc"})
+    assert response.status_code == 422
+    assert response.headers.get_list("x-request-id") == ["req-abc"]
+
 
 def test_validation_error_echoes_incoming_request_id():
     app = FastAPI()
