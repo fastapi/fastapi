@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.0 (2026-12-11)
+
 ### Features
 
 * ✨ Support `@contextmanager` and `@asynccontextmanager` dependencies. PR [#16904](https://github.com/fastapi/fastapi/pull/16904) by [@tiangolo](https://github.com/tiangolo).
