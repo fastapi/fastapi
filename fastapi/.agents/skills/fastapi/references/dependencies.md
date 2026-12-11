@@ -39,6 +39,8 @@ def read_items(db: DBDep):
     return db.query(Item).all()
 ```
 
+To reuse the dependency above in a `with get_db() as db:` block, decorate `get_db` with `@contextlib.contextmanager` and keep `Depends(get_db)`. Use `@contextlib.asynccontextmanager` for an async generator you also use with `async with`. FastAPI enters the context manager, injects the yielded value, and runs cleanup when the dependency scope ends.
+
 Use the scope `"function"` when they should run the exit code after the response data is generated but before the response is sent back to the client.
 
 ```python
