@@ -270,6 +270,18 @@ When the `with` block finishes, it makes sure to close the file, even if there w
 
 When you create a dependency with `yield`, **FastAPI** will internally create a context manager for it, and combine it with some other related tools.
 
+### Use a decorated function as a dependency { #use-a-decorated-function-as-a-dependency }
+
+If you have a dependency that uses `yield` and is decorated with `@contextlib.contextmanager` or `@contextlib.asynccontextmanager`, you can pass the function itself to `Depends()`. FastAPI enters the context manager, injects the value the function yields, and runs cleanup when the dependency's scope ends.
+
+For example, you can share an HTTP client across requests with a lifespan dependency.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+Here FastAPI opens one client at startup and closes it at shutdown. With the default request scope, each request that uses the dependency gets a fresh client.
+
+You can leave off the decorator when you write a dependency just for FastAPI. Use the decorator if you also want to call the same function in a `with` or `async with` block.
+
 ### Using context managers in dependencies with `yield` { #using-context-managers-in-dependencies-with-yield }
 
 /// warning
@@ -286,20 +298,3 @@ You can also use them inside of **FastAPI** dependencies with `yield` by using
 `with` or `async with` statements inside of the dependency function:
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip
-
-Another way to create a context manager is with:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) or
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-using them to decorate a function with a single `yield`.
-
-That's what **FastAPI** uses internally for dependencies with `yield`.
-
-But you don't have to use the decorators for FastAPI dependencies (and you shouldn't).
-
-FastAPI will do it for you internally.
-
-///

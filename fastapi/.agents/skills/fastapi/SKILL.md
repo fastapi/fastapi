@@ -250,7 +250,7 @@ Prefer a reusable `Annotated` dependency alias. Use it as a parameter type when 
 
 When concurrent dependency calls could exhaust a shared resource, use `Depends(max_concurrency=...)`. Read [dependency concurrency](references/dependencies.md#limit-dependency-concurrency) to choose the limit and share it across routes.
 
-Use `Depends(get_pool, scope="lifespan")` to share a resource across requests. See [the dependency injection reference](references/dependencies.md) for scopes, concurrency limits, and class dependencies.
+Use `Depends(get_pool, scope="lifespan")` to share a resource across requests. See [the dependency injection reference](references/dependencies.md) for context managers, scopes, concurrency limits, and class dependencies.
 
 ## Async vs Sync *path operations*
 

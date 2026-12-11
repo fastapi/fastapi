@@ -12,7 +12,12 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from contextlib import AsyncExitStack, contextmanager
+from contextlib import (
+    AbstractAsyncContextManager,
+    AbstractContextManager,
+    AsyncExitStack,
+    contextmanager,
+)
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from functools import partial
@@ -639,8 +644,16 @@ async def _solve_generator(
     request: Request | WebSocket | None,
 ) -> Any:
     assert dependant.call
-    if _is_async_gen_callable(dependant.call):
-        cm = asynccontextmanager(dependant.call)(**sub_values)
+    result = dependant.call(**sub_values)
+    # @contextmanager and @asynccontextmanager already wrapped the generator.
+    if isinstance(result, (AbstractAsyncContextManager, AbstractContextManager)):
+        manager = result
+    elif _is_async_gen_callable(dependant.call):
+        manager = asynccontextmanager(lambda: result)()
+    else:
+        manager = contextmanager(lambda: result)()
+
+    if isinstance(manager, AbstractAsyncContextManager):
         if request is not None:
             cleanup_scopes: dict[AsyncExitStack, CancelScope] = (
                 request.scope.setdefault("fastapi_async_cleanup_scopes", {})
@@ -655,9 +668,9 @@ async def _solve_generator(
                 request_stack.callback(cleanup_scopes.pop, request_stack)
         else:
             cleanup_scope = stack.enter_context(CancelScope())
-        cm = _asynccontextmanager_with_shielded_exit(cm, cleanup_scope)
-    elif _is_gen_callable(dependant.call):
-        cm = contextmanager_in_threadpool(contextmanager(dependant.call)(**sub_values))
+        cm = _asynccontextmanager_with_shielded_exit(manager, cleanup_scope)
+    else:
+        cm = contextmanager_in_threadpool(manager)
     if dependant.concurrency is not None:
         cm = _contextmanager_with_concurrency_limit(
             cm, dependant.concurrency.get_semaphore()
