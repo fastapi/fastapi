@@ -416,6 +416,8 @@ If you have quite some technical knowledge (coroutines, threads, blocking, etc.)
 ### Path operation functions { #path-operation-functions }
 
 When you declare a *path operation function* with normal `def` instead of `async def`, it is run in an external threadpool that is then awaited, instead of being called directly (as it would block the server).
+That threadpool has 40 worker threads by default (the default `CapacityLimiter` of `anyio`). That is the actual ceiling for blocking endpoints: with 40 threads and 50 ms of blocking work per request, throughput tops out at roughly 800 requests per second regardless of how many clients connect. If you need a higher ceiling, raise the limiter globally with `anyio.to_thread.current_default_thread_limiter().total_tokens = N`.
+
 
 If you are coming from another async framework that does not work in the way described above and you are used to defining trivial compute-only *path operation functions* with plain `def` for a tiny performance gain (about 100 nanoseconds), please note that in **FastAPI** the effect would be quite opposite. In these cases, it's better to use `async def` unless your *path operation functions* use code that performs blocking <abbr title="Input/Output: disk reading or writing, network communications.">I/O</abbr>.
 
