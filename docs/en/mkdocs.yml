@@ -320,6 +320,8 @@ extra:
     name: tr - Türkçe
   - link: /uk/
     name: uk - українська мова
+  - link: /uz/
+    name: uz - Özbekça
   - link: /zh/
     name: zh - 简体中文
   - link: /zh-hant/

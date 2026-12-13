@@ -29,6 +29,7 @@ SUPPORTED_LANGS = {
     "ru",
     "tr",
     "uk",
+    "uz",
     "zh",
     "zh-hant",
     "hi",
