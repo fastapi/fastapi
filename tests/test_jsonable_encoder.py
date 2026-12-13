@@ -343,3 +343,26 @@ def test_encode_color(module_path):
 
     data = {"color": Color("blue")}
     assert jsonable_encoder(data) == {"color": "blue"}
+
+
+def test_encode_enum_with_datetime_value():
+    class When(Enum):
+        now = datetime(2026, 1, 1, tzinfo=UTC)
+
+    assert jsonable_encoder(When.now) == "2026-01-01T00:00:00+00:00"
+    assert jsonable_encoder({"when": When.now}) == {"when": "2026-01-01T00:00:00+00:00"}
+
+
+def test_encode_enum_value_with_custom_encoder():
+    class When(Enum):
+        now = datetime(2026, 1, 1, tzinfo=UTC)
+
+    encoded = jsonable_encoder(
+        When.now, custom_encoder={datetime: lambda o: o.strftime("%Y-%m-%d")}
+    )
+    assert encoded == "2026-01-01"
+
+
+def test_encode_bytearray():
+    assert jsonable_encoder(bytearray(b"hi")) == "hi"
+    assert jsonable_encoder({"data": bytearray(b"hi")}) == {"data": "hi"}
