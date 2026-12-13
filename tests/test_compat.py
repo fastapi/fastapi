@@ -94,6 +94,8 @@ def test_is_bytes_sequence_annotation_union():
     # to be read from files and other types, but I'm not even sure it's a good idea
     # to support it as a first class "feature"
     assert is_bytes_sequence_annotation(list[str] | list[bytes])
+    assert not is_bytes_sequence_annotation(list)
+    assert not is_bytes_sequence_annotation(tuple)
 
 
 def test_is_uploadfile_sequence_annotation():
@@ -102,6 +104,8 @@ def test_is_uploadfile_sequence_annotation():
     # and other types, but I'm not even sure it's a good idea to support it as a first
     # class "feature"
     assert is_uploadfile_sequence_annotation(list[str] | list[UploadFile])
+    assert not is_uploadfile_sequence_annotation(list)
+    assert not is_uploadfile_sequence_annotation(set)
 
 
 def test_serialize_sequence_value_with_optional_list():

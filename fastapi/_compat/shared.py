@@ -162,9 +162,14 @@ def is_bytes_sequence_annotation(annotation: Any) -> bool:
                 at_least_one = True
                 continue
         return at_least_one
-    return field_annotation_is_sequence(annotation) and all(
-        is_bytes_or_nonable_bytes_annotation(sub_annotation)
-        for sub_annotation in get_args(annotation)
+    sub_annotations = get_args(annotation)
+    return (
+        field_annotation_is_sequence(annotation)
+        and bool(sub_annotations)
+        and all(
+            is_bytes_or_nonable_bytes_annotation(sub_annotation)
+            for sub_annotation in sub_annotations
+        )
     )
 
 
@@ -177,9 +182,14 @@ def is_uploadfile_sequence_annotation(annotation: Any) -> bool:
                 at_least_one = True
                 continue
         return at_least_one
-    return field_annotation_is_sequence(annotation) and all(
-        is_uploadfile_or_nonable_uploadfile_annotation(sub_annotation)
-        for sub_annotation in get_args(annotation)
+    sub_annotations = get_args(annotation)
+    return (
+        field_annotation_is_sequence(annotation)
+        and bool(sub_annotations)
+        and all(
+            is_uploadfile_or_nonable_uploadfile_annotation(sub_annotation)
+            for sub_annotation in sub_annotations
+        )
     )
 
 
