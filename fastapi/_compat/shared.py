@@ -153,19 +153,21 @@ def is_uploadfile_or_nonable_uploadfile_annotation(annotation: Any) -> bool:
     return False
 
 
-def is_bytes_sequence_annotation(annotation: Any) -> bool:
+def is_bytes_sequence_annotation(
+    annotation: Any, *, allow_untyped: bool = False
+) -> bool:
     origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         at_least_one = False
         for arg in get_args(annotation):
-            if is_bytes_sequence_annotation(arg):
+            if is_bytes_sequence_annotation(arg, allow_untyped=allow_untyped):
                 at_least_one = True
                 continue
         return at_least_one
     sub_annotations = get_args(annotation)
     return (
         field_annotation_is_sequence(annotation)
-        and bool(sub_annotations)
+        and (allow_untyped or bool(sub_annotations))
         and all(
             is_bytes_or_nonable_bytes_annotation(sub_annotation)
             for sub_annotation in sub_annotations

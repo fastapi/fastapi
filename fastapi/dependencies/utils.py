@@ -1195,8 +1195,9 @@ async def _extract_form_body(
                 field.field_info.annotation
             ) and isinstance(value, UploadFile):
                 value = await _read_file_bytes(value)
+            # Explicit File() fields historically read untyped sequences as bytes.
             elif is_bytes_sequence_annotation(
-                field.field_info.annotation
+                field.field_info.annotation, allow_untyped=True
             ) and value_is_sequence(value):
                 assert isinstance(value, sequence_types)
                 results: list[bytes | str] = []

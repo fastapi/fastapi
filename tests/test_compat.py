@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any, cast
 
 from fastapi import FastAPI, UploadFile
@@ -96,6 +97,9 @@ def test_is_bytes_sequence_annotation_union():
     assert is_bytes_sequence_annotation(list[str] | list[bytes])
     assert not is_bytes_sequence_annotation(list)
     assert not is_bytes_sequence_annotation(tuple)
+    assert not is_bytes_sequence_annotation(Sequence)
+    assert not is_bytes_sequence_annotation(list | None)
+    assert is_bytes_sequence_annotation(list[bytes] | list)
 
 
 def test_is_uploadfile_sequence_annotation():
@@ -106,6 +110,9 @@ def test_is_uploadfile_sequence_annotation():
     assert is_uploadfile_sequence_annotation(list[str] | list[UploadFile])
     assert not is_uploadfile_sequence_annotation(list)
     assert not is_uploadfile_sequence_annotation(set)
+    assert not is_uploadfile_sequence_annotation(Sequence)
+    assert not is_uploadfile_sequence_annotation(list | None)
+    assert is_uploadfile_sequence_annotation(list[UploadFile] | list)
 
 
 def test_serialize_sequence_value_with_optional_list():
