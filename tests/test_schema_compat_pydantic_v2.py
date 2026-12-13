@@ -26,7 +26,7 @@ def get_client():
 
     @app.get("/users")
     async def get_user() -> User:
-        return {"username": "alice", "role": "admin"}  # ty: ignore[invalid-return-type]
+        return {"username": "alice", "role": "admin"}  # ty: ignore[invalid-explicit-return]
 
     client = TestClient(app)
     return client

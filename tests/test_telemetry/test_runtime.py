@@ -306,8 +306,10 @@ def test_no_implicit_export(env):
     from fastapi.telemetry import _runtime
     from fastapi.testclient import TestClient
 
-    with TestClient(FastAPI()) as client:
+    app = FastAPI()
+    with TestClient(app) as client:
         assert client.get("/").status_code == 404
+        assert not app._native_telemetry.enabled()
     assert _runtime._owned == []
 
 

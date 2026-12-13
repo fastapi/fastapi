@@ -38,6 +38,7 @@ def test_required_schema(path: str):
             "p": {
                 "title": "P",
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream",
             },
         },
@@ -116,6 +117,7 @@ def test_required_alias_schema(path: str):
             "p_alias": {
                 "title": "P Alias",
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream",
             },
         },
@@ -224,6 +226,7 @@ def test_required_validation_alias_schema(path: str):
             "p_val_alias": {
                 "title": "P Val Alias",
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream",
             },
         },
@@ -337,6 +340,7 @@ def test_required_alias_and_validation_alias_schema(path: str):
             "p_val_alias": {
                 "title": "P Val Alias",
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream",
             },
         },

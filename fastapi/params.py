@@ -3,14 +3,14 @@ import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeAlias
 
 from fastapi.concurrency import _DependencyConcurrency
 from fastapi.exceptions import FastAPIDeprecationWarning
 from fastapi.openapi.models import Example
 from pydantic import AliasChoices, AliasPath, Discriminator
 from pydantic.fields import FieldInfo
-from typing_extensions import deprecated
+from typing_extensions import TypeForm, deprecated
 
 from ._compat import (
     Undefined,
@@ -792,7 +792,7 @@ class File(Form):  # type: ignore[misc]
 class Depends:
     dependency: Callable[..., Any] | None = None
     use_cache: bool = True
-    scope: Literal["function", "request"] | None = None
+    scope: Literal["function", "request", "lifespan"] | None = None
     max_concurrency: int | None = field(default=None, kw_only=True)
     # Identity prevents typing.Annotated from merging independent declarations.
     # Keep this init field so dataclasses.replace preserves it when inferring
@@ -802,6 +802,8 @@ class Depends:
     )
 
     def __post_init__(self) -> None:
+        if self.scope == "lifespan" and not self.use_cache:
+            raise ValueError('Depends(scope="lifespan") requires use_cache=True')
         if self.max_concurrency is None:
             object.__setattr__(self, "_concurrency", None)
             return
@@ -820,3 +822,6 @@ class Depends:
 @dataclass(frozen=True)
 class Security(Depends):
     scopes: Sequence[str] | None = None
+
+
+Dependency: TypeAlias = Depends | TypeForm[Any]

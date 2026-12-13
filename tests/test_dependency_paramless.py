@@ -1,11 +1,21 @@
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Security
+import pytest
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    HTTPException,
+    Query,
+    Security,
+    WebSocket,
+)
 from fastapi.security import (
     OAuth2PasswordBearer,
     SecurityScopes,
 )
 from fastapi.testclient import TestClient
+from typing_extensions import TypeAliasType
 
 app = FastAPI()
 
@@ -36,6 +46,10 @@ def get_credentials(
     "/parameterless-with-scopes",
     dependencies=[Security(process_auth, scopes=["a", "b"])],
 )
+@app.get(
+    "/annotated-with-scopes",
+    dependencies=[Annotated[dict, Security(process_auth, scopes=["a", "b"])]],
+)
 def get_parameterless_with_scopes():
     return {"status": "ok"}
 
@@ -57,12 +71,16 @@ def test_get_credentials():
     assert response.json() == {"token": "token", "scopes": ["a", "b"]}
 
 
-def test_parameterless_with_scopes():
-    response = client.get(
-        "/parameterless-with-scopes", headers={"authorization": "Bearer token"}
-    )
+@pytest.mark.parametrize(
+    "path", ["/parameterless-with-scopes", "/annotated-with-scopes"]
+)
+def test_parameterless_with_scopes(path: str):
+    response = client.get(path, headers={"authorization": "Bearer token"})
     assert response.status_code == 200, response.text
     assert response.json() == {"status": "ok"}
+    assert app.openapi()["paths"][path]["get"]["security"] == [
+        {"OAuth2PasswordBearer": ["a", "b"]}
+    ]
 
 
 def test_parameterless_without_scopes():
@@ -75,3 +93,55 @@ def test_parameterless_without_scopes():
 
 def test_call_get_parameterless_without_scopes_for_coverage():
     assert get_parameterless_without_scopes() == {"status": "ok"}
+
+
+def test_annotated_dependencies_on_app_router_and_routes():
+    calls = []
+
+    class Check:
+        def __init__(self, value: int):
+            calls.append(value)
+
+    Checked = Annotated[Check, Depends()]
+    Recheck = Annotated[Check, Depends(use_cache=False)]
+
+    def included():
+        calls.append("include")
+
+    def on_router():
+        calls.append("router")
+
+    app = FastAPI(dependencies=[Checked])
+    router = APIRouter(dependencies=[Annotated[None, Depends(on_router)]])
+
+    @router.get("/", dependencies=[Depends(Check), Recheck])
+    def read(check: Checked):
+        return "ok"
+
+    @router.websocket("/ws", dependencies=[Recheck])
+    async def websocket(ws: WebSocket):
+        await ws.accept()
+        await ws.send_json("ok")
+        await ws.close()
+
+    Included = TypeAliasType("Included", Annotated[None, Depends(included)])
+    app.include_router(router, dependencies=[Included])
+
+    with TestClient(app) as client:
+        assert client.get("/").status_code == 422
+        calls.clear()
+        assert client.get("/?value=1").json() == "ok"
+        assert calls == [1, "include", "router", 1]
+        calls.clear()
+        with client.websocket_connect("/ws?value=2") as ws:
+            assert ws.receive_json() == "ok"
+        assert calls == [2, "include", "router", 2]
+
+
+@pytest.mark.parametrize(
+    "invalid", [str, Annotated[str, "metadata"], Annotated[str, Depends(), Query()]]
+)
+def test_invalid_parameterless_annotation(invalid):
+    app = FastAPI()
+    with pytest.raises(TypeError, match="Depends"):
+        app.get("/", dependencies=[invalid])(lambda: None)

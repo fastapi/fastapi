@@ -400,7 +400,7 @@ def serialize_sequence_value(*, field: ModelField, value: Any) -> Sequence[Any]:
             origin_type = get_origin(union_arg) or union_arg
             break
     assert issubclass(origin_type, shared.sequence_types)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
-    return shared.sequence_annotation_to_type[origin_type](value)  # type: ignore[no-any-return,index]  # ty: ignore[invalid-return-type]
+    return shared.sequence_annotation_to_type[origin_type](value)  # type: ignore[no-any-return,index]  # ty: ignore[invalid-explicit-return]
 
 
 def get_missing_field_error(loc: tuple[int | str, ...]) -> dict[str, Any]:
@@ -408,13 +408,44 @@ def get_missing_field_error(loc: tuple[int | str, ...]) -> dict[str, Any]:
         "Field required", [{"type": "missing", "loc": loc, "input": {}}]
     ).errors(include_url=False)[0]
     error["input"] = None
-    return error  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+    return error  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]
+
+
+def _add_swagger_ui_file_format(schema: JsonSchemaValue) -> None:
+    # Swagger UI needs format: binary on array items to render file pickers.
+    # If Swagger UI support is dropped, remove this hook and the format in UploadFile.
+    if (
+        schema.get("contentMediaType") == "application/octet-stream"
+        and "contentEncoding" not in schema
+    ):
+        schema.setdefault("format", "binary")
+    if isinstance(items := schema.get("items"), dict):
+        _add_swagger_ui_file_format(items)
+    for keyword in ("anyOf", "prefixItems"):
+        for item in schema.get(keyword, []):
+            if isinstance(item, dict):
+                _add_swagger_ui_file_format(item)
 
 
 def create_body_model(
     *, fields: Sequence[ModelField], model_name: str, config: ConfigDict | None = None
 ) -> type[BaseModel]:
-    field_params = {f.name: (f.field_info.annotation, f.field_info) for f in fields}
+    from fastapi import params
+
+    field_params = {}
+    for field in fields:
+        field_info = field.field_info
+        annotation = field_info.annotation
+        if isinstance(field_info, params.File) and (
+            shared.is_bytes_or_nonable_bytes_annotation(annotation)
+            or shared.is_bytes_sequence_annotation(annotation)
+        ):
+            field_info = copy(field_info)
+            field_info.metadata = [
+                Field(json_schema_extra=_add_swagger_ui_file_format),
+                *field_info.metadata,
+            ]
+        field_params[field.name] = (annotation, field_info)
     BodyModel: type[BaseModel] = create_model(
         model_name, __config__=config, **field_params
     )  # type: ignore[call-overload]  # ty: ignore[no-matching-overload]

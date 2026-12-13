@@ -12,6 +12,7 @@ import threading
 import types
 import warnings
 from collections.abc import (
+    AsyncGenerator,
     AsyncIterator,
     Awaitable,
     Callable,
@@ -31,6 +32,7 @@ from contextlib import (
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
+from itertools import chain
 from typing import (
     Annotated,
     Any,
@@ -64,6 +66,8 @@ from fastapi.dependencies.models import (
     _is_gen_callable,
 )
 from fastapi.dependencies.utils import (
+    _FASTAPI_SCOPE_KEY,
+    _LIFESPAN_DEPENDENCIES_KEY,
     SolvedDependency,
     _get_body_field,
     _get_flat_body_params,
@@ -96,7 +100,7 @@ from fastapi.telemetry._api import (
     _validation_failed,
     get_telemetry_data,
 )
-from fastapi.types import DecoratedCallable, IncEx
+from fastapi.types import DecoratedCallable, DependencyCacheKey, IncEx
 from fastapi.utils import (
     create_model_field,
     generate_unique_id,
@@ -248,12 +252,15 @@ def _wrap_gen_lifespan_context(
 
 
 def _merge_lifespan_context(
-    original_context: Lifespan[Any], nested_context: Lifespan[Any]
+    original_context: Callable[
+        [Any], AbstractAsyncContextManager[Mapping[str, Any] | None]
+    ],
+    nested_context: Lifespan[Any],
 ) -> Lifespan[Any]:
     @asynccontextmanager
     async def merged_lifespan(
         app: AppType,
-    ) -> AsyncIterator[Mapping[str, Any] | None]:
+    ) -> AsyncGenerator[Mapping[str, Any] | None]:
         async with original_context(app) as maybe_original_state:
             async with nested_context(app) as maybe_nested_state:
                 if maybe_nested_state is None and maybe_original_state is None:
@@ -261,7 +268,7 @@ def _merge_lifespan_context(
                 else:
                     yield {**(maybe_nested_state or {}), **(maybe_original_state or {})}
 
-    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-return-type]
+    return merged_lifespan  # type: ignore[return-value]  # ty: ignore[invalid-explicit-return]
 
 
 class _DefaultLifespan:
@@ -612,7 +619,7 @@ def get_request_handler(
                     sse_aiter = iterate_in_threadpool(gen)
 
                 @asynccontextmanager
-                async def _sse_producer_cm() -> AsyncIterator[
+                async def _sse_producer_cm() -> AsyncGenerator[
                     ObjectReceiveStream[bytes]
                 ]:
                     # Use a memory stream to decouple generator iteration
@@ -875,7 +882,7 @@ class APIWebSocketRoute(routing.WebSocketRoute):
         endpoint: Callable[..., Any],
         *,
         name: str | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         dependency_overrides_provider: Any | None = None,
     ) -> None:
         self.path = path
@@ -907,7 +914,6 @@ class APIWebSocketRoute(routing.WebSocketRoute):
         return match, child_scope
 
 
-_FASTAPI_SCOPE_KEY = "fastapi"
 _FASTAPI_EFFECTIVE_ROUTE_CONTEXT_KEY = "effective_route_context"
 _FASTAPI_FORM_LIMITS_KEY = "form_limits"
 _FASTAPI_FRONTEND_PATH_KEY = "frontend_path"
@@ -927,7 +933,7 @@ def _build_dependant_with_parameterless_dependencies(
     *,
     path: str,
     call: Callable[..., Any],
-    dependencies: Sequence[params.Depends],
+    dependencies: Sequence[params.Dependency],
 ) -> tuple[Dependant, list[ModelField], bool]:
     dependant = get_dependant(path=path, call=call, scope="function")
     for depends in dependencies[::-1]:
@@ -1035,7 +1041,7 @@ class _APIRouteLike(Protocol):
     status_code: int | None
     response_field: ModelField | None
     stream_item_field: ModelField | None
-    dependencies: list[params.Depends]
+    dependencies: list[params.Dependency]
     description: str
     response_fields: dict[int | str, ModelField]
     dependant: Dependant
@@ -1053,7 +1059,7 @@ def _populate_api_route_state(
     response_model: Any = Default(None),
     status_code: int | None = None,
     tags: list[str | Enum] | None = None,
-    dependencies: Sequence[params.Depends] | None = None,
+    dependencies: Sequence[params.Dependency] | None = None,
     summary: str | None = None,
     description: str | None = None,
     response_description: str = "Successful Response",
@@ -1240,7 +1246,7 @@ class APIRoute(routing.Route):
     status_code: int | None
     response_field: ModelField | None
     stream_item_field: ModelField | None
-    dependencies: list[params.Depends]
+    dependencies: list[params.Dependency]
     description: str
     response_fields: dict[int | str, ModelField]
     dependant: Dependant
@@ -1257,7 +1263,7 @@ class APIRoute(routing.Route):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1380,7 +1386,7 @@ class _RouterIncludeContext:
     included_router: "APIRouter"
     prefix: str = ""
     tags: list[str | Enum] = field(default_factory=list)
-    dependencies: list[params.Depends] = field(default_factory=list)
+    dependencies: list[params.Dependency] = field(default_factory=list)
     default_response_class: type[Response] | DefaultPlaceholder = field(
         default_factory=lambda: Default(JSONResponse)
     )
@@ -1406,7 +1412,7 @@ class _RouterIncludeContext:
         included_router: "APIRouter",
         prefix: str = "",
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         default_response_class: type[Response] | DefaultPlaceholder = Default(
             JSONResponse
         ),
@@ -1528,7 +1534,7 @@ class _EffectiveRouteContext:
     status_code: int | None = None
     response_field: ModelField | None = None
     stream_item_field: ModelField | None = None
-    dependencies: list[params.Depends] = field(default_factory=list)
+    dependencies: list[params.Dependency] = field(default_factory=list)
     description: str = ""
     response_fields: dict[int | str, ModelField] = field(default_factory=dict)
     dependant: Dependant | None = None
@@ -2257,7 +2263,7 @@ class _FrontendRouteGroup(BaseRoute):
     def __init__(
         self,
         *,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         dependency_overrides_provider: Any | None = None,
     ) -> None:
         self.routes: list[_FrontendRoute] = []
@@ -2379,7 +2385,7 @@ class _FrontendRouteGroup(BaseRoute):
         dependant: Dependant,
         dependency_overrides_provider: Any | None,
         embed_body_fields: bool,
-    ) -> AsyncIterator[SolvedDependency]:
+    ) -> AsyncGenerator[SolvedDependency]:
         request = Request(scope, receive, send)
         previous_inner_astack = scope.get("fastapi_inner_astack", _SCOPE_MISSING)
         previous_function_astack = scope.get("fastapi_function_astack", _SCOPE_MISSING)
@@ -2455,11 +2461,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -2575,9 +2581,7 @@ class APIRouter(routing.Router):
                 """
                 A list of startup event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2587,10 +2591,7 @@ class APIRouter(routing.Router):
                 """
                 A list of shutdown event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2600,11 +2601,10 @@ class APIRouter(routing.Router):
             Lifespan[Any] | None,
             Doc(
                 """
-                A `Lifespan` context manager handler. This replaces `startup` and
-                `shutdown` functions with a single context manager.
+                A [lifespan context manager](https://fastapi.tiangolo.com/advanced/lifespan/#use-a-lifespan-context-manager)
+                for application startup and shutdown.
 
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -2755,6 +2755,42 @@ class APIRouter(routing.Router):
         self._routes_version = 0
         self._low_priority_routes: list[BaseRoute] = []
         self._frontend_routes: _FrontendRouteGroup | None = None
+
+    def _iter_dependency_roots(self) -> Iterator[Dependant]:
+        for depends in self.dependencies:
+            yield get_parameterless_sub_dependant(depends=depends, path=self.prefix)
+        for route in chain(self.routes, self._low_priority_routes):
+            if isinstance(route, _IncludedRouter):
+                for depends in route.include_context.dependencies:
+                    yield get_parameterless_sub_dependant(
+                        depends=depends, path=route.include_context.prefix
+                    )
+                yield from route.original_router._iter_dependency_roots()
+            elif isinstance(route, (APIRoute, APIWebSocketRoute, _FrontendRouteGroup)):
+                yield from route.dependant.dependencies
+
+    @asynccontextmanager
+    async def _lifespan_dependencies(
+        self, app: Any
+    ) -> AsyncGenerator[Mapping[str, Any] | None]:
+        # The root router already includes dependencies from its child routers.
+        if getattr(app, "router", None) is not self:
+            yield None
+            return
+        cache: dict[DependencyCacheKey, Any] = {}
+        async with AsyncExitStack() as stack:
+            stack.callback(cache.clear)
+            await solve_dependencies(
+                request=None,
+                dependant=Dependant(dependencies=list(self._iter_dependency_roots())),
+                dependency_overrides_provider=self.dependency_overrides_provider,
+                dependency_cache=cache,
+                async_exit_stack=stack,
+                embed_body_fields=False,
+            )
+            # Mounted apps receive the same ASGI state, so keep its owner with the cache.
+            fastapi_state = {_LIFESPAN_DEPENDENCIES_KEY: (app, cache)}
+            yield {_FASTAPI_SCOPE_KEY: fastapi_state} if cache else None
 
     def _mark_routes_changed(self) -> None:
         self._routes_version += 1
@@ -3120,7 +3156,7 @@ class APIRouter(routing.Router):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -3233,7 +3269,7 @@ class APIRouter(routing.Router):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -3320,7 +3356,7 @@ class APIRouter(routing.Router):
         endpoint: Callable[..., Any],
         name: str | None = None,
         *,
-        dependencies: Sequence[params.Depends] | None = None,
+        dependencies: Sequence[params.Dependency] | None = None,
     ) -> None:
         current_dependencies = self.dependencies.copy()
         if dependencies:
@@ -3356,11 +3392,11 @@ class APIRouter(routing.Router):
         ] = None,
         *,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be used for this
-                WebSocket.
+                A list of dependencies for this WebSocket, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for WebSockets](https://fastapi.tiangolo.com/advanced/websockets/).
@@ -3432,11 +3468,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -3701,11 +3737,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4104,11 +4140,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4512,11 +4548,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4920,11 +4956,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -5323,11 +5359,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -5726,11 +5762,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -6134,11 +6170,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -6542,11 +6578,11 @@ class APIRouter(routing.Router):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[params.Depends] | None,
+            Sequence[params.Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -6930,10 +6966,10 @@ class APIRouter(routing.Router):
 
     @deprecated(
         """
-        on_event is deprecated, use lifespan event handlers instead.
+        on_event is deprecated, use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
         """
     )
     def on_event(
@@ -6950,10 +6986,10 @@ class APIRouter(routing.Router):
         """
         Add an event handler for the router.
 
-        `on_event` is deprecated, use `lifespan` event handlers instead.
+        `on_event` is deprecated. Use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/#alternative-events-deprecated).
         """
 
         def decorator(func: DecoratedCallable) -> DecoratedCallable:

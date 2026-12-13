@@ -162,6 +162,7 @@ def test_openapi_schema(client: TestClient):
                         "properties": {
                             "file": {
                                 "title": "File",
+                                "format": "binary",
                                 "contentMediaType": "application/octet-stream",
                                 "type": "string",
                             }
@@ -175,6 +176,7 @@ def test_openapi_schema(client: TestClient):
                             "file": {
                                 "title": "File",
                                 "type": "string",
+                                "format": "binary",
                                 "contentMediaType": "application/octet-stream",
                             }
                         },

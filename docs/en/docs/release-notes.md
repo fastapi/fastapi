@@ -7,6 +7,78 @@ hide:
 
 ## Latest Changes
 
+## 0.168.0 (2026-12-11)
+
+### Features
+
+* ✨ Support `@contextmanager` and `@asynccontextmanager` dependencies. PR [#16904](https://github.com/fastapi/fastapi/pull/16904) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.167.0 (2026-12-10)
+
+### Features
+
+* ✨ Support `Annotated` dependencies in `dependencies=` lists. PR [#16900](https://github.com/fastapi/fastapi/pull/16900) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Show how to share an HTTP client with lifespan dependencies. PR [#16894](https://github.com/fastapi/fastapi/pull/16894) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.166.0 (2026-12-09)
+
+### Features
+
+* ✨ Add lifespan dependencies. PR [#16891](https://github.com/fastapi/fastapi/pull/16891) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.165.2 (2026-12-05)
+
+### Fixes
+
+* 🐛 Fix OpenTelemetry 1.46 logging compatibility. PR [#16881](https://github.com/fastapi/fastapi/pull/16881) by [@tiangolo](https://github.com/tiangolo).
+
+### Docs
+
+* 📝 Document CSRF risks when using Pydantic's `Json` type. PR [#16866](https://github.com/fastapi/fastapi/pull/16866) by [@tiangolo](https://github.com/tiangolo).
+
+### Internal
+
+* 🔧 Publish coverage reports with Artifact Viewer. PR [#16880](https://github.com/fastapi/fastapi/pull/16880) by [@tiangolo](https://github.com/tiangolo).
+
+## 0.165.1 (2026-12-03)
+
+### Fixes
+
+* 🐛 Fix multiple file upload pickers in Swagger UI. PR [#16861](https://github.com/fastapi/fastapi/pull/16861) by [@tiangolo](https://github.com/tiangolo).
+
+### Translations
+
+* 🌐 Update translations for hi (add-missing). PR [#16839](https://github.com/fastapi/fastapi/pull/16839) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for de (add-missing). PR [#16838](https://github.com/fastapi/fastapi/pull/16838) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for ru (add-missing). PR [#16835](https://github.com/fastapi/fastapi/pull/16835) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for ko (add-missing). PR [#16837](https://github.com/fastapi/fastapi/pull/16837) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for es (add-missing). PR [#16833](https://github.com/fastapi/fastapi/pull/16833) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for zh-hant (add-missing). PR [#16843](https://github.com/fastapi/fastapi/pull/16843) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for fr (add-missing). PR [#16836](https://github.com/fastapi/fastapi/pull/16836) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for ja (add-missing). PR [#16834](https://github.com/fastapi/fastapi/pull/16834) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for zh (add-missing). PR [#16841](https://github.com/fastapi/fastapi/pull/16841) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for uk (add-missing). PR [#16842](https://github.com/fastapi/fastapi/pull/16842) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for tr (add-missing). PR [#16844](https://github.com/fastapi/fastapi/pull/16844) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🌐 Update translations for pt (add-missing). PR [#16840](https://github.com/fastapi/fastapi/pull/16840) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+
+### Internal
+
+* ⬆️ Bump ty to 0.0.110. PR [#16452](https://github.com/fastapi/fastapi/pull/16452) by [@YuriiMotov](https://github.com/YuriiMotov).
+* ⬆ Bump the python-packages group across 1 directory with 24 updates. PR [#16849](https://github.com/fastapi/fastapi/pull/16849) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump python-multipart from 0.0.32 to 0.0.34. PR [#16851](https://github.com/fastapi/fastapi/pull/16851) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump annotated-doc from 0.0.5 to 0.0.7. PR [#16853](https://github.com/fastapi/fastapi/pull/16853) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump anyio from 4.14.2 to 4.16.0. PR [#16850](https://github.com/fastapi/fastapi/pull/16850) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump typing-inspection from 0.4.4 to 0.4.5. PR [#16852](https://github.com/fastapi/fastapi/pull/16852) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump the github-actions group with 4 updates. PR [#16848](https://github.com/fastapi/fastapi/pull/16848) by [@dependabot[bot]](https://github.com/apps/dependabot).
+* ⬆ Bump pre-commit hooks. PR [#16854](https://github.com/fastapi/fastapi/pull/16854) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 🔧 Update sponsors: remove SerpApi. PR [#16856](https://github.com/fastapi/fastapi/pull/16856) by [@tiangolo](https://github.com/tiangolo).
+* 👥 Update FastAPI GitHub topic repositories. PR [#16855](https://github.com/fastapi/fastapi/pull/16855) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* 👥 Update FastAPI People - Sponsors. PR [#16845](https://github.com/fastapi/fastapi/pull/16845) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+* ⬆️ Bump Sentry SDK to 3.0.0. PR [#16802](https://github.com/fastapi/fastapi/pull/16802) by [@YuriiMotov](https://github.com/YuriiMotov).
+
 ## 0.165.0 (2026-11-18)
 
 ### Features

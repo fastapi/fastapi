@@ -2415,6 +2415,8 @@ def Depends(  # noqa: N802
 
             Set `use_cache` to `False` to disable this behavior and ensure the
             dependency is called again (if declared more than once) in the same request.
+            With `scope="lifespan"`, all requests share the value and `use_cache`
+            must be `True`.
 
             Read more about it in the
             [FastAPI docs about sub-dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/#using-the-same-dependency-multiple-times)
@@ -2422,7 +2424,7 @@ def Depends(  # noqa: N802
         ),
     ] = True,
     scope: Annotated[
-        Literal["function", "request"] | None,
+        Literal["function", "request", "lifespan"] | None,
         Doc(
             """
             Mainly for dependencies with `yield`, define when the dependency function
@@ -2438,6 +2440,9 @@ def Depends(  # noqa: N802
                 that handles the request (similar to when using `"function"`), but end
                 **after** the response is sent back to the client. So, the dependency
                 function will be executed **around** the **request** and response cycle.
+            * `"lifespan"` lets requests share a resource such as a database pool.
+                FastAPI calls the dependency once at startup. If it uses `yield`,
+                FastAPI runs its cleanup at shutdown.
 
             Read more about it in the
             [FastAPI docs for FastAPI Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/#early-exit-and-scope)

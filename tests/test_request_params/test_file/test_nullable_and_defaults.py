@@ -648,6 +648,7 @@ def test_openapi_schema():
                                 "anyOf": [
                                     {
                                         "type": "string",
+                                        "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                     },
                                     {"type": "null"},
@@ -660,6 +661,7 @@ def test_openapi_schema():
                                     {
                                         "items": {
                                             "type": "string",
+                                            "format": "binary",
                                             "contentMediaType": "application/octet-stream",
                                         },
                                         "type": "array",
@@ -678,6 +680,7 @@ def test_openapi_schema():
                                 "anyOf": [
                                     {
                                         "type": "string",
+                                        "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                     },
                                     {"type": "null"},
@@ -689,6 +692,7 @@ def test_openapi_schema():
                                     {
                                         "items": {
                                             "type": "string",
+                                            "format": "binary",
                                             "contentMediaType": "application/octet-stream",
                                         },
                                         "type": "array",
@@ -707,6 +711,7 @@ def test_openapi_schema():
                                 "anyOf": [
                                     {
                                         "type": "string",
+                                        "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                     },
                                     {"type": "null"},
@@ -718,6 +723,7 @@ def test_openapi_schema():
                                     {
                                         "items": {
                                             "type": "string",
+                                            "format": "binary",
                                             "contentMediaType": "application/octet-stream",
                                         },
                                         "type": "array",
@@ -736,6 +742,7 @@ def test_openapi_schema():
                                 "anyOf": [
                                     {
                                         "type": "string",
+                                        "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                     },
                                     {"type": "null"},
@@ -747,6 +754,7 @@ def test_openapi_schema():
                                     {
                                         "items": {
                                             "type": "string",
+                                            "format": "binary",
                                             "contentMediaType": "application/octet-stream",
                                         },
                                         "type": "array",
@@ -766,6 +774,7 @@ def test_openapi_schema():
                                 "anyOf": [
                                     {
                                         "type": "string",
+                                        "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                     },
                                     {"type": "null"},
@@ -777,6 +786,7 @@ def test_openapi_schema():
                                     {
                                         "items": {
                                             "type": "string",
+                                            "format": "binary",
                                             "contentMediaType": "application/octet-stream",
                                         },
                                         "type": "array",

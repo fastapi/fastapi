@@ -12,7 +12,12 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from contextlib import AsyncExitStack, contextmanager
+from contextlib import (
+    AbstractAsyncContextManager,
+    AbstractContextManager,
+    AsyncExitStack,
+    contextmanager,
+)
 from copy import copy, deepcopy
 from dataclasses import dataclass
 from functools import partial
@@ -101,6 +106,9 @@ from starlette.responses import Response
 from starlette.websockets import WebSocket
 from typing_inspection.typing_objects import is_typealiastype
 
+_FASTAPI_SCOPE_KEY = "fastapi"
+_LIFESPAN_DEPENDENCIES_KEY = "lifespan_dependencies"
+
 multipart_not_installed_error = (
     'Form data requires "python-multipart" to be installed. \n'
     'You can install "python-multipart" with: \n\n'
@@ -126,17 +134,14 @@ def ensure_multipart_is_installed() -> None:
         try:
             # __version__ is available in both multiparts, and can be mocked
             from multipart import (  # type: ignore[no-redef,import-untyped]
-                __version__,
+                __version__,  # noqa: F401
             )
 
-            assert __version__
             try:
                 # parse_options_header is only available in the right multipart
                 from multipart.multipart import (  # type: ignore[import-untyped]
-                    parse_options_header,
+                    parse_options_header,  # noqa: F401
                 )
-
-                assert parse_options_header
             except ImportError:
                 logger.error(multipart_incorrect_install_error)
                 raise RuntimeError(multipart_incorrect_install_error) from None
@@ -145,7 +150,34 @@ def ensure_multipart_is_installed() -> None:
             raise RuntimeError(multipart_not_installed_error) from None
 
 
-def get_parameterless_sub_dependant(*, depends: params.Depends, path: str) -> Dependant:
+def _get_annotated_info(
+    annotation: Any,
+) -> tuple[Any, FieldInfo | params.Depends | None]:
+    if get_origin(annotation) is Annotated:
+        annotation, *metadata = get_args(annotation)
+        for item in reversed(metadata):
+            if isinstance(item, (params.Param, params.Body, params.Depends)):
+                return annotation, item
+    return annotation, None
+
+
+def _resolve_depends(depends: params.Depends, annotation: Any) -> params.Depends:
+    if depends.dependency is None:
+        return dataclasses.replace(depends, dependency=annotation)
+    return depends
+
+
+def get_parameterless_sub_dependant(
+    *, depends: params.Dependency, path: str
+) -> Dependant:
+    if not isinstance(depends, params.Depends):
+        annotation = depends.__value__ if is_typealiastype(depends) else depends
+        type_annotation, marker = _get_annotated_info(annotation)
+        if not isinstance(marker, params.Depends):
+            raise TypeError(
+                "Items in `dependencies` must be Depends() or Annotated types with Depends()."
+            )
+        depends = _resolve_depends(marker, type_annotation)
     assert callable(depends.dependency), (
         "A parameter-less dependency must have a callable dependency"
     )
@@ -155,6 +187,7 @@ def get_parameterless_sub_dependant(*, depends: params.Depends, path: str) -> De
     return get_dependant(
         path=path,
         call=depends.dependency,
+        use_cache=depends.use_cache,
         scope=depends.scope,
         concurrency=depends._concurrency,
         own_oauth_scopes=own_oauth_scopes,
@@ -310,7 +343,7 @@ def get_dependant(
     own_oauth_scopes: list[str] | None = None,
     parent_oauth_scopes: list[str] | None = None,
     use_cache: bool = True,
-    scope: Literal["function", "request"] | None = None,
+    scope: Literal["function", "request", "lifespan"] | None = None,
     concurrency: _DependencyConcurrency | None = None,
 ) -> Dependant:
     dependant = Dependant(
@@ -334,6 +367,14 @@ def get_dependant(
             value=param.default,
             path_param_names=path_param_names,
         )
+        if scope == "lifespan" and (
+            param_details.depends is None or param_details.depends.scope != "lifespan"
+        ):
+            call_name = getattr(call, "__name__", type(call).__name__)
+            raise DependencyScopeError(
+                f'Lifespan dependency "{call_name}" requires "{param_name}" to be '
+                'a dependency with scope="lifespan".'
+            )
         if param_details.depends is not None:
             assert param_details.depends.dependency
             if (
@@ -424,62 +465,31 @@ def analyze_param(
     is_path_param = param_name in path_param_names
     field_info = None
     depends = None
-    type_annotation: Any = Any
     use_annotation: Any = Any
     if is_typealiastype(annotation):
         # unpack in case PEP 695 type syntax is used
         annotation = annotation.__value__
     if annotation is not inspect.Signature.empty:
         use_annotation = annotation
-        type_annotation = annotation
-    # Extract Annotated info
-    if get_origin(use_annotation) is Annotated:
-        annotated_args = get_args(annotation)
-        type_annotation = annotated_args[0]
-        fastapi_annotations = [
-            arg
-            for arg in annotated_args[1:]
-            if isinstance(arg, (FieldInfo, params.Depends))
-        ]
-        fastapi_specific_annotations = [
-            arg
-            for arg in fastapi_annotations
-            if isinstance(
-                arg,
-                (
-                    params.Param,
-                    params.Body,
-                    params.Depends,
-                ),
-            )
-        ]
-        if fastapi_specific_annotations:
-            fastapi_annotation: FieldInfo | params.Depends | None = (
-                fastapi_specific_annotations[-1]
-            )
+    type_annotation, fastapi_annotation = _get_annotated_info(use_annotation)
+    # Set default for Annotated FieldInfo
+    if isinstance(fastapi_annotation, FieldInfo):
+        # Copy `field_info` because we mutate `field_info.default` below.
+        field_info = copy_field_info(
+            field_info=fastapi_annotation,
+            annotation=use_annotation,
+        )
+        assert field_info.default == Undefined or field_info.default == RequiredParam, (
+            f"`{field_info.__class__.__name__}` default value cannot be set in"
+            f" `Annotated` for {param_name!r}. Set the default value with `=` instead."
+        )
+        if value is not inspect.Signature.empty:
+            assert not is_path_param, "Path parameters cannot have default values"
+            field_info.default = value
         else:
-            fastapi_annotation = None
-        # Set default for Annotated FieldInfo
-        if isinstance(fastapi_annotation, FieldInfo):
-            # Copy `field_info` because we mutate `field_info.default` below.
-            field_info = copy_field_info(
-                field_info=fastapi_annotation,
-                annotation=use_annotation,
-            )
-            assert (
-                field_info.default == Undefined or field_info.default == RequiredParam
-            ), (
-                f"`{field_info.__class__.__name__}` default value cannot be set in"
-                f" `Annotated` for {param_name!r}. Set the default value with `=` instead."
-            )
-            if value is not inspect.Signature.empty:
-                assert not is_path_param, "Path parameters cannot have default values"
-                field_info.default = value
-            else:
-                field_info.default = RequiredParam
-        # Get Annotated Depends
-        elif isinstance(fastapi_annotation, params.Depends):
-            depends = fastapi_annotation
+            field_info.default = RequiredParam
+    elif isinstance(fastapi_annotation, params.Depends):
+        depends = fastapi_annotation
     # Get Depends from default value
     if isinstance(value, params.Depends):
         assert depends is None, (
@@ -502,10 +512,8 @@ def analyze_param(
             field_info.annotation = type_annotation
 
     # Get Depends from type annotation
-    if depends is not None and depends.dependency is None:
-        # Copy `depends` before mutating it
-        depends = copy(depends)
-        depends = dataclasses.replace(depends, dependency=type_annotation)
+    if depends is not None:
+        depends = _resolve_depends(depends, type_annotation)
 
     # Handle non-param type annotations like Request
     # Only apply special handling when there's no explicit Depends - if there's a Depends,
@@ -633,25 +641,36 @@ async def _solve_generator(
     dependant: Dependant,
     stack: AsyncExitStack,
     sub_values: dict[str, Any],
-    request: Request | WebSocket,
+    request: Request | WebSocket | None,
 ) -> Any:
     assert dependant.call
-    if _is_async_gen_callable(dependant.call):
-        cm = asynccontextmanager(dependant.call)(**sub_values)
-        cleanup_scopes: dict[AsyncExitStack, CancelScope] = request.scope.setdefault(
-            "fastapi_async_cleanup_scopes", {}
-        )
-        request_stack = cast(AsyncExitStack, request.scope["fastapi_inner_astack"])
-        cleanup_scope = cleanup_scopes.get(request_stack)
-        if cleanup_scope is None:
-            # The request stack outlives both dependency scopes. Enter this
-            # before the first async generator so it encloses their own scopes.
-            cleanup_scope = request_stack.enter_context(CancelScope())
-            cleanup_scopes[request_stack] = cleanup_scope
-            request_stack.callback(cleanup_scopes.pop, request_stack)
-        cm = _asynccontextmanager_with_shielded_exit(cm, cleanup_scope)
-    elif _is_gen_callable(dependant.call):
-        cm = contextmanager_in_threadpool(contextmanager(dependant.call)(**sub_values))
+    result = dependant.call(**sub_values)
+    # @contextmanager and @asynccontextmanager already wrapped the generator.
+    if isinstance(result, (AbstractAsyncContextManager, AbstractContextManager)):
+        manager = result
+    elif _is_async_gen_callable(dependant.call):
+        manager = asynccontextmanager(lambda: result)()
+    else:
+        manager = contextmanager(lambda: result)()
+
+    if isinstance(manager, AbstractAsyncContextManager):
+        if request is not None:
+            cleanup_scopes: dict[AsyncExitStack, CancelScope] = (
+                request.scope.setdefault("fastapi_async_cleanup_scopes", {})
+            )
+            request_stack = cast(AsyncExitStack, request.scope["fastapi_inner_astack"])
+            cleanup_scope = cleanup_scopes.get(request_stack)
+            if cleanup_scope is None:
+                # The request stack outlives both dependency scopes. Enter this
+                # before the first async generator so it encloses their own scopes.
+                cleanup_scope = request_stack.enter_context(CancelScope())
+                cleanup_scopes[request_stack] = cleanup_scope
+                request_stack.callback(cleanup_scopes.pop, request_stack)
+        else:
+            cleanup_scope = stack.enter_context(CancelScope())
+        cm = _asynccontextmanager_with_shielded_exit(manager, cleanup_scope)
+    else:
+        cm = contextmanager_in_threadpool(manager)
     if dependant.concurrency is not None:
         cm = _contextmanager_with_concurrency_limit(
             cm, dependant.concurrency.get_semaphore()
@@ -670,27 +689,28 @@ class SolvedDependency:
 
 async def solve_dependencies(
     *,
-    request: Request | WebSocket,
+    request: Request | WebSocket | None,
     dependant: Dependant,
     body: Any = Undefined,
     background_tasks: StarletteBackgroundTasks | None = None,
     response: Response | None = None,
     dependency_overrides_provider: Any | None = None,
     dependency_cache: dict[DependencyCacheKey, Any] | None = None,
-    # TODO: remove this parameter later, no longer used, not removing it yet as some
-    # people might be monkey patching this function (although that's not supported)
     async_exit_stack: AsyncExitStack,
     embed_body_fields: bool,
     _uses_scopes_cache: _UsesScopesCache | None = None,
 ) -> SolvedDependency:
-    request_astack = request.scope.get("fastapi_inner_astack")
-    assert isinstance(request_astack, AsyncExitStack), (
-        "fastapi_inner_astack not found in request scope"
-    )
-    function_astack = request.scope.get("fastapi_function_astack")
-    assert isinstance(function_astack, AsyncExitStack), (
-        "fastapi_function_astack not found in request scope"
-    )
+    if request is not None:
+        request_astack = request.scope.get("fastapi_inner_astack")
+        assert isinstance(request_astack, AsyncExitStack), (
+            "fastapi_inner_astack not found in request scope"
+        )
+        function_astack = request.scope.get("fastapi_function_astack")
+        assert isinstance(function_astack, AsyncExitStack), (
+            "fastapi_function_astack not found in request scope"
+        )
+    else:
+        request_astack = function_astack = async_exit_stack
     values: dict[str, Any] = {}
     errors: list[Any] = []
     if response is None:
@@ -702,6 +722,24 @@ async def solve_dependencies(
     if _uses_scopes_cache is None:
         _uses_scopes_cache = {}
     for sub_dependant in dependant.dependencies:
+        sub_dependant_cache_key = _get_cache_key(
+            dependant=sub_dependant, uses_scopes_cache=_uses_scopes_cache
+        )
+        if sub_dependant.scope == "lifespan" and request is not None:
+            fastapi_state = request.scope.get("state", {}).get(_FASTAPI_SCOPE_KEY, {})
+            owner, cache = fastapi_state.get(_LIFESPAN_DEPENDENCIES_KEY, (None, {}))
+            if (
+                owner is not request.scope.get("app")
+                or sub_dependant_cache_key not in cache
+            ):
+                raise DependencyScopeError(
+                    f"Lifespan dependency {sub_dependant.call!r} was not initialized. "
+                    "Register it before startup and run the application's lifespan. "
+                    "In tests, use TestClient as a context manager."
+                )
+            if sub_dependant.name is not None:
+                values[sub_dependant.name] = cache[sub_dependant_cache_key]
+            continue
         sub_dependant.call = cast(Callable[..., Any], sub_dependant.call)
         call = sub_dependant.call
         use_sub_dependant = sub_dependant
@@ -739,10 +777,9 @@ async def solve_dependencies(
         if solved_result.errors:
             errors.extend(solved_result.errors)
             continue
-        sub_dependant_cache_key = _get_cache_key(
-            dependant=sub_dependant,
-            uses_scopes_cache=_uses_scopes_cache,
-        )
+        if request is None and sub_dependant.scope != "lifespan":
+            # Its children may need startup, but this dependency runs during a request.
+            continue
         if sub_dependant.use_cache and sub_dependant_cache_key in dependency_cache:
             solved = dependency_cache[sub_dependant_cache_key]
         elif _is_gen_callable(use_sub_dependant.call) or _is_async_gen_callable(
@@ -773,6 +810,10 @@ async def solve_dependencies(
             values[sub_dependant.name] = solved
         if sub_dependant_cache_key not in dependency_cache:
             dependency_cache[sub_dependant_cache_key] = solved
+    if request is None:
+        return SolvedDependency(
+            values, errors, background_tasks, response, dependency_cache
+        )
     path_values, path_errors = request_params_to_args(
         dependant.path_params, request.path_params
     )

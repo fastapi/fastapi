@@ -32,6 +32,7 @@ def test_openapi(client: TestClient):
     assert model["properties"] == {
         "avatar": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "Avatar",
         },

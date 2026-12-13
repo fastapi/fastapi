@@ -26,7 +26,7 @@ from fastapi.openapi.docs import (
     get_swagger_ui_oauth2_redirect_html,
 )
 from fastapi.openapi.utils import get_openapi
-from fastapi.params import Depends
+from fastapi.params import Dependency
 from fastapi.telemetry import TelemetryConfig
 from fastapi.telemetry._asgi import (
     ExceptionTelemetryMiddleware,
@@ -354,11 +354,12 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of global dependencies, they will be applied to each
-                *path operation*, including in sub-routers.
+                A list of global dependencies declared with `Depends()` or
+                `Annotated[T, Depends(dependency_function)]`.
+                They apply to each *path operation*, including in sub-routers.
 
                 Read more about it in the
                 [FastAPI docs for Global Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/global-dependencies/).
@@ -530,9 +531,7 @@ class FastAPI(Starlette):
                 """
                 A list of startup event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -542,10 +541,7 @@ class FastAPI(Starlette):
                 """
                 A list of shutdown event handler functions.
 
-                You should instead use the `lifespan` handlers.
-
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -553,11 +549,10 @@ class FastAPI(Starlette):
             Lifespan[AppType] | None,
             Doc(
                 """
-                A `Lifespan` context manager handler. This replaces `startup` and
-                `shutdown` functions with a single context manager.
+                A [lifespan context manager](https://fastapi.tiangolo.com/advanced/lifespan/#use-a-lifespan-context-manager)
+                for application startup and shutdown.
 
-                Read more in the
-                [FastAPI docs for `lifespan`](https://fastapi.tiangolo.com/advanced/events/).
+                For new code, use [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
                 """
             ),
         ] = None,
@@ -1023,6 +1018,9 @@ class FastAPI(Starlette):
             max_body_size=max_body_size,
             form_limits=form_limits,
         )
+        self.router.lifespan_context = routing._merge_lifespan_context(
+            self.router._lifespan_dependencies, self.router.lifespan_context
+        )
         self.exception_handlers: dict[
             Any, Callable[[Request, Any], Response | Awaitable[Response]]
         ] = {} if exception_handlers is None else dict(exception_handlers)
@@ -1242,7 +1240,7 @@ class FastAPI(Starlette):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1403,7 +1401,7 @@ class FastAPI(Starlette):
         response_model: Any = Default(None),
         status_code: int | None = None,
         tags: list[str | Enum] | None = None,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
         summary: str | None = None,
         description: str | None = None,
         response_description: str = "Successful Response",
@@ -1488,7 +1486,7 @@ class FastAPI(Starlette):
         endpoint: Callable[..., Any],
         name: str | None = None,
         *,
-        dependencies: Sequence[Depends] | None = None,
+        dependencies: Sequence[Dependency] | None = None,
     ) -> None:
         self.router.add_api_websocket_route(
             path,
@@ -1517,11 +1515,11 @@ class FastAPI(Starlette):
         ] = None,
         *,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be used for this
-                WebSocket.
+                A list of dependencies for this WebSocket, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for WebSockets](https://fastapi.tiangolo.com/advanced/websockets/).
@@ -1582,11 +1580,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to all the
-                *path operations* in this router.
+                A list of dependencies for all *path operations* in this router,
+                declared with `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Bigger Applications - Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
@@ -1867,11 +1865,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -2266,11 +2264,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -2670,11 +2668,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3074,11 +3072,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3473,11 +3471,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -3872,11 +3870,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4271,11 +4269,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -4675,11 +4673,11 @@ class FastAPI(Starlette):
             ),
         ] = None,
         dependencies: Annotated[
-            Sequence[Depends] | None,
+            Sequence[Dependency] | None,
             Doc(
                 """
-                A list of dependencies (using `Depends()`) to be applied to the
-                *path operation*.
+                A list of dependencies for this *path operation*, declared with
+                `Depends()` or `Annotated[T, Depends(dependency_function)]`.
 
                 Read more about it in the
                 [FastAPI docs for Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/).
@@ -5011,10 +5009,10 @@ class FastAPI(Starlette):
 
     @deprecated(
         """
-        on_event is deprecated, use lifespan event handlers instead.
+        on_event is deprecated, use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
         """
     )
     def on_event(
@@ -5031,10 +5029,10 @@ class FastAPI(Starlette):
         """
         Add an event handler for the application.
 
-        `on_event` is deprecated, use `lifespan` event handlers instead.
+        `on_event` is deprecated. Use lifespan dependencies instead.
 
         Read more about it in the
-        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/#alternative-events-deprecated).
+        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/#alternative-events-deprecated).
         """
         return self.router.on_event(event_type)  # ty: ignore[deprecated]
 

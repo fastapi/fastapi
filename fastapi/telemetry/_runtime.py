@@ -2,14 +2,18 @@ import atexit
 import os
 import threading
 from collections.abc import Callable
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
 from anyio.to_thread import run_sync
 from fastapi.exceptions import FastAPIError
 from fastapi.logger import logger
-from fastapi.telemetry._api import TelemetryConfig, _unconfigured
-from opentelemetry import _logs, metrics, trace
+from fastapi.telemetry._api import (
+    _USE_LEGACY_LOGS,
+    TelemetryConfig,
+    _unconfigured,
+)
+from opentelemetry import metrics, trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _lock = threading.RLock()
@@ -110,21 +114,31 @@ def _configure_from_environment(config: TelemetryConfig) -> None:
         if not requested:
             return
         try:
-            from opentelemetry.exporter.otlp.proto.http._log_exporter import (
-                OTLPLogExporter,
-            )
             from opentelemetry.exporter.otlp.proto.http.metric_exporter import (
                 OTLPMetricExporter,
             )
             from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
                 OTLPSpanExporter,
             )
-            from opentelemetry.sdk._logs import LoggerProvider
-            from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
             from opentelemetry.sdk.metrics import MeterProvider
             from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
             from opentelemetry.sdk.trace import TracerProvider
             from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+            if TYPE_CHECKING or _USE_LEGACY_LOGS:
+                from opentelemetry._logs import get_logger_provider, set_logger_provider
+                from opentelemetry.exporter.otlp.proto.http._log_exporter import (
+                    OTLPLogExporter,
+                )
+                from opentelemetry.sdk._logs import LoggerProvider
+                from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+            else:  # pragma: no cover - OpenTelemetry >= 1.46
+                from opentelemetry.exporter.otlp.proto.http.log_exporter import (
+                    OTLPLogExporter,
+                )
+                from opentelemetry.logs import get_logger_provider, set_logger_provider
+                from opentelemetry.sdk.logs import LoggerProvider
+                from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
         except ImportError as exc:
             raise FastAPIError(
                 "Automatic OpenTelemetry export requires fastapi[opentelemetry] or fastapi[standard]. Install the extra, configure providers yourself, or pass telemetry={'auto_configure': False} to FastAPI()."
@@ -135,7 +149,7 @@ def _configure_from_environment(config: TelemetryConfig) -> None:
         providers = {
             "TRACES": ("tracer", trace.get_tracer_provider),
             "METRICS": ("meter", metrics.get_meter_provider),
-            "LOGS": ("logger", _logs.get_logger_provider),
+            "LOGS": ("logger", get_logger_provider),
         }
 
         def create_component(*, signal: str, endpoint: str) -> Any:
@@ -168,7 +182,7 @@ def _configure_from_environment(config: TelemetryConfig) -> None:
                 else:
                     provider = LoggerProvider(shutdown_on_exit=False)
                     provider.add_log_record_processor(component)
-                    _logs.set_logger_provider(provider)
+                    set_logger_provider(provider)
                 current = get_provider()
                 if current is provider:
                     _configured.append((signal, provider))

@@ -1,0 +1,19 @@
+name: Coverage status
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Test]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      statuses: write
+    timeout-minutes: 5
+    steps:
+      - uses: tiangolo/artifact-viewer@0.0.1

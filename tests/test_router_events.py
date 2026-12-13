@@ -22,7 +22,7 @@ def state() -> State:
 
 
 @pytest.mark.filterwarnings(
-    r"ignore:\s*on_event is deprecated, use lifespan event handlers instead.*:DeprecationWarning"
+    r"ignore:\s*on_event is deprecated, use lifespan dependencies instead.*:DeprecationWarning"
 )
 def test_router_events(state: State) -> None:
     app = FastAPI()
@@ -243,7 +243,7 @@ def test_merged_mixed_state_lifespans() -> None:
 
 
 @pytest.mark.filterwarnings(
-    r"ignore:\s*on_event is deprecated, use lifespan event handlers instead.*:DeprecationWarning"
+    r"ignore:\s*on_event is deprecated, use lifespan dependencies instead.*:DeprecationWarning"
 )
 def test_router_async_shutdown_handler(state: State) -> None:
     """Test that async on_shutdown event handlers are called correctly, for coverage."""

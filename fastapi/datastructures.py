@@ -139,7 +139,12 @@ class UploadFile(StarletteUploadFile):
     def __get_pydantic_json_schema__(
         cls, core_schema: Mapping[str, Any], handler: GetJsonSchemaHandler
     ) -> dict[str, Any]:
-        return {"type": "string", "contentMediaType": "application/octet-stream"}
+        return {
+            "type": "string",
+            # Swagger UI needs this hint for file pickers in arrays of UploadFile.
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+        }
 
     @classmethod
     def __get_pydantic_core_schema__(

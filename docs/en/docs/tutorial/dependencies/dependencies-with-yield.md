@@ -47,6 +47,14 @@ You can use `async` or regular functions.
 
 ///
 
+## Lifespan dependencies { #lifespan-dependencies }
+
+The database session above belongs to one request. Some resources need to stay open for the application's whole **lifespan**, from startup to shutdown.
+
+For example, suppose `get_http_client()` opens an HTTP client and yields it. With `Depends(get_http_client, scope="lifespan")`, FastAPI calls the dependency once at startup, shares the client across requests, and runs the cleanup after `yield` at shutdown.
+
+You can read more in the advanced tutorial for [Lifespan Dependencies](../../advanced/lifespan.md).
+
 ## A dependency with `yield` and `try` { #a-dependency-with-yield-and-try }
 
 If you use a `try` block in a dependency with `yield`, you'll receive any exception that was thrown when using the dependency.
@@ -80,8 +88,6 @@ And, in turn, `dependency_b` needs the value from `dependency_a` (here named `de
 The same way, you could have some dependencies with `yield` and some other dependencies with `return`, and have some of those depend on some of the others.
 
 And you could have a single dependency that requires several other dependencies with `yield`, etc.
-
-You can have any combinations of dependencies that you want.
 
 **FastAPI** will make sure everything is run in the correct order.
 
@@ -133,25 +139,26 @@ Now the client will get the same *HTTP 500 Internal Server Error* response, but 
 
 ## Execution of dependencies with `yield` { #execution-of-dependencies-with-yield }
 
-The sequence of execution is more or less like this diagram. Time flows from top to bottom. And each column is one of the parts interacting or executing code.
+This diagram follows one request from top to bottom. The request dependency yields a database session. Each session gets its connection from a pool that a lifespan dependency created at startup.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note
@@ -180,7 +189,7 @@ After one of those responses is sent, no other response can be sent.
 
 /// tip
 
-If you raise any exception in the code from the *path operation function*, it will be passed to the dependencies with yield, including `HTTPException`. In most cases you will want to re-raise that same exception or a new one from the dependency with `yield` to make sure it's properly handled.
+If a *path operation function* raises an exception, including an `HTTPException`, FastAPI passes it back to the dependencies with `yield` that it entered for that request. In most cases you will want to re-raise that same exception or a new one from the dependency with `yield` to make sure it's properly handled.
 
 ///
 
@@ -196,37 +205,43 @@ But if you know that you won't need to use the dependency after returning from t
 
 * `"function"`: start the dependency before the *path operation function* that handles the request, end the dependency after the *path operation function* ends, but **before** the response is sent back to the client. So, the dependency function will be executed **around** the *path operation **function***.
 * `"request"`: start the dependency before the *path operation function* that handles the request (similar to when using `"function"`), but end **after** the response is sent back to the client. So, the dependency function will be executed **around** the **request** and response cycle.
+* `"lifespan"` lets requests share a value from startup until shutdown, as in the section about [Lifespan dependencies](#lifespan-dependencies).
 
 If not specified and the dependency has `yield`, it will have a `scope` of `"request"` by default.
 
 ### `scope` for sub-dependencies { #scope-for-sub-dependencies }
 
-When you declare a dependency with a `scope="request"` (the default), any sub-dependency needs to also have a `scope` of `"request"`.
+A dependency with `yield` needs its sub-dependencies to stay available until its cleanup finishes.
 
-But a dependency with `scope` of `"function"` can have dependencies with `scope` of `"function"` and `scope` of `"request"`.
+* A `"lifespan"` dependency can only use other `"lifespan"` dependencies. FastAPI runs their cleanup in reverse order at shutdown.
+* A `"request"` dependency with `yield` can use `"request"` or `"lifespan"` dependencies.
+* A `"function"` dependency can use all three scopes.
 
-This is because any dependency needs to be able to run its exit code before the sub-dependencies, as it might need to still use them during its exit code.
+For example, a request-scoped dependency can create a session using a shared database connection pool. A function-scoped dependency can then use the value yielded by the request-scoped dependency.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## Dependencies with `yield`, `HTTPException`, `except` and Background Tasks { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -255,6 +270,18 @@ When the `with` block finishes, it makes sure to close the file, even if there w
 
 When you create a dependency with `yield`, **FastAPI** will internally create a context manager for it, and combine it with some other related tools.
 
+### Use a decorated function as a dependency { #use-a-decorated-function-as-a-dependency }
+
+If you have a dependency that uses `yield` and is decorated with `@contextlib.contextmanager` or `@contextlib.asynccontextmanager`, you can pass the function itself to `Depends()`. FastAPI enters the context manager, injects the value the function yields, and runs cleanup when the dependency's scope ends.
+
+For example, you can share an HTTP client across requests with a lifespan dependency.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+Here FastAPI opens one client at startup and closes it at shutdown. With the default request scope, each request that uses the dependency gets a fresh client.
+
+You can leave off the decorator when you write a dependency just for FastAPI. Use the decorator if you also want to call the same function in a `with` or `async with` block.
+
 ### Using context managers in dependencies with `yield` { #using-context-managers-in-dependencies-with-yield }
 
 /// warning
@@ -271,20 +298,3 @@ You can also use them inside of **FastAPI** dependencies with `yield` by using
 `with` or `async with` statements inside of the dependency function:
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip
-
-Another way to create a context manager is with:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) or
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-using them to decorate a function with a single `yield`.
-
-That's what **FastAPI** uses internally for dependencies with `yield`.
-
-But you don't have to use the decorators for FastAPI dependencies (and you shouldn't).
-
-FastAPI will do it for you internally.
-
-///

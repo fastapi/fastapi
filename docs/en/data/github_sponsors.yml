@@ -20,6 +20,9 @@ sponsors:
   - login: railwayapp
     avatarUrl: https://avatars.githubusercontent.com/u/66716858?v=4
     url: https://github.com/railwayapp
+- - login: egs-hub
+    avatarUrl: https://avatars.githubusercontent.com/u/188074016?v=4
+    url: https://github.com/egs-hub
 - - login: encoredev
     avatarUrl: https://avatars.githubusercontent.com/u/50438175?v=4
     url: https://github.com/encoredev
@@ -59,9 +62,9 @@ sponsors:
   - login: Trivie
     avatarUrl: https://avatars.githubusercontent.com/u/8161763?v=4
     url: https://github.com/Trivie
-- - login: Doist
+- - login: todoist
     avatarUrl: https://avatars.githubusercontent.com/u/2565372?v=4
-    url: https://github.com/Doist
+    url: https://github.com/todoist
 - - login: alixlahuec
     avatarUrl: https://avatars.githubusercontent.com/u/29543316?u=44357eb2a93bccf30fb9d389b8befe94a3d00985&v=4
     url: https://github.com/alixlahuec
@@ -119,18 +122,12 @@ sponsors:
   - login: anthonycepeda
     avatarUrl: https://avatars.githubusercontent.com/u/72019805?u=60bdf46240cff8fca482ff0fc07d963fd5e1a27c&v=4
     url: https://github.com/anthonycepeda
-  - login: patsatsia
-    avatarUrl: https://avatars.githubusercontent.com/u/61111267?u=3271b85f7a37b479c8d0ae0a235182e83c166edf&v=4
-    url: https://github.com/patsatsia
   - login: dudikbender
     avatarUrl: https://avatars.githubusercontent.com/u/53487583?u=3a57542938ebfd57579a0111db2b297e606d9681&v=4
     url: https://github.com/dudikbender
   - login: roboflow
     avatarUrl: https://avatars.githubusercontent.com/u/53104118?v=4
     url: https://github.com/roboflow
-  - login: Ryandaydev
-    avatarUrl: https://avatars.githubusercontent.com/u/4292423?u=87b1afc7f4fff933779959270e2d168339e91402&v=4
-    url: https://github.com/Ryandaydev
   - login: gorhack
     avatarUrl: https://avatars.githubusercontent.com/u/4141690?u=ec119ebc4bdf00a7bc84657a71aa17834f4f27f3&v=4
     url: https://github.com/gorhack
@@ -155,9 +152,6 @@ sponsors:
   - login: netsatan
     avatarUrl: https://avatars.githubusercontent.com/u/955557?u=cb8fc0ae7f7b06807f0a58e335b1af96c9da0344&v=4
     url: https://github.com/netsatan
-  - login: KevinTCoughlin
-    avatarUrl: https://avatars.githubusercontent.com/u/706967?u=f00384d8ecf138ebb1f7d6aca34dc2a9d5431dc1&v=4
-    url: https://github.com/KevinTCoughlin
   - login: koxudaxi
     avatarUrl: https://avatars.githubusercontent.com/u/630670?u=507d8577b4b3670546b449c4c2ccbc5af40d72f7&v=4
     url: https://github.com/koxudaxi
@@ -197,15 +191,12 @@ sponsors:
   - login: jaredtrog
     avatarUrl: https://avatars.githubusercontent.com/u/4381365?v=4
     url: https://github.com/jaredtrog
+  - login: Ryandaydev
+    avatarUrl: https://avatars.githubusercontent.com/u/4292423?u=87b1afc7f4fff933779959270e2d168339e91402&v=4
+    url: https://github.com/Ryandaydev
 - - login: jpfyoder
     avatarUrl: https://avatars.githubusercontent.com/u/7548821?u=1683290ed65dae6987d673da044067577ee71521&v=4
     url: https://github.com/jpfyoder
-- - login: Artur-Galstyan
-    avatarUrl: https://avatars.githubusercontent.com/u/63471891?u=e8691f386037e51a737cc0ba866cd8c89e5cf109&v=4
-    url: https://github.com/Artur-Galstyan
-  - login: ioseba
-    avatarUrl: https://avatars.githubusercontent.com/u/11636356?u=81655f36caabe33e15108077d009031bf947e648&v=4
-    url: https://github.com/ioseba
 - - login: pawamoy
     avatarUrl: https://avatars.githubusercontent.com/u/3999221?u=b030e4c89df2f3a36bc4710b925bdeb6745c9856&v=4
     url: https://github.com/pawamoy
@@ -284,10 +275,7 @@ sponsors:
   - login: danielunderwood
     avatarUrl: https://avatars.githubusercontent.com/u/4472301?v=4
     url: https://github.com/danielunderwood
-- - login: theluckystrike
-    avatarUrl: https://avatars.githubusercontent.com/u/51033404?u=93ded294496e5eea356c2aeffe37b1a53ca57c42&v=4
-    url: https://github.com/theluckystrike
-  - login: morzan1001
+- - login: morzan1001
     avatarUrl: https://avatars.githubusercontent.com/u/47593005?u=c30ab7230f82a12a9b938dcb54f84a996931409a&v=4
     url: https://github.com/morzan1001
   - login: ArtyomVancyan
@@ -308,15 +296,18 @@ sponsors:
   - login: diogotoporcov
     avatarUrl: https://avatars.githubusercontent.com/u/207575398?u=1fa7cf41b4181faa4d27f38bc37a374c17b5163b&v=4
     url: https://github.com/diogotoporcov
-  - login: vladduucckk
-    avatarUrl: https://avatars.githubusercontent.com/u/143544097?u=7bd30233a65d172361fa464e5b53c8801d1e490a&v=4
-    url: https://github.com/vladduucckk
-  - login: halcyon-past
-    avatarUrl: https://avatars.githubusercontent.com/u/70253408?u=a5a0ad953dbb83d5ab9b0056da4b10c15f4447a8&v=4
-    url: https://github.com/halcyon-past
+  - login: Khan-ipak
+    avatarUrl: https://avatars.githubusercontent.com/u/187536110?u=a553aa381716a3df80b351eec00fb5ab42a0b352&v=4
+    url: https://github.com/Khan-ipak
+  - login: tutumtetwa
+    avatarUrl: https://avatars.githubusercontent.com/u/116677145?v=4
+    url: https://github.com/tutumtetwa
   - login: onestn
     avatarUrl: https://avatars.githubusercontent.com/u/62360849?u=746dd21c34e7e06eefb11b03e8bb01aaae3c2a4f&v=4
     url: https://github.com/onestn
+  - login: edsonsims
+    avatarUrl: https://avatars.githubusercontent.com/u/3255344?u=028338be5d5b3d80d458c9aa7ac38cd6893e1902&v=4
+    url: https://github.com/edsonsims
   - login: Toothwitch
     avatarUrl: https://avatars.githubusercontent.com/u/1710406?u=5eebb23b46cd26e48643b9e5179536cad491c17a&v=4
     url: https://github.com/Toothwitch
@@ -329,6 +320,3 @@ sponsors:
   - login: DaxServer
     avatarUrl: https://avatars.githubusercontent.com/u/7479937?u=cf2f97f958e47b209679d6aa2ad8723ef0d1cd0f&v=4
     url: https://github.com/DaxServer
-  - login: msserpa
-    avatarUrl: https://avatars.githubusercontent.com/u/6334934?u=82c4489eb1559d88d2990d60001901b14f722bbb&v=4
-    url: https://github.com/msserpa
