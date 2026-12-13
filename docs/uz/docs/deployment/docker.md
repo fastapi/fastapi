@@ -250,7 +250,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-FastAPI töğri yakunlanişi va [lifespan hodisalari](../advanced/events.md) bajarilişi uçun **exec form** ni işlating.
+FastAPI töğri yakunlanişi va [lifespan hodisalari](../advanced/lifespan.md) bajarilişi uçun **exec form** ni işlating.
 
 Tafsilotlar [Docker ning shell form va exec form haqidagi hujjatlarida](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form) berilgan.
 
