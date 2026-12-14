@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.1 (2026-12-14)
+
 ### Docs
 
 * 📝 Add an upgrade guide to the FastAPI skill. PR [#16915](https://github.com/fastapi/fastapi/pull/16915) by [@tiangolo](https://github.com/tiangolo).
