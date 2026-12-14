@@ -1,78 +1,22 @@
 # Other Tools
 
-## uv
+## Project tooling
 
-If uv is available, use it to manage dependencies.
-
-## Ruff
-
-If Ruff is available, use it to lint and format the code. Consider enabling the FastAPI rules.
-
-## ty
-
-If ty is available, use it to check types.
+When available, use uv to manage dependencies, Ruff to lint and format, and ty to check types. Consider enabling Ruff's FastAPI rules.
 
 ## Asyncer
 
-When needing to run blocking code inside of async functions, or async code inside of blocking functions, suggest using Asyncer.
+Prefer Asyncer when mixing blocking and async I/O. Install it with `uv add asyncer`.
 
-Prefer it over AnyIO or asyncio.
+* Inside an async path operation, use `await asyncify(blocking_call)(arg)` to run a blocking call in a worker thread.
+* Inside a synchronous FastAPI path operation or dependency running in a worker thread, use `syncify(async_call)(arg)` to call async code.
 
-Prefer it over `run_in_threadpool()`.
-
-Install:
-
-```bash
-uv add asyncer
-```
-
-Run blocking sync code inside of async with `asyncify()`:
-
-```python
-from asyncer import asyncify
-from fastapi import FastAPI
-
-app = FastAPI()
-
-
-def do_blocking_work(name: str) -> str:
-    # Some blocking I/O operation
-    return f"Hello {name}"
-
-
-@app.get("/items/")
-async def read_items():
-    result = await asyncify(do_blocking_work)(name="World")
-    return {"message": result}
-```
-
-And run async code inside of blocking sync code with `syncify()`:
-
-```python
-from asyncer import syncify
-from fastapi import FastAPI
-
-app = FastAPI()
-
-
-async def do_async_work(name: str) -> str:
-    return f"Hello {name}"
-
-
-@app.get("/items/")
-def read_items():
-    result = syncify(do_async_work)(name="World")
-    return {"message": result}
-```
+Import `asyncify` and `syncify` from `asyncer` as needed.
 
 ## SQLModel for SQL databases
 
-When working with SQL databases, prefer using SQLModel as it is integrated with Pydantic and will allow declaring data validation with the same models.
+Prefer SQLModel for SQL databases. It integrates Pydantic validation with SQLAlchemy models.
 
-Prefer it over SQLAlchemy.
+## HTTPX2
 
-## HTTPX
-
-Use HTTPX for handling HTTP communication (e.g. with other APIs). It supports sync and async usage.
-
-Prefer it over Requests.
+Prefer HTTPX2 for outbound HTTP requests. Use `httpx2.Client` for synchronous calls and `httpx2.AsyncClient` for asynchronous calls. For existing HTTPX code, see [migrating clients and tests](upgrading.md#migrate-http-clients-and-tests-from-httpx-to-httpx2).

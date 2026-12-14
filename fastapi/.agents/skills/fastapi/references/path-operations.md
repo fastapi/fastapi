@@ -1,93 +1,28 @@
 # Path Operations and Routing
 
-## Including Routers
+## Including routers
 
-When declaring routers, prefer to add router-level parameters like prefix, tags, and shared dependencies to the router itself instead of in `include_router()`.
-
-Do this:
+Declare prefixes, tags, and dependencies shared by every inclusion on the router. Pass an option to `include_router()` when it belongs to that particular inclusion, such as a second URL prefix for the same router.
 
 ```python
-from fastapi import APIRouter, FastAPI
+from typing import Annotated
 
-app = FastAPI()
+from fastapi import APIRouter, Depends, FastAPI
+from my_app.auth import User, verify_user
 
-router = APIRouter(prefix="/items", tags=["items"])
+CurrentUserDep = Annotated[User, Depends(verify_user)]
+router = APIRouter(prefix="/items", tags=["items"], dependencies=[CurrentUserDep])
 
 
 @router.get("/")
-async def list_items():
+def list_items() -> list[str]:
     return []
 
 
+app = FastAPI()
 app.include_router(router)
 ```
 
-Instead of:
-
-```python
-# DO NOT DO THIS
-from fastapi import APIRouter, FastAPI
-
-app = FastAPI()
-
-router = APIRouter()
-
-
-@router.get("/")
-async def list_items():
-    return []
-
-
-app.include_router(router, prefix="/items", tags=["items"])
-```
-
-There could be exceptions, but try to follow this convention.
-
-Apply shared dependencies on the router using an `Annotated` alias, as in `APIRouter(dependencies=[CurrentUserDep])`. See [Including Routers](../SKILL.md#including-routers) for the full example.
-
 ## Use one HTTP operation per function
 
-Don't mix HTTP operations in a single function. Having one function per HTTP operation helps separate concerns and organize the code.
-
-Do this:
-
-```python
-from fastapi import FastAPI
-from pydantic import BaseModel
-
-app = FastAPI()
-
-
-class Item(BaseModel):
-    name: str
-
-
-@app.get("/items/")
-async def list_items():
-    return []
-
-
-@app.post("/items/")
-async def create_item(item: Item):
-    return item
-```
-
-Instead of:
-
-```python
-# DO NOT DO THIS
-from fastapi import FastAPI, Request
-from pydantic import BaseModel
-
-app = FastAPI()
-
-
-class Item(BaseModel):
-    name: str
-
-
-@app.api_route("/items/", methods=["GET", "POST"])
-async def handle_items(request: Request):
-    if request.method == "GET":
-        return []
-```
+Give `@router.get("/items")` and `@router.post("/items")` separate handlers so each can declare its own inputs and return type. Factor shared logic into a function or dependency.
