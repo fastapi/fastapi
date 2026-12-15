@@ -10,7 +10,7 @@ Houve muitas ferramentas criadas antes que ajudaram a inspirar sua criação.
 
 Tenho evitado criar um novo framework por vários anos. Primeiro tentei resolver todas as funcionalidades cobertas pelo **FastAPI** utilizando muitos frameworks, plug-ins e ferramentas diferentes.
 
-Mas em algum momento, não havia outra opção senão criar algo que fornecesse todos esses recursos, pegando as melhores ideias de ferramentas anteriores e combinando-as da melhor maneira possível, usando funcionalidades da linguagem que nem sequer estavam disponíveis antes (anotações de tipo no Python 3.6+).
+Mas em algum momento, não havia outra opção senão criar algo que fornecesse todas essas funcionalidades, pegando as melhores ideias de ferramentas anteriores e combinando-as da melhor maneira possível, usando funcionalidades da linguagem que nem sequer estavam disponíveis antes (anotações de tipo no Python 3.6+).
 
 ## Ferramentas anteriores { #previous-tools }
 
@@ -331,7 +331,7 @@ Ele também foi um dos primeiros frameworks a gerar um schema personalizado decl
 
 Ele não era baseado em um padrão como OpenAPI e JSON Schema. Então não seria simples integrá-lo com outras ferramentas, como Swagger UI. Mas novamente, era uma ideia muito inovadora.
 
-Ele tem um recurso interessante e incomum: usando o mesmo framework, é possível criar APIs e também CLIs.
+Ele tem uma funcionalidade interessante e incomum: usando o mesmo framework, é possível criar APIs e também CLIs.
 
 Como é baseado no padrão anterior para frameworks web Python síncronos (WSGI), ele não consegue lidar com Websockets e outras coisas, embora ainda tenha alta performance também.
 
@@ -365,9 +365,9 @@ Ele obteve os melhores benchmarks de performance na época (somente ultrapassado
 
 A princípio, ele não tinha uma interface web com documentação automática da API, mas eu sabia que poderia adicionar o Swagger UI a ele.
 
-Ele tinha um sistema de injeção de dependência. Exigia pré-registro dos componentes, como outras ferramentas já discutidas acima. Mas ainda assim era um grande recurso.
+Ele tinha um sistema de injeção de dependência. Exigia pré-registro dos componentes, como outras ferramentas já discutidas acima. Mas ainda assim era uma grande funcionalidade.
 
-Eu nunca fui capaz de usá-lo em um projeto completo, pois ele não tinha integração de segurança, então, eu não pude substituir todos os recursos que eu tinha com os geradores full-stack baseados no Flask-apispec. Eu tinha no meu backlog de projetos criar um pull request adicionando essa funcionalidade.
+Eu nunca fui capaz de usá-lo em um projeto completo, pois ele não tinha integração de segurança, então, eu não pude substituir todas as funcionalidades que eu tinha com os geradores full-stack baseados no Flask-apispec. Eu tinha no meu backlog de projetos criar um pull request adicionando essa funcionalidade.
 
 Mas então, o foco do projeto mudou.
 
@@ -428,7 +428,7 @@ Ele tem:
 * Performance seriamente impressionante.
 * Suporte a WebSocket.
 * Tarefas em segundo plano dentro do processo.
-* Eventos de inicialização e encerramento.
+* Suporte a lifespan para inicialização e encerramento da aplicação.
 * Cliente de testes construído com HTTPX.
 * CORS, GZip, Arquivos Estáticos, respostas Streaming.
 * Suporte para Sessão e Cookie.

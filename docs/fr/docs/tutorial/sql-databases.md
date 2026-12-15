@@ -101,11 +101,9 @@ Puis nous créons une dépendance `Annotated` `SessionDep` pour simplifier le re
 
 ### Créer les tables de base au démarrage { #create-database-tables-on-startup }
 
-Nous allons créer les tables de base de données au démarrage de l'application.
+Enregistrez `create_db_and_tables` comme [dépendance de lifespan](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) sur l'application. FastAPI l'appelle une seule fois au démarrage, avant de traiter les requêtes.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-Ici, nous créons les tables lors d'un événement de démarrage de l'application.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 En production, vous utiliseriez probablement un script de migration qui s'exécute avant de démarrer votre application. 🤓
 
@@ -123,7 +121,7 @@ Par exemple, si vous déclarez un paramètre de type `Hero`, il sera lu depuis l
 
 De la même manière, vous pouvez le déclarer comme **type de retour** de la fonction, et alors la forme des données apparaîtra dans l'UI automatique des documents de l'API.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 Ici, nous utilisons la dépendance `SessionDep` (une `Session`) pour ajouter le nouveau `Hero` à l'instance de `Session`, valider les changements dans la base, rafraîchir les données dans `hero`, puis le retourner.
 
@@ -131,19 +129,19 @@ Ici, nous utilisons la dépendance `SessionDep` (une `Session`) pour ajouter le 
 
 Nous pouvons **lire** des `Hero` depuis la base en utilisant un `select()`. Nous pouvons inclure une `limit` et un `offset` pour paginer les résultats.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### Lire un héros { #read-one-hero }
 
 Nous pouvons **lire** un seul `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Supprimer un héros { #delete-a-hero }
 
 Nous pouvons aussi **supprimer** un `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### Exécuter l'application { #run-the-app }
 
@@ -248,7 +246,7 @@ Maintenant, lorsque les clients **créent un nouveau héros**, ils enverront `se
 
 C'est ainsi que vous géreriez les **mots de passe**. Les recevoir, mais ne pas les renvoyer dans l'API.
 
-Vous **hacherez** aussi les valeurs des mots de passe avant de les stocker, **ne les stockez jamais en texte en clair**.
+Vous devez aussi **hacher** les valeurs des mots de passe avant de les stocker, **ne les stockez jamais en texte en clair**.
 
 ///
 
@@ -288,7 +286,7 @@ Ce nouveau *modèle de table* `Hero` aura les champs envoyés par le client, et 
 
 Nous retournons ensuite le même *modèle de table* `Hero` tel quel depuis la fonction. Mais comme nous déclarons le `response_model` avec le *modèle de données* `HeroPublic`, **FastAPI** utilisera `HeroPublic` pour valider et sérialiser les données.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Astuce
 
@@ -304,13 +302,13 @@ En le déclarant dans `response_model`, nous disons à **FastAPI** de faire son 
 
 Nous pouvons faire la même chose qu'avant pour **lire** des `Hero`, à nouveau, nous utilisons `response_model=list[HeroPublic]` pour garantir que les données sont correctement validées et sérialisées.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### Lire un héros avec `HeroPublic` { #read-one-hero-with-heropublic }
 
 Nous pouvons **lire** un héros unique :
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### Mettre à jour un héros avec `HeroUpdate` { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ Et dans le code, nous obtenons un `dict` avec toutes les données envoyées par 
 
 Nous utilisons ensuite `hero_db.sqlmodel_update(hero_data)` pour mettre à jour `hero_db` avec les données de `hero_data`.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Supprimer un héros (bis) { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ Nous utilisons ensuite `hero_db.sqlmodel_update(hero_data)` pour mettre à jour 
 
 Nous n'allons pas céder à l'envie de tout refactoriser pour celui-ci. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### Exécuter l'application à nouveau { #run-the-app-again }
 

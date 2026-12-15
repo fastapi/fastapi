@@ -1,20 +1,22 @@
 # Verificação Estrita de Content-Type { #strict-content-type-checking }
 
-Por padrão, o **FastAPI** usa verificação estrita do cabeçalho `Content-Type` para corpos de requisição JSON; isso significa que requisições JSON **devem** incluir um `Content-Type` válido (por exemplo, `application/json`) para que o corpo seja interpretado como JSON.
+Por padrão, o **FastAPI** interpreta o corpo de uma requisição como JSON somente quando o cabeçalho `Content-Type` indica JSON, por exemplo `application/json`.
+
+/// warning | Tipo `Json` do Pydantic
+
+Evite usar o tipo `Json` do Pydantic para dados de requisição.
+
+Para um corpo de requisição JSON, declare diretamente o tipo esperado, por exemplo `Item`. Não envolva o tipo do corpo em `Json[Item]` do Pydantic.
+
+Esse tipo instrui o Pydantic a decodificar JSON a partir de uma string ou bytes durante a validação. Um endpoint declarado dessa forma pode aceitar JSON enviado como `text/plain` mesmo com `strict_content_type=True`.
+
+Um navegador pode enviar uma requisição de texto simples entre origens sem um preflight de CORS. O endpoint pode alterar o estado mesmo que o navegador impeça a página que enviou a requisição de ler a resposta.
+
+///
 
 ## Risco de CSRF { #csrf-risk }
 
-Esse comportamento padrão oferece proteção contra uma classe de ataques de **Cross-Site Request Forgery (CSRF)** em um cenário muito específico.
-
-Esses ataques exploram o fato de que navegadores permitem que scripts enviem requisições sem fazer qualquer verificação de preflight de CORS quando:
-
-- não têm um cabeçalho `Content-Type` (por exemplo, usando `fetch()` com um corpo `Blob`)
-- e não enviam nenhuma credencial de autenticação.
-
-Esse tipo de ataque é relevante principalmente quando:
-
-- a aplicação está em execução localmente (por exemplo, em `localhost`) ou em uma rede interna
-- e a aplicação não tem autenticação, pressupondo que qualquer requisição da mesma rede é confiável.
+A verificação estrita de content-type ajuda a proteger endpoints JSON contra **cross-site request forgery (CSRF)** quando uma aplicação é executada em `localhost` ou em uma rede interna e confia nas requisições dessa rede sem autenticação.
 
 ## Exemplo de Ataque { #example-attack }
 
@@ -56,10 +58,7 @@ E esse site malicioso envia requisições usando `fetch()` com um corpo `Blob` p
 http://localhost:8000/v1/agents/multivac
 ```
 
-Mesmo que o host do site malicioso e o da aplicação local sejam diferentes, o navegador não acionará uma requisição preflight de CORS porque:
-
-- Está em execução sem autenticação, não precisa enviar credenciais.
-- O navegador acha que não está enviando JSON (devido à falta do cabeçalho `Content-Type`).
+Neste exemplo, a requisição não tem um cabeçalho `Content-Type` nem outros cabeçalhos que acionariam um preflight de CORS. A API local aceita requisições sem credenciais porque confia no acesso pela rede local.
 
 Então o site malicioso poderia fazer o agente de IA local enviar mensagens raivosas ao ex-chefe do usuário... ou pior. 😅
 
@@ -69,9 +68,7 @@ Se sua aplicação está na Internet aberta, você não “confiaria na rede” 
 
 Atacantes poderiam simplesmente executar um script para enviar requisições à sua API, sem necessidade de interação do navegador, então você provavelmente já está protegendo quaisquer endpoints privilegiados.
 
-Nesse caso, **esse ataque/risco não se aplica a você**.
-
-Esse risco e ataque é relevante principalmente quando a aplicação roda na **rede local** e essa é a **única proteção presumida**.
+O exemplo acima depende de a rede local ser a única proteção da aplicação.
 
 ## Permitindo Requisições sem Content-Type { #allowing-requests-without-content-type }
 

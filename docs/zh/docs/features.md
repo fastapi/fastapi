@@ -141,7 +141,8 @@ FastAPI 有一个使用非常简单，但是非常强大的<dfn title='也称为
 
 * 甚至依赖也可以有依赖，创建一个层级或者**“图”依赖**。
 * 所有**自动化处理**都由框架完成。
-* 所有的依赖关系都可以从请求中获取数据，并且**增加了路径操作**约束和自动文档生成。
+* 请求依赖项可以要求从请求中获取数据，并**扩展路径操作**约束和自动生成的文档。
+* 使用[生命周期依赖项](advanced/lifespan.md)跨请求共享资源。
 * 即使是在依赖项中定义的*路径操作*参数也会**自动验证**。
 * 支持复杂的用户身份认证系统，**数据库连接**等等。
 * **无需迁就**数据库，前端等。但是和它们集成很简单。
@@ -169,7 +170,7 @@ FastAPI 有一个使用非常简单，但是非常强大的<dfn title='也称为
 * 令人惊叹的性能。它是[Python 可用的最快的框架之一，和 **NodeJS** 及 **Go** 相当](https://github.com/encode/starlette#performance)。
 * **支持 WebSocket**。
 * 进程内后台任务。
-* 启动和关闭事件。
+* 应用启动和关闭。
 * 测试客户端基于 HTTPX。
 * **CORS**、GZip、静态文件、流响应。
 * 支持 **Session 和 Cookie**。
@@ -191,7 +192,7 @@ FastAPI 有一个使用非常简单，但是非常强大的<dfn title='也称为
 * **不烧脑**：
     * 没有新的模式定义微型语言需要学习。
     * 如果你知道 Python 类型，你就知道如何使用 Pydantic。
-* 和你 **<abbr title="Integrated Development Environment - 集成开发环境: 类似于代码编辑器">IDE</abbr>/<dfn title="一个检查代码错误的程序">linter</dfn>/大脑** 适配:
+* 和你 **<abbr title="Integrated Development Environment - 集成开发环境: 类似于代码编辑器">IDE</abbr>/<dfn title="一个检查代码错误的程序">静态代码检查器</dfn>/大脑** 适配:
     * 因为 pydantic 数据结构仅仅是你定义的类的实例；自动补全，linting，mypy 以及你的直觉应该可以和你验证的数据一起正常工作。
 * 验证**复杂结构**:
     * 使用分层的 Pydantic 模型，Python `typing` 的 `List` 和 `Dict` 等等。

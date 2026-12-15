@@ -243,7 +243,7 @@ Dies ist nicht einmal Python, NestJS ist ein von Angular inspiriertes JavaScript
 
 Es erreicht etwas Ähnliches wie Flask-apispec.
 
-Es verfügt über ein integriertes Dependency Injection System, welches von Angular 2 inspiriert ist. Erfordert ein Vorab-Registrieren der „Injectables“ (wie alle anderen Dependency Injection Systeme, welche ich kenne), sodass der Code ausschweifender wird und es mehr Codeverdoppelung gibt.
+Es verfügt über ein integriertes Dependency-Injection-System, welches von Angular 2 inspiriert ist. Erfordert ein Vorab-Registrieren der „Injectables“ (wie alle anderen Dependency-Injection-Systeme, welche ich kenne), sodass der Code ausschweifender wird und es mehr Codeverdoppelung gibt.
 
 Da die Parameter mit TypeScript-Typen beschrieben werden (ähnlich den Python-Typhinweisen), ist die Editorunterstützung ziemlich gut.
 
@@ -255,7 +255,7 @@ Es kann nicht sehr gut mit verschachtelten Modellen umgehen. Wenn es sich beim J
 
 Python-Typen zu verwenden, um eine hervorragende Editorunterstützung zu erhalten.
 
-Über ein leistungsstarkes Dependency Injection System zu verfügen. Eine Möglichkeit zu finden, Codeverdoppelung zu minimieren.
+Über ein leistungsstarkes Dependency-Injection-System zu verfügen. Eine Möglichkeit zu finden, Codeverdoppelung zu minimieren.
 
 ///
 
@@ -303,19 +303,19 @@ Ich habe Molten in den ersten Phasen der Entwicklung von **FastAPI** entdeckt. U
 
 * Basierend auf Python-Typhinweisen.
 * Validierung und Dokumentation aus diesen Typen.
-* Dependency Injection System.
+* Dependency-Injection-System.
 
 Es verwendet keine Datenvalidierungs-, Serialisierungs- und Dokumentationsbibliothek eines Dritten wie Pydantic, sondern verfügt über eine eigene. Daher wären diese Datentyp-Definitionen nicht so einfach wiederverwendbar.
 
 Es erfordert eine etwas ausführlichere Konfiguration. Und da es auf WSGI (anstelle von ASGI) basiert, ist es nicht darauf ausgelegt, die hohe Leistung von Tools wie Uvicorn, Starlette und Sanic zu nutzen.
 
-Das Dependency Injection System erfordert eine Vorab-Registrierung der Abhängigkeiten und die Abhängigkeiten werden basierend auf den deklarierten Typen aufgelöst. Daher ist es nicht möglich, mehr als eine „Komponente“ zu deklarieren, welche einen bestimmten Typ bereitstellt.
+Das Dependency-Injection-System erfordert eine Vorab-Registrierung der Abhängigkeiten und die Abhängigkeiten werden basierend auf den deklarierten Typen aufgelöst. Daher ist es nicht möglich, mehr als eine „Komponente“ zu deklarieren, welche einen bestimmten Typ bereitstellt.
 
 Routen werden an einer einzigen Stelle deklariert, indem Funktionen verwendet werden, die an anderen Stellen deklariert wurden (anstatt Dekoratoren zu verwenden, welche direkt über der Funktion platziert werden können, welche den Endpunkt verarbeitet). Dies ähnelt eher der Vorgehensweise von Django als der Vorgehensweise von Flask (und Starlette). Es trennt im Code Dinge, die relativ eng miteinander gekoppelt sind.
 
 /// tip | Inspirierte **FastAPI** dazu
 
-Zusätzliche Validierungen für Datentypen zu definieren, mithilfe des „Default“-Werts von Modellattributen. Dies verbessert die Editorunterstützung und war zuvor in Pydantic nicht verfügbar.
+Zusätzliche Validierungen für Datentypen zu definieren, mithilfe des Defaultwerts von Modellattributen. Dies verbessert die Editorunterstützung und war zuvor in Pydantic nicht verfügbar.
 
 Das hat tatsächlich dazu geführt, dass Teile von Pydantic aktualisiert wurden, um denselben Validierungsdeklarationsstil zu unterstützen (diese gesamte Funktionalität ist jetzt bereits in Pydantic verfügbar).
 
@@ -365,9 +365,9 @@ Er hatte zu dieser Zeit die besten Leistungsbenchmarks (nur übertroffen von Sta
 
 Anfangs gab es keine Web-Oberfläche für die automatische API-Dokumentation, aber ich wusste, dass ich Swagger UI hinzufügen konnte.
 
-Er verfügte über ein Dependency Injection System. Es erforderte eine Vorab-Registrierung der Komponenten, wie auch bei anderen oben besprochenen Tools. Aber dennoch, es war ein tolles Feature.
+Er verfügte über ein Dependency-Injection-System. Es erforderte eine Vorab-Registrierung der Komponenten, wie auch bei anderen oben besprochenen Tools. Aber dennoch, es war ein tolles Feature.
 
-Ich konnte ihn nie in einem vollständigen Projekt verwenden, da er keine Sicherheitsintegration hatte, sodass ich nicht alle Funktionen, die ich hatte, durch die auf Flask-apispec basierenden Full-Stack-Generatoren ersetzen konnte. Ich hatte in meinem Projekte-Backlog den Eintrag, einen Pull Request zu erstellen, welcher diese Funktionalität hinzufügte.
+Ich konnte ihn nie in einem vollständigen Projekt verwenden, da er keine Sicherheitsintegration hatte, sodass ich nicht alle Funktionen ersetzen konnte, die mir die auf Flask-apispec basierenden Full-Stack-Generatoren boten. Ich hatte in meinem Projekte-Backlog den Eintrag, einen Pull Request zu erstellen, welcher diese Funktionalität hinzufügte.
 
 Doch dann verlagerte sich der Schwerpunkt des Projekts.
 
@@ -419,7 +419,7 @@ Die gesamte Datenvalidierung, Datenserialisierung und automatische Modelldokumen
 
 ### [Starlette](https://starlette.dev/) { #starlette }
 
-Starlette ist ein leichtgewichtiges <dfn title="Der neue Standard für die Erstellung asynchroner Python-Webanwendungen">ASGI</dfn>-Framework/Toolkit, welches sich ideal für die Erstellung hochperformanter asynchroner Dienste eignet.
+Starlette ist ein leichtgewichtiges <dfn title="Der neue Standard für die Erstellung asynchroner Python-Webanwendungen">ASGI</dfn>-Framework/Toolkit, welches sich ideal für die Erstellung hochperformanter asyncio-Dienste eignet.
 
 Es ist sehr einfach und intuitiv. Es ist so konzipiert, dass es leicht erweiterbar ist und über modulare Komponenten verfügt.
 
@@ -428,7 +428,7 @@ Es bietet:
 * Eine sehr beeindruckende Leistung.
 * WebSocket-Unterstützung.
 * Hintergrundtasks im selben Prozess.
-* Startup- und Shutdown-Events.
+* Lifespan-Unterstützung für den Startup und Shutdown der Anwendung.
 * Testclient basierend auf HTTPX.
 * CORS, GZip, statische Dateien, Responses streamen.
 * Session- und Cookie-Unterstützung.
@@ -442,7 +442,7 @@ Starlette bietet alle grundlegenden Funktionen eines Web-Microframeworks.
 
 Es bietet jedoch keine automatische Datenvalidierung, Serialisierung oder Dokumentation.
 
-Das ist eines der wichtigsten Dinge, welche **FastAPI** hinzufügt, alles basierend auf Python-Typhinweisen (mit Pydantic). Das, plus, das Dependency Injection System, Sicherheitswerkzeuge, OpenAPI-Schemagenerierung, usw.
+Das ist eines der wichtigsten Dinge, welche **FastAPI** hinzufügt, alles basierend auf Python-Typhinweisen (mit Pydantic). Das, plus, das Dependency-Injection-System, Sicherheitswerkzeuge, OpenAPI-Schemagenerierung, usw.
 
 /// note | Technische Details
 

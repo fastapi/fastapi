@@ -12,11 +12,13 @@
 
 *path operation デコレータ*はオプション引数`dependencies`を受け取ります。
 
-それは`Depends()`の`list`であるべきです:
+この例では、`Depends()`オブジェクトの`list`を使用しています。
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 これらの依存関係は、通常の依存関係と同様に実行・解決されます。しかし、それらの値（何かを返す場合）は*path operation 関数*には渡されません。
+
+すでに`VerifiedKey = Annotated[str, Depends(verify_key)]`を関数パラメータの型として使用している場合は、デコレータに`dependencies=[Depends(verify_token), VerifiedKey]`を渡すことができます。FastAPIが`dependencies=`を受け取る場所ならどこでも、同じエイリアスを再利用できます。
 
 /// tip | 豆知識
 

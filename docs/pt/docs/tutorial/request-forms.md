@@ -58,6 +58,14 @@ A forma como os formulários HTML (`<form></form>`) enviam os dados para o servi
 
 O **FastAPI** fará a leitura desses dados no lugar certo em vez de JSON.
 
+/// warning | `Json` em um campo de formulário
+
+Um campo de formulário contendo JSON continua sendo dados de formulário. Se você declarar o campo com `Json[Item]` do Pydantic, o Pydantic analisa o texto nesse campo após o **FastAPI** ler o formulário. Um navegador pode enviar o formulário de outra origem sem um preflight CORS.
+
+Você raramente precisa do `Json` do Pydantic em um campo de formulário, e desaconselhamos seu uso aqui. Se o envio do formulário altera dados, considere como sua aplicação previne a falsificação de requisições entre sites (CSRF).
+
+///
+
 /// note | Detalhes Técnicos
 
 Os dados dos formulários são normalmente codificados usando o "media type" `application/x-www-form-urlencoded`.

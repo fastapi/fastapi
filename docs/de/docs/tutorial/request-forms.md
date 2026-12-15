@@ -59,6 +59,14 @@ HTML-Formulare (`<form></form>`) senden die Daten in einer „speziellen“ Kodi
 
 **FastAPI** stellt sicher, dass diese Daten korrekt ausgelesen werden, statt JSON zu erwarten.
 
+/// warning | `Json` in einem Formularfeld
+
+Ein Formularfeld, das JSON enthält, ist weiterhin Teil der Formulardaten. Wenn Sie das Feld mit Pydantics `Json[Item]` deklarieren, parst Pydantic den Text in diesem Feld, nachdem **FastAPI** das Formular gelesen hat. Ein Browser kann das Formular von einem anderen Origin aus ohne CORS-Preflight absenden.
+
+Sie benötigen Pydantics `Json` selten in einem Formularfeld, und wir raten hier von dessen Verwendung ab. Wenn das Absenden des Formulars Daten ändert, sollten Sie berücksichtigen, wie Ihre Anwendung Cross-Site Request Forgery (CSRF) verhindert.
+
+///
+
 /// note | Technische Details
 
 Daten aus Formularen werden normalerweise mit dem <abbr title="Medientyp">„media type“</abbr> `application/x-www-form-urlencoded` kodiert.

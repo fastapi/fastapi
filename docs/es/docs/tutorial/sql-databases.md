@@ -32,7 +32,7 @@ Hay un generador de proyectos oficial con **FastAPI** y **PostgreSQL** que inclu
 
 Este es un tutorial muy simple y corto, si deseas aprender sobre bases de datos en general, sobre SQL o más funcionalidades avanzadas, ve a la [documentación de SQLModel](https://sqlmodel.tiangolo.com/).
 
-## Instalar `SQLModel` { #install-sqlmodel }
+## Instala `SQLModel` { #install-sqlmodel }
 
 Añade `sqlmodel` a tu proyecto:
 
@@ -45,13 +45,13 @@ $ uv add sqlmodel
 
 </div>
 
-## Crear la App con un Solo Modelo { #create-the-app-with-a-single-model }
+## Crea la App con un Solo Modelo { #create-the-app-with-a-single-model }
 
 Primero crearemos la versión más simple de la aplicación con un solo modelo de **SQLModel**.
 
 Más adelante la mejoraremos aumentando la seguridad y versatilidad con **múltiples modelos** a continuación. 🤓
 
-### Crear Modelos { #create-models }
+### Crea Modelos { #create-models }
 
 Importa `SQLModel` y crea un modelo de base de datos:
 
@@ -71,7 +71,7 @@ Hay algunas diferencias:
 
     SQLModel sabrá que algo declarado como `str` será una columna SQL de tipo `TEXT` (o `VARCHAR`, dependiendo de la base de datos).
 
-### Crear un Engine { #create-an-engine }
+### Crea un Engine { #create-an-engine }
 
 Un `engine` de SQLModel (en el fondo, realmente es un `engine` de SQLAlchemy) es lo que **mantiene las conexiones** a la base de datos.
 
@@ -83,13 +83,13 @@ Usar `check_same_thread=False` permite a FastAPI usar la misma base de datos SQL
 
 No te preocupes, con la forma en que está estructurado el código, nos aseguraremos de usar **una sola *session* de SQLModel por request** más adelante, esto es realmente lo que intenta lograr el `check_same_thread`.
 
-### Crear las Tablas { #create-the-tables }
+### Crea las Tablas { #create-the-tables }
 
 Luego añadimos una función que usa `SQLModel.metadata.create_all(engine)` para **crear las tablas** para todos los *modelos de tabla*.
 
 {* ../../docs_src/sql_databases/tutorial001.py ln[21:22] hl[21:22] *}
 
-### Crear una Dependencia de Session { #create-a-session-dependency }
+### Crea una Dependencia de Session { #create-a-session-dependency }
 
 Una **`Session`** es lo que almacena los **objetos en memoria** y lleva un seguimiento de cualquier cambio necesario en los datos, luego **usa el `engine`** para comunicarse con la base de datos.
 
@@ -99,13 +99,11 @@ Luego creamos una dependencia `Annotated` `SessionDep` para simplificar el resto
 
 {* ../../docs_src/sql_databases/tutorial001.py ln[25:30]  hl[25:27,30] *}
 
-### Crear Tablas de Base de Datos al Arrancar { #create-database-tables-on-startup }
+### Crea Tablas de Base de Datos al Arrancar { #create-database-tables-on-startup }
 
-Crearemos las tablas de la base de datos cuando arranque la aplicación.
+Registra `create_db_and_tables` como una [dependencia de lifespan](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) en la aplicación. FastAPI la llama una vez al arrancar, antes de atender requests.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-Aquí creamos las tablas en un evento de inicio de la aplicación.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 Para producción probablemente usarías un script de migración que se ejecuta antes de iniciar tu aplicación. 🤓
 
@@ -115,7 +113,7 @@ SQLModel tendrá utilidades de migración envolviendo Alembic, pero por ahora, p
 
 ///
 
-### Crear un Hero { #create-a-hero }
+### Crea un Hero { #create-a-hero }
 
 Debido a que cada modelo de SQLModel también es un modelo de Pydantic, puedes usarlo en las mismas **anotaciones de tipos** que podrías usar en modelos de Pydantic.
 
@@ -123,29 +121,29 @@ Por ejemplo, si declaras un parámetro de tipo `Hero`, será leído desde el **J
 
 De la misma manera, puedes declararlo como el **tipo de retorno** de la función, y luego la forma de los datos aparecerá en la interfaz automática de documentación de la API.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 Aquí usamos la dependencia `SessionDep` (una `Session`) para añadir el nuevo `Hero` a la instance `Session`, comiteamos los cambios a la base de datos, refrescamos los datos en el `hero` y luego lo devolvemos.
 
-### Leer Heroes { #read-heroes }
+### Lee Heroes { #read-heroes }
 
 Podemos **leer** `Hero`s de la base de datos usando un `select()`. Podemos incluir un `limit` y `offset` para paginar los resultados.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
-### Leer Un Hero { #read-one-hero }
+### Lee Un Hero { #read-one-hero }
 
 Podemos **leer** un único `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
-### Eliminar un Hero { #delete-a-hero }
+### Elimina un Hero { #delete-a-hero }
 
 También podemos **eliminar** un `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
-### Ejecutar la App { #run-the-app }
+### Ejecuta la App { #run-the-app }
 
 Puedes ejecutar la aplicación:
 
@@ -165,7 +163,7 @@ Luego dirígete a la interfaz de `/docs`, verás que **FastAPI** está usando es
 <img src="/img/tutorial/sql-databases/image01.png">
 </div>
 
-## Actualizar la App con Múltiples Modelos { #update-the-app-with-multiple-models }
+## Actualiza la App con Múltiples Modelos { #update-the-app-with-multiple-models }
 
 Ahora vamos a **refactorizar** un poco esta aplicación para aumentar la **seguridad** y la **versatilidad**.
 
@@ -177,7 +175,7 @@ Además, creamos un `secret_name` para el héroe, pero hasta ahora, lo estamos d
 
 Arreglaremos estas cosas añadiendo unos **modelos extra**. Aquí es donde SQLModel brillará. ✨
 
-### Crear Múltiples Modelos { #create-multiple-models }
+### Crea Múltiples Modelos { #create-multiple-models }
 
 En **SQLModel**, cualquier clase de modelo que tenga `table=True` es un **modelo de tabla**.
 
@@ -278,7 +276,7 @@ Los campos de `HeroUpdate` son:
 
 {* ../../docs_src/sql_databases/tutorial002.py ln[7:28] hl[25:28] *}
 
-### Crear con `HeroCreate` y devolver un `HeroPublic` { #create-with-herocreate-and-return-a-heropublic }
+### Crea con `HeroCreate` y devuelve un `HeroPublic` { #create-with-herocreate-and-return-a-heropublic }
 
 Ahora que tenemos **múltiples modelos**, podemos actualizar las partes de la aplicación que los usan.
 
@@ -288,7 +286,7 @@ Este nuevo *modelo de tabla* `Hero` tendrá los campos enviados por el cliente, 
 
 Luego devolvemos el mismo *modelo de tabla* `Hero` tal cual desde la función. Pero como declaramos el `response_model` con el *modelo de datos* `HeroPublic`, **FastAPI** usará `HeroPublic` para validar y serializar los datos.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Consejo
 
@@ -300,19 +298,19 @@ Al declararlo en `response_model` le estamos diciendo a **FastAPI** que haga lo 
 
 ///
 
-### Leer Heroes con `HeroPublic` { #read-heroes-with-heropublic }
+### Lee Heroes con `HeroPublic` { #read-heroes-with-heropublic }
 
 Podemos hacer lo mismo que antes para **leer** `Hero`s, nuevamente, usamos `response_model=list[HeroPublic]` para asegurar que los datos se validen y serialicen correctamente.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
-### Leer Un Hero con `HeroPublic` { #read-one-hero-with-heropublic }
+### Lee Un Hero con `HeroPublic` { #read-one-hero-with-heropublic }
 
 Podemos **leer** un único héroe:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
-### Actualizar un Hero con `HeroUpdate` { #update-a-hero-with-heroupdate }
+### Actualiza un Hero con `HeroUpdate` { #update-a-hero-with-heroupdate }
 
 Podemos **actualizar un héroe**. Para esto usamos una operación HTTP `PATCH`.
 
@@ -320,17 +318,17 @@ Y en el código, obtenemos un `dict` con todos los datos enviados por el cliente
 
 Luego usamos `hero_db.sqlmodel_update(hero_data)` para actualizar el `hero_db` con los datos de `hero_data`.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
-### Eliminar un Hero de Nuevo { #delete-a-hero-again }
+### Elimina un Hero de Nuevo { #delete-a-hero-again }
 
 **Eliminar** un héroe se mantiene prácticamente igual.
 
 No satisfaremos el deseo de refactorizar todo en este punto. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
-### Ejecutar la App de Nuevo { #run-the-app-again }
+### Ejecuta la App de Nuevo { #run-the-app-again }
 
 Puedes ejecutar la aplicación de nuevo:
 

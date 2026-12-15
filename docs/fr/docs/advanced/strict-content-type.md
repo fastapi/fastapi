@@ -1,20 +1,22 @@
 # Vérifier strictement le Content-Type { #strict-content-type-checking }
 
-Par défaut, FastAPI applique une vérification stricte de l’en-tête `Content-Type` pour les corps de requêtes JSON ; cela signifie que les requêtes JSON doivent inclure un en-tête `Content-Type` valide (par ex. `application/json`) pour que le corps soit analysé comme JSON.
+Par défaut, **FastAPI** analyse le corps d’une requête comme JSON uniquement lorsque l’en-tête `Content-Type` indique du JSON, par exemple `application/json`.
+
+/// warning | Le type `Json` de Pydantic
+
+Évitez d’utiliser le type `Json` de Pydantic pour les données de requête.
+
+Pour un corps de requête JSON, déclarez directement le type attendu, par exemple `Item`. N’enveloppez pas le type du corps dans le type `Json[Item]` de Pydantic.
+
+Ce type demande à Pydantic de décoder du JSON à partir d’une chaîne de caractères ou d’octets pendant la validation. Un endpoint déclaré de cette manière peut accepter du JSON envoyé en tant que `text/plain`, même avec `strict_content_type=True`.
+
+Un navigateur peut envoyer une requête en texte brut vers une autre origine sans pré-vérification CORS (preflight). L’endpoint peut modifier l’état même si le navigateur empêche la page à l’origine de l’envoi de lire la réponse.
+
+///
 
 ## Risque CSRF { #csrf-risk }
 
-Ce comportement par défaut offre une protection contre une catégorie d’attaques de Cross-Site Request Forgery (CSRF) dans un scénario très spécifique.
-
-Ces attaques exploitent le fait que les navigateurs permettent à des scripts d’envoyer des requêtes sans effectuer de pré-vérification CORS (preflight) lorsqu’ils :
-
-* n’ont pas d’en-tête `Content-Type` (par ex. en utilisant `fetch()` avec un corps `Blob`)
-* et n’envoient aucune information d’authentification.
-
-Ce type d’attaque est surtout pertinent lorsque :
-
-* l’application s’exécute localement (par ex. sur `localhost`) ou sur un réseau interne
-* et l’application n’a aucun mécanisme d’authentification, elle part du principe que toute requête provenant du même réseau est fiable.
+La vérification stricte du Content-Type aide à protéger les endpoints JSON contre les **attaques de Cross-Site Request Forgery (CSRF)** lorsqu’une application s’exécute sur `localhost` ou sur un réseau interne et fait confiance aux requêtes provenant de ce réseau sans authentification.
 
 ## Exemple d’attaque { #example-attack }
 
@@ -40,7 +42,7 @@ Notez qu’ils ont le même hôte.
 
 Vous pouvez alors, via le frontend, amener l’agent IA à effectuer des actions en votre nom.
 
-Comme il s’exécute localement, et non sur l’Internet ouvert, vous décidez de ne mettre en place aucun mécanisme d’authentification, en vous fiant simplement à l’accès au réseau local.
+Comme il s’exécute **localement**, et non sur l’Internet ouvert, vous décidez de **ne mettre en place aucun mécanisme d’authentification**, en vous fiant simplement à l’accès au réseau local.
 
 Un de vos utilisateurs pourrait alors l’installer et l’exécuter localement.
 
@@ -50,16 +52,13 @@ Il pourrait ensuite ouvrir un site malveillant, par exemple quelque chose comme
 https://evilhackers.example.com
 ```
 
-Et ce site malveillant enverrait des requêtes en utilisant `fetch()` avec un corps `Blob` vers l’API locale à l’adresse
+Et ce site malveillant envoie des requêtes en utilisant `fetch()` avec un corps `Blob` vers l’API locale à l’adresse
 
 ```
 http://localhost:8000/v1/agents/multivac
 ```
 
-Même si l’hôte du site malveillant et celui de l’application locale sont différents, le navigateur ne déclenchera pas de pré-vérification CORS (preflight) parce que :
-
-* Elle s’exécute sans aucune authentification, il n’y a pas à envoyer d’informations d’authentification.
-* Le navigateur pense qu’il n’envoie pas de JSON (faute d’en-tête `Content-Type`).
+Dans cet exemple, la requête ne contient ni en-tête `Content-Type` ni autres en-têtes qui déclencheraient une pré-vérification CORS (preflight). L’API locale accepte les requêtes sans informations d’authentification parce qu’elle fait confiance à l’accès depuis le réseau local.
 
 Le site malveillant pourrait alors amener l’agent IA local à envoyer des messages en colère à l’ancien patron de l’utilisateur ... ou pire. 😅
 
@@ -69,9 +68,7 @@ Si votre application est exposée sur l’Internet ouvert, vous ne « ferez pas 
 
 Des attaquants pourraient simplement exécuter un script pour envoyer des requêtes à votre API, sans interaction avec le navigateur ; vous sécurisez donc probablement déjà tout endpoint privilégié.
 
-Dans ce cas, cette attaque / ce risque ne vous concerne pas.
-
-Ce risque et cette attaque sont surtout pertinents lorsque l’application s’exécute sur le réseau local et que c’est la seule protection supposée.
+L’exemple ci-dessus repose sur le fait que le réseau local est la seule protection de l’application.
 
 ## Autoriser les requêtes sans Content-Type { #allowing-requests-without-content-type }
 

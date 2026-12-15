@@ -102,11 +102,9 @@ SQLModel의 `engine` (내부적으로는 SQLAlchemy `engine`)은 데이터베이
 
 ### 시작 시 데이터베이스 테이블 생성하기 { #create-database-tables-on-startup }
 
-애플리케이션 시작 시 데이터베이스 테이블을 생성합니다.
+`create_db_and_tables`를 애플리케이션의 [lifespan 의존성](../advanced/lifespan.md#run-a-dependency-for-the-whole-application)으로 등록하세요. FastAPI는 요청을 처리하기 전, 시작 시 이 함수를 한 번 호출합니다.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-여기서는 애플리케이션 시작 이벤트 시 테이블을 생성합니다.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 프로덕션 환경에서는 애플리케이션을 시작하기 전에 실행되는 마이그레이션 스크립트를 사용할 가능성이 높습니다. 🤓
 
@@ -124,7 +122,7 @@ SQLModel은 Alembic을 감싸는 마이그레이션 유틸리티를 제공할 �
 
 마찬가지로, 함수의 **반환 타입**으로 선언하면 해당 데이터의 구조가 자동으로 생성되는 API 문서의 UI에 나타납니다.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 여기서는 `SessionDep` 의존성(`Session`)을 사용하여 새로운 `Hero`를 `Session` 인스턴스에 추가하고, 데이터베이스에 변경 사항을 커밋하고, `hero` 데이터의 최신 상태를 갱신한 다음 이를 반환합니다.
 
@@ -132,19 +130,19 @@ SQLModel은 Alembic을 감싸는 마이그레이션 유틸리티를 제공할 �
 
 `select()`를 사용하여 데이터베이스에서 `Hero`를 **조회**할 수 있습니다. 결과에 페이지네이션을 적용하기 위해 `limit`와 `offset`을 포함할 수 있습니다.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### 단일 Hero 조회하기 { #read-one-hero }
 
 단일 `Hero`를 **조회**할 수도 있습니다.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Hero 삭제하기 { #delete-a-hero }
 
 `Hero`를 **삭제**하는 것도 가능합니다.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### 애플리케이션 실행하기 { #run-the-app }
 
@@ -289,7 +287,7 @@ SQLModel을 사용하면 **상속**을 통해 모든 경우에 필드를 **중�
 
 그런 다음 함수를 통해 동일한 *테이블 모델* `Hero`를 그대로 반환합니다. 하지만 `response_model`로 `HeroPublic` *데이터 모델*을 선언했기 때문에, **FastAPI**는 `HeroPublic`을 사용하여 데이터를 검증하고 직렬화합니다.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | 팁
 
@@ -305,13 +303,13 @@ SQLModel을 사용하면 **상속**을 통해 모든 경우에 필드를 **중�
 
 이전과 동일하게 `Hero`를 **조회**할 수 있습니다. 이번에도 `response_model=list[HeroPublic]`을 사용하여 데이터가 올바르게 검증되고 직렬화되도록 보장합니다.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### `HeroPublic`으로 단일 Hero 조회하기 { #read-one-hero-with-heropublic }
 
 단일 hero를 **조회**할 수도 있습니다:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### `HeroUpdate`로 Hero 수정하기 { #update-a-hero-with-heroupdate }
 
@@ -321,7 +319,7 @@ SQLModel을 사용하면 **상속**을 통해 모든 경우에 필드를 **중�
 
 그런 다음, `hero_db.sqlmodel_update(hero_data)`를 사용하여 `hero_data`의 데이터로 `hero_db`를 업데이트합니다.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Hero 다시 삭제하기 { #delete-a-hero-again }
 
@@ -329,7 +327,7 @@ hero **삭제**는 이전과 거의 동일합니다.
 
 이번에는 모든 것을 리팩터링하고 싶은 욕구를 만족시키지 못하겠습니다. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### 애플리케이션 다시 실행하기 { #run-the-app-again }
 

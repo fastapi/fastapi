@@ -216,7 +216,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 
 6. Legen Sie den **Befehl** fest, um `fastapi run` zu nutzen, welches Uvicorn darunter verwendet.
 
-    `CMD` nimmt eine Liste von Zeichenfolgen entgegen. Jede dieser Zeichenfolgen entspricht dem, was Sie durch Leerzeichen getrennt in die Befehlszeile eingeben würden.
+    `CMD` nimmt eine Liste von Strings entgegen. Jeder dieser Strings entspricht dem, was Sie durch Leerzeichen getrennt in die Befehlszeile eingeben würden.
 
     Dieser Befehl wird aus dem **aktuellen Arbeitsverzeichnis** ausgeführt, dem gleichen `/code`-Verzeichnis, das Sie oben mit `WORKDIR /code` festgelegt haben.
 
@@ -228,31 +228,31 @@ Lernen Sie, was jede Zeile bewirkt, indem Sie auf die Zahlenblasen im Code klick
 
 /// warning | Achtung
 
-Stellen Sie sicher, dass Sie **immer** die **exec form** der Anweisung `CMD` verwenden, wie unten erläutert.
+Stellen Sie sicher, dass Sie **immer** die **Exec-Form** der Anweisung `CMD` verwenden, wie unten erläutert.
 
 ///
 
-#### `CMD` – Exec Form verwenden { #use-cmd-exec-form }
+#### `CMD` – Exec-Form verwenden { #use-cmd-exec-form }
 
 Die [`CMD`](https://docs.docker.com/reference/dockerfile/#cmd) Docker-Anweisung kann in zwei Formen geschrieben werden:
 
-✅ **Exec** form:
+✅ **Exec**-Form:
 
 ```Dockerfile
 # ✅ Tun Sie das
 CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 ```
 
-⛔️ **Shell** form:
+⛔️ **Shell**-Form:
 
 ```Dockerfile
 # ⛔️ Tun Sie das nicht
 CMD fastapi run app/main.py --port 80
 ```
 
-Achten Sie darauf, stets die **exec** form zu verwenden, um sicherzustellen, dass FastAPI ordnungsgemäß heruntergefahren wird und [Lifespan-Events](../advanced/events.md) ausgelöst werden.
+Verwenden Sie die **Exec**-Form, damit FastAPI ordnungsgemäß heruntergefahren werden und den Aufräumcode in Ihren [Lifespan-Abhängigkeiten](../advanced/lifespan.md) ausführen kann.
 
-Sie können mehr darüber in der [Docker-Dokumentation für Shell und Exec Form lesen](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form).
+Sie können mehr darüber in der [Docker-Dokumentation für Shell- und Exec-Form lesen](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form).
 
 Dies kann insbesondere bei der Verwendung von `docker compose` deutlich spürbar sein. Sehen Sie sich diesen Abschnitt in der Docker Compose-FAQ für technische Details an: [Warum benötigen meine Dienste 10 Sekunden, um neu erstellt oder gestoppt zu werden?](https://docs.docker.com/compose/faq/#why-do-my-services-take-10-seconds-to-recreate-or-stop).
 
@@ -578,13 +578,13 @@ Und wenn Sie mehrere Worker benötigen, können Sie einfach die `--workers`-Befe
 
 Das Docker-Image wurde erstellt, als Uvicorn das Verwalten und Neustarten von ausgefallenen Workern noch nicht unterstützte, weshalb es notwendig war, Gunicorn mit Uvicorn zu verwenden, was zu einer erheblichen Komplexität führte, nur damit Gunicorn die Uvicorn-Workerprozesse verwaltet und neu startet.
 
-Aber jetzt, da Uvicorn (und der `fastapi`-Befehl) die Verwendung von `--workers` unterstützen, gibt es keinen Grund, ein Basis-Docker-Image an Stelle eines eigenen (das praktisch denselben Code enthält 😅) zu verwenden.
+Aber jetzt, da Uvicorn (und der `fastapi`-Befehl) die Verwendung von `--workers` unterstützen, gibt es keinen Grund, ein Basis-Docker-Image an Stelle eines eigenen (das praktisch dieselbe Menge an Code enthält 😅) zu verwenden.
 
 ///
 
-## Deployment des Containerimages { #deploy-the-container-image }
+## Das Containerimage deployen { #deploy-the-container-image }
 
-Nachdem Sie ein Containerimage (Docker) haben, gibt es mehrere Möglichkeiten, es bereitzustellen.
+Nachdem Sie ein Containerimage (Docker) haben, gibt es mehrere Möglichkeiten, es zu deployen.
 
 Zum Beispiel:
 

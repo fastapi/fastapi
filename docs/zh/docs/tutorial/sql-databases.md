@@ -101,11 +101,9 @@ SQLModel 的 `engine`（实际上它是一个 SQLAlchemy 的 `engine`）是用�
 
 ### 在启动时创建数据库表 { #create-database-tables-on-startup }
 
-我们会在应用程序启动时创建数据库表。
+将 `create_db_and_tables` 注册为应用的[生命周期依赖项](../advanced/lifespan.md#run-a-dependency-for-the-whole-application)。FastAPI 会在启动时、处理请求之前调用它一次。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-此处，在应用程序启动事件中，我们创建了表。
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 在生产环境中，你可能会使用一个在启动应用程序之前运行的迁移脚本。🤓
 
@@ -123,7 +121,7 @@ SQLModel 将会拥有封装 Alembic 的迁移工具，但目前你可以直接�
 
 同样，你可以将其声明为函数的**返回类型**，然后数据的结构就会显示在自动生成的 API 文档界面中。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 这里，我们使用 `SessionDep` 依赖项（一个 `Session`）将新的 `Hero` 添加到 `Session` 实例中，提交更改到数据库，刷新 `hero` 中的数据，并返回它。
 
@@ -131,19 +129,19 @@ SQLModel 将会拥有封装 Alembic 的迁移工具，但目前你可以直接�
 
 我们可以使用 `select()` 从数据库中**读取** `Hero`，并利用 `limit` 和 `offset` 来对结果进行分页。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### 读取单个 Hero { #read-one-hero }
 
 我们可以**读取**单个 `Hero`。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### 删除单个 Hero { #delete-a-hero }
 
 我们也可以**删除**一个 `Hero`。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### 运行应用 { #run-the-app }
 
@@ -173,7 +171,7 @@ $ uv run fastapi dev
 
 我们不应该允许这样做，因为他们可能会覆盖我们在数据库中已经分配的 `id`。决定 `id` 的行为应该由**后端**或**数据库**来完成，**而非客户端**。
 
-此外，我们为 hero 创建了一个 `secret_name`，但到目前为止，我们在各处都返回了它，这就不太**秘密**了……😅
+此外，我们为 hero 创建了一个 `secret_name`，但到目前为止，我们在各处都返回了它，这就不太**秘密**了...😅
 
 我们将通过添加一些**额外的模型**来解决这些问题，而 SQLModel 将在这里大放异彩。✨
 
@@ -288,7 +286,7 @@ $ uv run fastapi dev
 
 然后我们将与函数中相同的*表模型* `Hero` 原样返回。但是由于我们使用 `HeroPublic` *数据模型*声明了 `response_model`，**FastAPI** 会使用 `HeroPublic` 来验证和序列化数据。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | 提示
 
@@ -304,13 +302,13 @@ $ uv run fastapi dev
 
 我们可以像之前一样**读取** `Hero`，同样，使用 `response_model=list[HeroPublic]` 确保正确地验证和序列化数据。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### 使用 `HeroPublic` 读取单个 Hero { #read-one-hero-with-heropublic }
 
 我们可以**读取**单个 hero：
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### 使用 `HeroUpdate` 更新单个 Hero { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ $ uv run fastapi dev
 
 然后我们会使用 `hero_db.sqlmodel_update(hero_data)`，来利用 `hero_data` 的数据更新 `hero_db`。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### （再次）删除单个 Hero { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ $ uv run fastapi dev
 
 我们不会满足在这一部分中重构一切的愿望。😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### （再次）运行应用 { #run-the-app-again }
 
