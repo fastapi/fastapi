@@ -141,7 +141,8 @@ FastAPI, son derece kolay kullanımlı ama son derece güçlü bir <dfn title='�
 
 * Bağımlılıkların da kendi bağımlılıkları olabilir; böylece bir hiyerarşi veya **bağımlılıklar "grafı"** oluşur.
 * Tüm süreç framework tarafından **otomatik olarak yönetilir**.
-* Tüm bağımlılıklar, request'lerden veri talep edebilir ve **path operation kısıtlarını ve otomatik dokümantasyonu zenginleştirebilir**.
+* Request bağımlılıkları, request'lerden veri talep edebilir ve **path operation kısıtlarını ve otomatik dokümantasyonu zenginleştirebilir**.
+* [Lifespan bağımlılıkları](advanced/lifespan.md) ile kaynakları request'ler arasında paylaşın.
 * Bağımlılıklarda tanımlanan *path operation* parametreleri için bile **otomatik doğrulama**.
 * Karmaşık kullanıcı kimlik doğrulama sistemleri, **veritabanı bağlantıları** vb. için destek.
 * Veritabanları, frontend'ler vb. ile **taviz yok**; ancak hepsiyle kolay entegrasyon.
@@ -169,7 +170,7 @@ Her entegrasyon (bağımlılıklar ile) o kadar basit olacak şekilde tasarlanm�
 * Cidden etkileyici performans. [Mevcut en hızlı Python framework'lerinden biridir; **NodeJS** ve **Go** ile aynı seviyededir](https://github.com/encode/starlette#performance).
 * **WebSocket** desteği.
 * Süreç içi arka plan görevleri.
-* Başlatma ve kapatma olayları.
+* Uygulamanın başlatılması ve kapatılması.
 * HTTPX üzerine kurulu test istemcisi.
 * **CORS**, GZip, Static Files, Streaming response'lar.
 * **Session ve Cookie** desteği.
@@ -198,5 +199,5 @@ Tersi yönde de geçerlidir; birçok durumda veritabanından aldığınız nesne
     * Doğrulayıcılar (validators), karmaşık veri şemalarının net ve kolay şekilde tanımlanmasını, kontrol edilmesini ve JSON Schema olarak dokümante edilmesini sağlar.
     * Derinlemesine iç içe **JSON** nesnelerine sahip olabilir, hepsinin doğrulanmasını ve anotasyonlanmasını sağlayabilirsiniz.
 * **Genişletilebilir**:
-    * Pydantic, özel veri tiplerinin tanımlanmasına izin verir; ayrıca validator decorator'üyle bir modeldeki metodlarla doğrulamayı genişletebilirsiniz.
+    * Pydantic, özel veri tiplerinin tanımlanmasına izin verir; veya validator decorator'ıyla işaretlenmiş model metodlarıyla doğrulamayı genişletebilirsiniz.
 * %100 test kapsayıcılığı.

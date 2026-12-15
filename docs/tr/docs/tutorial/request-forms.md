@@ -58,6 +58,14 @@ HTML formlarının (`<form></form>`) verileri sunucuya gönderme şekli normalde
 
 **FastAPI** bu veriyi JSON yerine doğru yerden okuyacaktır.
 
+/// warning | Form Alanında `Json`
+
+JSON içeren bir form alanı hâlâ form verisidir. Alanı Pydantic'in `Json[Item]` türüyle tanımlarsanız, **FastAPI** formu okuduktan sonra Pydantic bu alandaki metni ayrıştırır. Bir tarayıcı, CORS preflight yapmadan başka bir origin'den formu gönderebilir.
+
+Bir form alanında Pydantic'in `Json` türüne nadiren ihtiyaç duyarsınız ve burada kullanılmasını önermiyoruz. Formun gönderilmesi verileri değiştiriyorsa, uygulamanızın siteler arası request sahteciliğini (CSRF) nasıl önlediğini değerlendirin.
+
+///
+
 /// note | Teknik Detaylar
 
 Formlardan gelen veri normalde "media type" `application/x-www-form-urlencoded` kullanılarak encode edilir.

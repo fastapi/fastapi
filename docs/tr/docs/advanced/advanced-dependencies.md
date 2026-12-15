@@ -108,12 +108,13 @@ Bu çıkış kodunun ne zaman çalışacağını dependency'nin `scope` değeri 
 
 * Varsayılan olan `scope="request"` ile, response gönderildikten sonra çalışır.
 * `scope="function"` ile, *path operation function* bittikten sonra, response gönderilmeden önce çalışır.
+* `scope="lifespan"` ile, uygulama kapanırken çalışır. Request'ler, uygulama başlatılırken oluşturulan değeri paylaşır. Bir veritabanı bağlantı havuzunu bu şekilde paylaşıyor ve eşzamanlı session sayısını sınırlamak istiyorsanız, `max_concurrency` değerini `scope="lifespan"` kullanan dependency'de değil, her request'e bir session sağlayan dependency'de ayarlayın.
 
 [Erken çıkış ve scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope) hakkında daha fazla bilgi edinebilirsiniz.
 
 `yield` kullanmayan bir dependency'de çağrı, yalnızca function bitene kadar limit kapsamında sayılır.
 
-WebSocket handler içinde `yield` kullanan bir dependency kullanırsanız, handler sonlanana ve dependency'nin çıkış kodu tamamlanana kadar limit kapsamında sayılır.
+WebSocket handler içinde `yield` kullanan, request kapsamlı bir dependency kullanırsanız, handler sonlanana ve dependency'nin çıkış kodu tamamlanana kadar limit kapsamında sayılır.
 
 /// note | Not
 

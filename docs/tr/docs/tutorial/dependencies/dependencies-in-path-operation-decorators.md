@@ -12,17 +12,19 @@ Bu gibi durumlarda, `Depends` ile bir *path operation function* parametresi tan�
 
 *Path operation decorator*, opsiyonel bir `dependencies` argümanı alır.
 
-Bu, `Depends()` öğelerinden oluşan bir `list` olmalıdır:
+Bu örnekte, `Depends()` nesnelerinden oluşan bir `list` kullanılıyor.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 Bu dependency'ler normal dependency'lerle aynı şekilde çalıştırılır/çözülür. Ancak (eğer bir değer döndürüyorlarsa) bu değer *path operation function*'ınıza aktarılmaz.
 
+Zaten bir function parametresinin tipi olarak `VerifiedKey = Annotated[str, Depends(verify_key)]` kullanıyorsanız, decorator'e `dependencies=[Depends(verify_token), VerifiedKey]` geçirebilirsiniz. FastAPI'ın `dependencies=` kabul ettiği her yerde aynı tip takma adını (alias) yeniden kullanabilirsiniz.
+
 /// tip | İpucu
 
 Bazı editörler, kullanılmayan function parametrelerini kontrol eder ve bunları hata olarak gösterebilir.
 
-Bu `dependencies` yaklaşımıyla, editör/araç hatalarına takılmadan dependency'lerin çalıştırılmasını sağlayabilirsiniz.
+*Path operation decorator*'ünde bu `dependencies` yaklaşımını kullanarak, editör/araç hatalarına takılmadan dependency'lerin çalıştırılmasını sağlayabilirsiniz.
 
 Ayrıca kodunuzda kullanılmayan bir parametreyi gören yeni geliştiricilerin bunun gereksiz olduğunu düşünmesi gibi bir kafa karışıklığını da azaltabilir.
 
@@ -62,7 +64,7 @@ Yani başka bir yerde zaten kullandığınız, değer döndüren normal bir depe
 
 ## Bir *Path Operation* Grubu İçin Dependency'ler { #dependencies-for-a-group-of-path-operations }
 
-Daha sonra, muhtemelen birden fazla dosya kullanarak daha büyük uygulamaları nasıl yapılandıracağınızı okurken ([Bigger Applications - Multiple Files](../../tutorial/bigger-applications.md)), bir *path operation* grubu için tek bir `dependencies` parametresini nasıl tanımlayacağınızı öğreneceksiniz.
+Daha sonra, muhtemelen birden fazla dosya kullanarak daha büyük uygulamaları nasıl yapılandıracağınızı okurken ([Daha Büyük Uygulamalar - Birden Fazla Dosya](../../tutorial/bigger-applications.md)), bir *path operation* grubu için tek bir `dependencies` parametresini nasıl tanımlayacağınızı öğreneceksiniz.
 
 ## Global Dependency'ler { #global-dependencies }
 
