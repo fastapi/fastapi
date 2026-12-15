@@ -141,7 +141,7 @@ Una de las principales funcionalidades necesitadas por los sistemas API es la "<
 
 Otra gran funcionalidad necesaria por las APIs es la validación de datos, asegurarse de que los datos sean válidos, dados ciertos parámetros. Por ejemplo, que algún campo sea un `int`, y no algún string aleatorio. Esto es especialmente útil para los datos entrantes.
 
-Sin un sistema de validación de datos, tendrías que hacer todas las comprobaciones a mano, en código.
+Sin un sistema de validación de datos, tendrías que hacer todas las revisiones a mano, en código.
 
 Estas funcionalidades son para lo que fue creado Marshmallow. Es un gran paquete, y lo he usado mucho antes.
 
@@ -428,7 +428,7 @@ Tiene:
 * Un rendimiento seriamente impresionante.
 * Soporte para WebSocket.
 * Tareas en segundo plano dentro del proceso.
-* Eventos de inicio y apagado.
+* Soporte de lifespan para el inicio y apagado de la aplicación.
 * Cliente de pruebas basado en HTTPX.
 * CORS, GZip, Archivos estáticos, Responses en streaming.
 * Soporte para sesiones y cookies.

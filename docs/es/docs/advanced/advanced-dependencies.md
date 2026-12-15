@@ -108,12 +108,13 @@ El `scope` de la dependencia determina cuándo se ejecuta ese código de salida:
 
 * Con `scope="request"`, el valor por defecto, se ejecuta después de que se envía la response.
 * Con `scope="function"`, se ejecuta después de que termina la *path operation function*, antes de enviar la response.
+* Con `scope="lifespan"`, se ejecuta al cerrar la aplicación. Las requests comparten el valor creado al iniciar. Si compartes un pool de conexiones de base de datos de esta manera y quieres limitar las sesiones concurrentes, pon `max_concurrency` en la dependencia que proporciona una sesión a cada request, no en la que tiene `scope="lifespan"`.
 
 Puedes leer más sobre [salida temprana y scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope).
 
 Para una dependencia sin `yield`, la llamada cuenta para el límite solo hasta que termina la función.
 
-Si usas una dependencia con `yield` en un manejador de WebSocket, cuenta para el límite hasta que el manejador termina y finaliza el código de salida de la dependencia.
+Si usas una dependencia con `yield` y scope de request en un manejador de WebSocket, cuenta para el límite hasta que el manejador termina y finaliza el código de salida de la dependencia.
 
 /// note | Nota
 
