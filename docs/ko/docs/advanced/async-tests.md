@@ -64,7 +64,7 @@ $ uv run pytest
 
 ///
 
-그 다음 앱으로 `AsyncClient`를 만들고, `await`를 사용해 비동기 요청을 보낼 수 있습니다.
+그 다음 애플리케이션으로 `AsyncClient`를 만들고, `await`를 사용해 비동기 요청을 보낼 수 있습니다.
 
 {* ../../docs_src/async_tests/app_a/test_main.py hl[9:12] *}
 
@@ -84,7 +84,7 @@ response = client.get("/")
 
 /// warning | 경고
 
-애플리케이션이 lifespan 이벤트에 의존한다면, `AsyncClient`는 이러한 이벤트를 트리거하지 않습니다. 이벤트가 트리거되도록 하려면 [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage)의 `LifespanManager`를 사용하세요.
+애플리케이션에서 시작 및 종료 처리를 실행해야 한다면, `AsyncClient` 블록을 `async with LifespanManager(app) as manager`로 감싸세요. 요청에서 시작 시 생성된 리소스를 사용할 수 있도록 클라이언트에 `ASGITransport(app=manager.app)`을 전달하세요. [asgi-lifespan 테스트 예시](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing)를 참고하세요.
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get("/")
 
 /// tip | 팁
 
-테스트에 비동기 함수 호출을 통합할 때(예: [MongoDB의 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)를 사용할 때) `RuntimeError: Task attached to a different loop`를 마주친다면, 이벤트 루프가 필요한 객체는 async 함수 안에서만 인스턴스화해야 한다는 점을 기억하세요. 예를 들어 `@app.on_event("startup")` 콜백에서 인스턴스화할 수 있습니다.
+테스트에 비동기 함수 호출을 통합할 때(예: [MongoDB의 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)를 사용할 때) `RuntimeError: Task attached to a different loop`를 마주친다면, 이벤트 루프가 필요한 객체는 async 함수 안에서 인스턴스화해야 한다는 점을 기억하세요. 여러 요청에서 공유하는 리소스는 비동기 [lifespan 의존성](lifespan.md#share-an-http-client-across-requests)에서 생성하세요.
 
 ///

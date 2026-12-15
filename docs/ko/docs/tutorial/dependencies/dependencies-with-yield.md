@@ -1,6 +1,6 @@
 # `yield`를 사용하는 의존성 { #dependencies-with-yield }
 
-FastAPI는 <dfn title='때로는 "exit code", "cleanup code", "teardown code", "closing code", "context manager exit code" 등으로도 불립니다'>작업 완료 후 추가 단계</dfn>를 수행하는 의존성을 지원합니다.
+FastAPI는 <dfn title='때로는 "종료 코드", "정리 코드", "해제 코드", "닫기 코드", "컨텍스트 관리자 종료 코드" 등으로도 불립니다'>작업 완료 후 추가 단계</dfn>를 수행하는 의존성을 지원합니다.
 
 이를 구현하려면 `return` 대신 `yield`를 사용하고, 추가로 실행할 단계 (코드)를 그 뒤에 작성하세요.
 
@@ -47,6 +47,14 @@ yield된 값은 *경로 처리* 및 다른 의존성들에 주입되는 값 입�
 
 ///
 
+## 수명 주기 의존성 { #lifespan-dependencies }
+
+위의 데이터베이스 세션은 하나의 요청에 속합니다. 일부 리소스는 시작부터 종료까지 애플리케이션의 전체 **수명 주기** 동안 열려 있어야 합니다.
+
+예를 들어, `get_http_client()`가 HTTP 클라이언트를 열고 yield한다고 가정해 보겠습니다. `Depends(get_http_client, scope="lifespan")`을 사용하면 FastAPI는 시작 시 의존성을 한 번 호출하고, 여러 요청에서 클라이언트를 공유하며, 종료 시 `yield` 뒤의 정리 코드를 실행합니다.
+
+고급 자습서의 [수명 주기 의존성](../../advanced/lifespan.md)에서 더 자세히 읽을 수 있습니다.
+
 ## `yield`와 `try`를 사용하는 의존성 { #a-dependency-with-yield-and-try }
 
 `yield`를 사용하는 의존성에서 `try` 블록을 사용한다면, 의존성을 사용하는 도중 발생한 모든 예외를 받을 수 있습니다.
@@ -80,8 +88,6 @@ yield된 값은 *경로 처리* 및 다른 의존성들에 주입되는 값 입�
 같은 방식으로, `yield`를 사용하는 의존성과 `return`을 사용하는 의존성을 함께 사용할 수 있으며, 이들 중 일부가 다른 것들에 의존할 수 있습니다.
 
 그리고 `yield`를 사용하는 다른 여러 의존성을 필요로 하는 단일 의존성을 가질 수도 있습니다.
-
-원하는 의존성을 원하는 대로 조합할 수 있습니다.
 
 **FastAPI**는 모든 것이 올바른 순서로 실행되도록 보장합니다.
 
@@ -133,25 +139,26 @@ yield된 값은 *경로 처리* 및 다른 의존성들에 주입되는 값 입�
 
 ## `yield`를 사용하는 의존성의 실행 순서 { #execution-of-dependencies-with-yield }
 
-실행 순서는 아래 다이어그램과 거의 비슷합니다. 시간은 위에서 아래로 흐릅니다. 그리고 각 열은 상호 작용하거나 코드를 실행하는 부분 중 하나입니다.
+이 다이어그램은 하나의 요청을 위에서 아래로 따라갑니다. 요청 의존성은 데이터베이스 세션을 yield합니다. 각 세션은 수명 주기 의존성이 시작 시 생성한 풀에서 연결을 가져옵니다.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | 참고
@@ -180,7 +189,7 @@ participant tasks as Background tasks
 
 /// tip | 팁
 
-*경로 처리 함수*의 코드에서 어떤 예외를 발생시키면 `HTTPException`을 포함해 `yield`를 사용하는 의존성으로 전달됩니다. 대부분의 경우 해당 예외(또는 새 예외)를 `yield`를 사용하는 의존성에서 다시 발생시켜, 제대로 처리되도록 해야 합니다.
+*경로 처리 함수*에서 `HTTPException`을 포함한 예외가 발생하면, FastAPI는 해당 요청을 위해 진입한 `yield`를 사용하는 의존성들로 예외를 다시 전달합니다. 대부분의 경우 해당 예외(또는 새 예외)를 `yield`를 사용하는 의존성에서 다시 발생시켜, 제대로 처리되도록 해야 합니다.
 
 ///
 
@@ -196,37 +205,43 @@ participant tasks as Background tasks
 
 * `"function"`: 요청을 처리하는 *경로 처리 함수* 전에 의존성을 시작하고, *경로 처리 함수*가 끝난 후, 하지만 응답이 클라이언트로 전송되기 **전에** 의존성을 종료합니다. 즉, 의존성 함수는 *경로 처리 **함수***를 **둘러싸며** 실행됩니다.
 * `"request"`: 요청을 처리하는 *경로 처리 함수* 전에 의존성을 시작하고(`"function"`을 사용할 때와 유사), 응답이 클라이언트로 전송된 **후에** 종료합니다. 즉, 의존성 함수는 **요청**과 응답 사이클을 **둘러싸며** 실행됩니다.
+* `"lifespan"`: [수명 주기 의존성](#lifespan-dependencies) 절에서 설명한 것처럼, 시작부터 종료까지 여러 요청에서 값을 공유할 수 있게 합니다.
 
 지정하지 않고 의존성이 `yield`를 사용한다면, 기본 `scope`는 `"request"`입니다.
 
 ### 하위 의존성을 위한 `scope` { #scope-for-sub-dependencies }
 
-`scope="request"`(기본값)로 의존성을 선언하면, 모든 하위 의존성도 `scope`가 `"request"`여야 합니다.
+`yield`를 사용하는 의존성은 정리가 끝날 때까지 하위 의존성을 계속 사용할 수 있어야 합니다.
 
-하지만 `scope`가 `"function"`인 의존성은 `scope`가 `"function"`인 의존성과 `"request"`인 의존성을 모두 의존성으로 가질 수 있습니다.
+* `"lifespan"` 의존성은 다른 `"lifespan"` 의존성만 사용할 수 있습니다. FastAPI는 종료 시 이들의 정리 코드를 역순으로 실행합니다.
+* `yield`를 사용하는 `"request"` 의존성은 `"request"` 또는 `"lifespan"` 의존성을 사용할 수 있습니다.
+* `"function"` 의존성은 세 가지 범위를 모두 사용할 수 있습니다.
 
-이는 어떤 의존성이든, 종료 코드에서 하위 의존성을 계속 사용해야 할 수도 있으므로, 하위 의존성보다 먼저 종료 코드를 실행할 수 있어야 하기 때문입니다.
+예를 들어, 요청 범위의 의존성은 공유 데이터베이스 연결 풀을 사용하여 세션을 생성할 수 있습니다. 그러면 함수 범위의 의존성은 요청 범위의 의존성이 yield한 값을 사용할 수 있습니다.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## `yield`, `HTTPException`, `except` 및 백그라운드 작업을 사용하는 의존성 { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -255,6 +270,18 @@ with open("./somefile.txt") as f:
 
 `yield`가 있는 의존성을 생성하면 **FastAPI**는 내부적으로 이를 위한 컨텍스트 매니저를 생성하고 다른 관련 도구들과 결합합니다.
 
+### 데코레이터가 적용된 함수를 의존성으로 사용하기 { #use-a-decorated-function-as-a-dependency }
+
+`yield`를 사용하고 `@contextlib.contextmanager` 또는 `@contextlib.asynccontextmanager` 데코레이터가 적용된 의존성이 있다면, 함수 자체를 `Depends()`에 전달할 수 있습니다. FastAPI는 컨텍스트 관리자에 진입하고, 함수가 yield한 값을 주입하며, 의존성의 범위가 끝날 때 정리 코드를 실행합니다.
+
+예를 들어, 수명 주기 의존성을 사용하여 여러 요청에서 HTTP 클라이언트를 공유할 수 있습니다.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+여기서 FastAPI는 시작 시 클라이언트를 하나 열고 종료 시 닫습니다. 기본 요청 범위를 사용하면, 의존성을 사용하는 각 요청마다 새 클라이언트를 받습니다.
+
+FastAPI만을 위한 의존성을 작성할 때는 데코레이터를 생략할 수 있습니다. 같은 함수를 `with` 또는 `async with` 블록에서도 호출하고 싶다면 데코레이터를 사용하세요.
+
 ### `yield`를 사용하는 의존성에서 컨텍스트 관리자 사용하기 { #using-context-managers-in-dependencies-with-yield }
 
 /// warning | 경고
@@ -271,20 +298,3 @@ Python에서는 [두 가지 메서드: `__enter__()`와 `__exit__()`가 있는 �
 `with` 또는 `async with`문을 사용하여 이들을 활용할 수 있습니다:
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip | 팁
-
-컨텍스트 관리자를 생성하는 또 다른 방법은 다음과 같습니다:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) 또는
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-이들은 단일 `yield`가 있는 함수를 꾸미는 데 사용합니다.
-
-이것이 **FastAPI**가 `yield`가 있는 의존성을 위해 내부적으로 사용하는 방식입니다.
-
-하지만 FastAPI 의존성에는 이러한 데코레이터를 사용할 필요가 없습니다(그리고 사용해서도 안됩니다).
-
-FastAPI가 내부적으로 이를 처리해 줄 것입니다.
-
-///
