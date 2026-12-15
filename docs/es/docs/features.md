@@ -141,7 +141,8 @@ FastAPI incluye un sistema de <dfn title='también conocido como "componentes", 
 
 * Incluso las dependencias pueden tener dependencias, creando una jerarquía o **"grafo de dependencias"**.
 * Todo **manejado automáticamente** por el framework.
-* Todas las dependencias pueden requerir datos de los requests y **aumentar las restricciones de la path operation** y la documentación automática.
+* Las dependencias de request pueden requerir datos de los requests y **aumentar las restricciones de la path operation** y la documentación automática.
+* Comparte recursos entre requests con [dependencias de lifespan](advanced/lifespan.md).
 * **Validación automática** incluso para los parámetros de *path operation* definidos en las dependencias.
 * Soporte para sistemas de autenticación de usuario complejos, **conexiones a bases de datos**, etc.
 * **Sin compromisos** con bases de datos, frontends, etc. Pero fácil integración con todos ellos.
@@ -169,7 +170,7 @@ Con **FastAPI** obtienes todas las funcionalidades de **Starlette** (ya que Fast
 * Rendimiento seriamente impresionante. Es [uno de los frameworks de Python más rápidos disponibles, a la par de **NodeJS** y **Go**](https://github.com/encode/starlette#performance).
 * Soporte para **WebSocket**.
 * Tareas en segundo plano en el mismo proceso.
-* Eventos de inicio y apagado.
+* Inicio y apagado de la aplicación.
 * Cliente de prueba basado en HTTPX.
 * **CORS**, GZip, archivos estáticos, responses en streaming.
 * Soporte para **Session y Cookie**.

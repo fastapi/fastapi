@@ -92,7 +92,7 @@ Un contenedor normalmente tiene un **proceso único**, pero también es posible 
 
 Pero no es posible tener un contenedor en ejecución sin **al menos un proceso en ejecución**. Si el proceso principal se detiene, el contenedor se detiene.
 
-## Construir una Imagen de Docker para FastAPI { #build-a-docker-image-for-fastapi }
+## Construye una Imagen de Docker para FastAPI { #build-a-docker-image-for-fastapi }
 
 ¡Bien, construyamos algo ahora! 🚀
 
@@ -135,7 +135,7 @@ El `requirements.txt` generado es una exportación para la construcción del con
 
 ///
 
-### Crear el Código de **FastAPI** { #create-the-fastapi-code }
+### Crea el Código de **FastAPI** { #create-the-fastapi-code }
 
 * Crea un directorio `app` y entra en él.
 * Crea un archivo vacío `__init__.py`.
@@ -181,19 +181,19 @@ COPY ./app /code/app
 CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 ```
 
-1. Comenzar desde la imagen base oficial de Python.
+1. Comienza desde la imagen base oficial de Python.
 
-2. Establecer el directorio de trabajo actual a `/code`.
+2. Establece el directorio de trabajo actual a `/code`.
 
     Aquí es donde pondremos el archivo `requirements.txt` y el directorio `app`.
 
-3. Copiar el archivo con los requisitos al directorio `/code`.
+3. Copia el archivo con los requisitos al directorio `/code`.
 
-    Copiar **solo** el archivo con los requisitos primero, no el resto del código.
+    Copia **solo** el archivo con los requisitos primero, no el resto del código.
 
     Como este archivo **no cambia a menudo**, Docker lo detectará y usará la **caché** para este paso, habilitando la caché para el siguiente paso también.
 
-4. Instalar las dependencias de los paquetes en el archivo de requisitos.
+4. Instala las dependencias de los paquetes en el archivo de requisitos.
 
     La opción `--no-cache-dir` le dice a `pip` que no guarde los paquetes descargados localmente, ya que eso solo sería si `pip` fuese a ejecutarse de nuevo para instalar los mismos paquetes, pero ese no es el caso al trabajar con contenedores.
 
@@ -209,15 +209,15 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 
     Usar la caché en este paso te **ahorrará** mucho **tiempo** al construir la imagen una y otra vez durante el desarrollo, en lugar de **descargar e instalar** todas las dependencias **cada vez**.
 
-5. Copiar el directorio `./app` dentro del directorio `/code`.
+5. Copia el directorio `./app` dentro del directorio `/code`.
 
     Como esto contiene todo el código, que es lo que **cambia con más frecuencia**, la **caché de Docker** no se utilizará para este u otros **pasos siguientes** fácilmente.
 
     Así que es importante poner esto **cerca del final** del `Dockerfile`, para optimizar los tiempos de construcción de la imagen del contenedor.
 
-6. Establecer el **comando** para usar `fastapi run`, que utiliza Uvicorn debajo.
+6. Establece el **comando** para usar `fastapi run`, que utiliza Uvicorn debajo.
 
-    `CMD` toma una lista de cadenas, cada una de estas cadenas es lo que escribirías en la línea de comandos separado por espacios.
+    `CMD` toma una lista de strings, cada uno de estos strings es lo que escribirías en la línea de comandos separado por espacios.
 
     Este comando se ejecutará desde el **directorio de trabajo actual**, el mismo directorio `/code` que estableciste antes con `WORKDIR /code`.
 
@@ -233,7 +233,7 @@ Asegúrate de **siempre** usar la **forma exec** de la instrucción `CMD`, como 
 
 ///
 
-#### Usar `CMD` - Forma Exec { #use-cmd-exec-form }
+#### Usa `CMD` - Forma Exec { #use-cmd-exec-form }
 
 La instrucción Docker [`CMD`](https://docs.docker.com/reference/dockerfile/#cmd) se puede escribir usando dos formas:
 
@@ -251,7 +251,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-Asegúrate de siempre usar la **forma exec** para garantizar que FastAPI pueda cerrarse de manera adecuada y que [los eventos de lifespan](../advanced/events.md) sean disparados.
+Usa la forma **exec** para que FastAPI pueda cerrarse de manera adecuada y ejecutar el código de limpieza en tus [dependencias de lifespan](../advanced/lifespan.md).
 
 Puedes leer más sobre esto en la [documentación de Docker para formas de shell y exec](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form).
 
@@ -288,7 +288,7 @@ COPY ./requirements.txt /code/requirements.txt
 
 Docker y otras herramientas **construyen** estas imágenes de contenedor **incrementalmente**, añadiendo **una capa sobre la otra**, empezando desde la parte superior del `Dockerfile` y añadiendo cualquier archivo creado por cada una de las instrucciones del `Dockerfile`.
 
-Docker y herramientas similares también usan una **caché interna** al construir la imagen, si un archivo no ha cambiado desde la última vez que se construyó la imagen del contenedor, entonces reutilizará la misma capa creada la última vez, en lugar de copiar el archivo de nuevo y crear una nueva capa desde cero.
+Docker y herramientas similares también usan una **caché interna** al construir la imagen, si un archivo no ha cambiado desde la última vez que se construyó la imagen del contenedor, entonces **reutilizará la misma capa** creada la última vez, en lugar de copiar el archivo de nuevo y crear una nueva capa desde cero.
 
 Solo evitar copiar archivos no mejora necesariamente las cosas mucho, pero porque se usó la caché para ese paso, puede **usar la caché para el siguiente paso**. Por ejemplo, podría usar la caché para la instrucción que instala las dependencias con:
 
@@ -300,9 +300,9 @@ El archivo con los requisitos de los paquetes **no cambiará con frecuencia**. A
 
 Y luego, Docker podrá **usar la caché para el siguiente paso** que descarga e instala esas dependencias. Y aquí es donde **ahorramos mucho tiempo**. ✨ ...y evitamos el aburrimiento de esperar. 😪😆
 
-Descargar e instalar las dependencias de los paquetes **podría llevar minutos**, pero usando la **caché** tomaría **segundos** como máximo.
+Descargar e instalar las dependencias de los paquetes **podría llevar minutos**, pero usando la **caché** **tomaría segundos** como máximo.
 
-Y como estarías construyendo la imagen del contenedor una y otra vez durante el desarrollo para comprobar que los cambios en tu código funcionan, hay una gran cantidad de tiempo acumulado que te ahorrarías.
+Y como estarías construyendo la imagen del contenedor una y otra vez durante el desarrollo para revisar que los cambios en tu código funcionan, hay una gran cantidad de tiempo acumulado que te ahorrarías.
 
 Luego, cerca del final del `Dockerfile`, copiamos todo el código. Como esto es lo que **cambia con más frecuencia**, lo ponemos cerca del final, porque casi siempre, cualquier cosa después de este paso no podrá usar la caché.
 
@@ -310,7 +310,7 @@ Luego, cerca del final del `Dockerfile`, copiamos todo el código. Como esto es 
 COPY ./app /code/app
 ```
 
-### Construir la Imagen de Docker { #build-the-docker-image }
+### Construye la Imagen de Docker { #build-the-docker-image }
 
 Ahora que todos los archivos están en su lugar, vamos a construir la imagen del contenedor.
 
@@ -335,7 +335,7 @@ En este caso, es el mismo directorio actual (`.`).
 
 ///
 
-### Iniciar el Contenedor Docker { #start-the-docker-container }
+### Inicia el Contenedor Docker { #start-the-docker-container }
 
 * Ejecuta un contenedor basado en tu imagen:
 
@@ -373,7 +373,7 @@ Verás la documentación alternativa automática (proporcionada por [ReDoc](http
 
 ![ReDoc](https://fastapi.tiangolo.com/img/index/index-02-redoc-simple.png)
 
-## Construir una Imagen de Docker con un FastAPI de Un Solo Archivo { #build-a-docker-image-with-a-single-file-fastapi }
+## Construye una Imagen de Docker con un FastAPI de Un Solo Archivo { #build-a-docker-image-with-a-single-file-fastapi }
 
 Si tu FastAPI es un solo archivo, por ejemplo, `main.py` sin un directorio `./app`, tu estructura de archivos podría verse así:
 
@@ -526,7 +526,7 @@ Entonces podrías querer tener **un solo contenedor** con un **gestor de proceso
 
 ---
 
-El punto principal es que, **ninguna** de estas son **reglas escritas en piedra** que debas seguir a ciegas. Puedes usar estas ideas para **evaluar tu propio caso de uso** y decidir cuál es el mejor enfoque para tu sistema, verificando cómo gestionar los conceptos de:
+El punto principal es que, **ninguna** de estas son **reglas escritas en piedra** que debas seguir a ciegas. Puedes usar estas ideas para **evaluar tu propio caso de uso** y decidir cuál es el mejor enfoque para tu sistema, revisando cómo gestionar los conceptos de:
 
 * Seguridad - HTTPS
 * Ejecutar en el inicio
@@ -541,7 +541,7 @@ Si ejecutas **un solo proceso por contenedor**, tendrás una cantidad de memoria
 
 Y luego puedes establecer esos mismos límites de memoria y requisitos en tus configuraciones para tu sistema de gestión de contenedores (por ejemplo, en **Kubernetes**). De esa manera, podrá **replicar los contenedores** en las **máquinas disponibles** teniendo en cuenta la cantidad de memoria necesaria por ellos, y la cantidad disponible en las máquinas en el cluster.
 
-Si tu aplicación es **simple**, probablemente esto **no será un problema**, y puede que no necesites especificar límites de memoria estrictos. Pero si estás **usando mucha memoria** (por ejemplo, con modelos de **Machine Learning**), deberías verificar cuánta memoria estás consumiendo y ajustar el **número de contenedores** que se ejecutan en **cada máquina** (y tal vez agregar más máquinas a tu cluster).
+Si tu aplicación es **simple**, probablemente esto **no será un problema**, y puede que no necesites especificar límites de memoria estrictos. Pero si estás **usando mucha memoria** (por ejemplo, con modelos de **Machine Learning**), deberías revisar cuánta memoria estás consumiendo y ajustar el **número de contenedores** que se ejecutan en **cada máquina** (y tal vez agregar más máquinas a tu cluster).
 
 Si ejecutas **múltiples procesos por contenedor**, tendrás que asegurarte de que el número de procesos iniciados no **consuma más memoria** de la que está disponible.
 
@@ -559,7 +559,7 @@ Si estás usando Kubernetes, probablemente sería un [Contenedor de Inicializaci
 
 ///
 
-Si en tu caso de uso no hay problema en ejecutar esos pasos previos **múltiples veces en paralelo** (por ejemplo, si no estás ejecutando migraciones de base de datos, sino simplemente verificando si la base de datos está lista), entonces también podrías simplemente ponerlos en cada contenedor justo antes de iniciar el proceso principal.
+Si en tu caso de uso no hay problema en ejecutar esos pasos previos **múltiples veces en paralelo** (por ejemplo, si no estás ejecutando migraciones de base de datos, sino simplemente revisando si la base de datos está lista), entonces también podrías simplemente ponerlos en cada contenedor justo antes de iniciar el proceso principal.
 
 ### Un Contenedor Único { #single-container }
 
@@ -571,7 +571,7 @@ Solía haber una imagen oficial de Docker de FastAPI: [tiangolo/uvicorn-gunicorn
 
 Probablemente **no** deberías usar esta imagen base de Docker (o cualquier otra similar).
 
-Si estás usando **Kubernetes** (u otros) y ya estás configurando la **replicación** a nivel de cluster, con múltiples **contenedores**. En esos casos, es mejor que **construyas una imagen desde cero** como se describe arriba: [Construir una Imagen de Docker para FastAPI](#build-a-docker-image-for-fastapi).
+Si estás usando **Kubernetes** (u otros) y ya estás configurando la **replicación** a nivel de cluster, con múltiples **contenedores**. En esos casos, es mejor que **construyas una imagen desde cero** como se describe arriba: [Construye una Imagen de Docker para FastAPI](#build-a-docker-image-for-fastapi).
 
 Y si necesitas tener múltiples workers, puedes simplemente utilizar la opción de línea de comandos `--workers`.
 
@@ -583,7 +583,7 @@ Pero ahora que Uvicorn (y el comando `fastapi`) soportan el uso de `--workers`, 
 
 ///
 
-## Desplegar la Imagen del Contenedor { #deploy-the-container-image }
+## Despliega la Imagen del Contenedor { #deploy-the-container-image }
 
 Después de tener una Imagen de Contenedor (Docker) hay varias maneras de desplegarla.
 

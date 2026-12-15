@@ -8,15 +8,17 @@ Pero aún necesitas que sea ejecutada/resuelta.
 
 Para esos casos, en lugar de declarar un parámetro de *path operation function* con `Depends`, puedes añadir una `list` de `dependencies` al decorador de *path operation*.
 
-## Agregar `dependencies` al decorador de *path operation* { #add-dependencies-to-the-path-operation-decorator }
+## Agrega `dependencies` al decorador de *path operation* { #add-dependencies-to-the-path-operation-decorator }
 
 El decorador de *path operation* recibe un argumento opcional `dependencies`.
 
-Debe ser una `list` de `Depends()`:
+Este ejemplo usa una `list` de objetos `Depends()`.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 Estas dependencias serán ejecutadas/resueltas de la misma manera que las dependencias normales. Pero su valor (si devuelven alguno) no será pasado a tu *path operation function*.
+
+Si ya usas `VerifiedKey = Annotated[str, Depends(verify_key)]` como tipo de un parámetro de función, puedes pasar `dependencies=[Depends(verify_token), VerifiedKey]` al decorador. Puedes reutilizar el mismo alias en cualquier lugar donde FastAPI acepte `dependencies=`.
 
 /// tip | Consejo
 
@@ -46,7 +48,7 @@ Pueden declarar requisitos de request (como headers) u otras sub-dependencias:
 
 {* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 
-### Lanzar excepciones { #raise-exceptions }
+### Lanza excepciones { #raise-exceptions }
 
 Estas dependencias pueden `raise` excepciones, igual que las dependencias normales:
 
