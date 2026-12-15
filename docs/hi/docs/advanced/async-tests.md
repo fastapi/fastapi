@@ -84,7 +84,7 @@ response = client.get("/")
 
 /// warning | चेतावनी
 
-अगर आपकी application lifespan event पर निर्भर करती है, तो `AsyncClient` इन event को trigger नहीं करेगा। यह सुनिश्चित करने के लिए कि वे trigger हों, [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage) से `LifespanManager` का उपयोग करें।
+अगर आपकी app के लिए startup और shutdown का चलना जरूरी है, तो `AsyncClient` block के चारों ओर `async with LifespanManager(app) as manager` का उपयोग करें। client को `ASGITransport(app=manager.app)` पास करें ताकि requests startup पर बनाए गए संसाधनों का उपयोग कर सकें। [asgi-lifespan testing उदाहरण](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing) देखें।
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get("/")
 
 /// tip | सुझाव
 
-अगर अपने tests में asynchronous function calls integrate करते समय आपको `RuntimeError: Task attached to a different loop` मिलता है (जैसे [MongoDB's MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) का उपयोग करते समय), तो याद रखें कि जिन objects को event loop की जरूरत होती है, उन्हें केवल async functions के भीतर ही instantiate करें, जैसे कि `@app.on_event("startup")` callback।
+अगर अपने tests में asynchronous function calls integrate करते समय आपको `RuntimeError: Task attached to a different loop` मिलता है (जैसे [MongoDB's MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) का उपयोग करते समय), तो याद रखें कि जिन objects को event loop की जरूरत होती है, उन्हें किसी async function के भीतर instantiate करें। requests के बीच साझा किए जाने वाले संसाधन को किसी async [lifespan dependency](lifespan.md#share-an-http-client-across-requests) में बनाएँ।
 
 ///

@@ -108,12 +108,13 @@ Dependency का `scope` तय करता है कि वह exit code क
 
 * default `scope="request"` के साथ, यह response भेजे जाने के बाद चलता है।
 * `scope="function"` के साथ, यह *path operation function* के समाप्त होने के बाद, response भेजने से पहले चलता है।
+* `scope="lifespan"` के साथ, यह application shutdown पर चलता है। Requests, startup पर बनाई गई value साझा करते हैं। यदि आप इस तरह database pool साझा करते हैं और एक साथ चलने वाले sessions को सीमित करना चाहते हैं, तो `max_concurrency` को उस dependency पर लगाएँ जो प्रत्येक request को session देती है, न कि `scope="lifespan"` वाली dependency पर।
 
 आप [early exit और scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope) के बारे में अधिक पढ़ सकते हैं।
 
 बिना `yield` वाली dependency के लिए, call केवल function के समाप्त होने तक सीमा में गिनी जाती है।
 
-यदि आप WebSocket handler में `yield` वाली dependency का उपयोग करते हैं, तो वह तब तक सीमा में गिनी जाती है जब तक handler समाप्त नहीं हो जाता और dependency का exit code पूरा नहीं हो जाता।
+यदि आप WebSocket handler में `yield` वाली request-scoped dependency का उपयोग करते हैं, तो वह तब तक सीमा में गिनी जाती है जब तक handler समाप्त नहीं हो जाता और dependency का exit code पूरा नहीं हो जाता।
 
 /// note | ध्यान दें
 

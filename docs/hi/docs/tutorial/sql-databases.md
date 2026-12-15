@@ -101,11 +101,9 @@ SQLModel `engine` (अंदर से यह वास्तव में SQLAl
 
 ### Startup पर Database Tables बनाएँ { #create-database-tables-on-startup }
 
-हम application शुरू होने पर database tables बनाएँगे।
+app पर `create_db_and_tables` को एक [lifespan dependency](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) के रूप में register करें। FastAPI इसे startup पर एक बार call करता है, requests को serve करने से पहले।
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-यहाँ हम application startup event पर tables बनाते हैं।
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 production के लिए आप शायद एक migration script इस्तेमाल करेंगे जो आपका app शुरू करने से पहले run होती है। 🤓
 
@@ -123,7 +121,7 @@ SQLModel में Alembic को wrap करने वाली migration utili
 
 उसी तरह, आप इसे function के **return type** के रूप में declare कर सकते हैं, और फिर data का shape automatic API docs UI में दिखाई देगा।
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 यहाँ हम `SessionDep` dependency (एक `Session`) का उपयोग करके नए `Hero` को `Session` instance में add करते हैं, changes को डेटाबेस में commit करते हैं, `hero` में data refresh करते हैं, और फिर उसे return करते हैं।
 
@@ -131,19 +129,19 @@ SQLModel में Alembic को wrap करने वाली migration utili
 
 हम `select()` का उपयोग करके डेटाबेस से `Hero`s **read** कर सकते हैं। results को paginate करने के लिए हम `limit` और `offset` include कर सकते हैं।
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### एक Hero पढ़ें { #read-one-hero }
 
 हम एक single `Hero` **read** कर सकते हैं।
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Hero Delete करें { #delete-a-hero }
 
 हम एक `Hero` को **delete** भी कर सकते हैं।
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### App Run करें { #run-the-app }
 
@@ -288,7 +286,7 @@ app के previous version में हमारे पास **hero update �
 
 फिर हम उसी *table model* `Hero` को function से जैसा है वैसा ही return करते हैं। लेकिन क्योंकि हम `response_model` को `HeroPublic` *data model* के साथ declare करते हैं, **FastAPI** data को validate और serialize करने के लिए `HeroPublic` का उपयोग करेगा।
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | टिप
 
@@ -304,13 +302,13 @@ app के previous version में हमारे पास **hero update �
 
 हम `Hero`s को **read** करने के लिए पहले जैसा ही कर सकते हैं, फिर से, हम यह सुनिश्चित करने के लिए `response_model=list[HeroPublic]` का उपयोग करते हैं कि data सही तरीके से validate और serialize हो।
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### `HeroPublic` के साथ एक Hero पढ़ें { #read-one-hero-with-heropublic }
 
 हम एक single hero **read** कर सकते हैं:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### `HeroUpdate` के साथ Hero Update करें { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ app के previous version में हमारे पास **hero update �
 
 फिर हम `hero_data` के data के साथ `hero_db` को update करने के लिए `hero_db.sqlmodel_update(hero_data)` इस्तेमाल करते हैं।
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### फिर से Hero Delete करें { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ hero को **delete करना** लगभग पहले जैसा ह�
 
 हम इसमें सब कुछ refactor करने की इच्छा पूरी नहीं करेंगे। 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### App फिर से Run करें { #run-the-app-again }
 
