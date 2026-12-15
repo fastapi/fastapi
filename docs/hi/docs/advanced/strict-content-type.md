@@ -1,20 +1,22 @@
 # सख्त Content-Type जाँच { #strict-content-type-checking }
 
-default रूप से, **FastAPI** JSON request bodies के लिए सख्त `Content-Type` header जाँच का उपयोग करता है, इसका मतलब है कि body को JSON के रूप में parse करने के लिए JSON requests में वैध `Content-Type` header (जैसे `application/json`) **होना ही चाहिए**।
+default रूप से, **FastAPI** request body को JSON के रूप में केवल तभी parse करता है जब `Content-Type` header JSON को दर्शाता हो, उदाहरण के लिए `application/json`।
+
+/// warning | Pydantic का `Json` type
+
+request data के लिए Pydantic के `Json` type का उपयोग करने से बचें।
+
+JSON request body के लिए, जिस type की आप अपेक्षा करते हैं उसे सीधे declare करें, उदाहरण के लिए `Item`। body type को Pydantic के `Json[Item]` में न लपेटें।
+
+वह type Pydantic से validation के दौरान string या bytes से JSON decode करने को कहता है। इस तरह declare किया गया endpoint `strict_content_type=True` होने पर भी `text/plain` के रूप में भेजे गए JSON को स्वीकार कर सकता है।
+
+browser बिना CORS preflight के एक origin से दूसरे origin पर plain-text request भेज सकता है। endpoint स्थिति बदल सकता है, भले ही browser भेजने वाले पेज को response पढ़ने से रोक दे।
+
+///
 
 ## CSRF जोखिम { #csrf-risk }
 
-यह default व्यवहार एक बहुत विशिष्ट परिस्थिति में **Cross-Site Request Forgery (CSRF)** हमलों के एक वर्ग से सुरक्षा प्रदान करता है।
-
-ये हमले इस बात का फायदा उठाते हैं कि browsers scripts को बिना कोई CORS preflight check किए requests भेजने देते हैं, जब वे:
-
-* `Content-Type` header नहीं रखते (जैसे `Blob` body के साथ `fetch()` का उपयोग करना)
-* और कोई authentication credentials नहीं भेजते।
-
-इस प्रकार का हमला मुख्य रूप से तब relevant होता है जब:
-
-* application स्थानीय रूप से चल रही हो (जैसे `localhost` पर) या किसी internal network में
-* और application में कोई authentication न हो, वह यह मानती हो कि उसी network से आने वाली कोई भी request भरोसेमंद हो सकती है।
+सख्त content-type जाँच JSON endpoints को **cross-site request forgery (CSRF)** से बचाने में मदद करती है, जब कोई app `localhost` या किसी internal network पर चलती है और बिना authentication के उस network से आने वाली requests पर भरोसा करती है।
 
 ## उदाहरण हमला { #example-attack }
 
@@ -56,10 +58,7 @@ https://evilhackers.example.com
 http://localhost:8000/v1/agents/multivac
 ```
 
-भले ही malicious website और local app का host अलग हो, browser CORS preflight request trigger नहीं करेगा क्योंकि:
-
-* यह बिना किसी authentication के चल रहा है, इसे कोई credentials भेजने की जरूरत नहीं है।
-* browser को लगता है कि यह JSON नहीं भेज रहा है (`Content-Type` header गायब होने के कारण)।
+इस उदाहरण में, request में कोई `Content-Type` header या अन्य headers नहीं हैं जो CORS preflight trigger करें। local API बिना credentials के requests स्वीकार करती है क्योंकि वह local network से होने वाले access पर भरोसा करती है।
 
 फिर malicious website local AI agent से user के ex-boss को गुस्से भरे messages भेजवा सकती है... या उससे भी बुरा। 😅
 
@@ -69,9 +68,7 @@ http://localhost:8000/v1/agents/multivac
 
 Attackers सीधे आपकी API पर requests भेजने के लिए script चला सकते हैं, browser interaction की कोई जरूरत नहीं, इसलिए आप शायद पहले से ही किसी भी privileged endpoints को secure कर रहे होंगे।
 
-उस स्थिति में **यह हमला / जोखिम आप पर लागू नहीं होता**।
-
-यह जोखिम और हमला मुख्य रूप से तब relevant होता है जब app **local network** पर चलती है और वही **एकमात्र मानी गई सुरक्षा** होती है।
+ऊपर दिया गया उदाहरण इस बात पर निर्भर करता है कि local network ही app की एकमात्र सुरक्षा है।
 
 ## Content-Type के बिना Requests की अनुमति देना { #allowing-requests-without-content-type }
 

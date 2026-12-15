@@ -141,7 +141,8 @@ FastAPI में एक बेहद आसान, लेकिन बेहद
 
 * Dependencies की भी dependencies हो सकती हैं, जिससे dependencies की hierarchy या **"graph"** बनता है।
 * सब कुछ framework द्वारा **automatically handled** होता है।
-* सभी dependencies requests से data मांग सकती हैं और **path operation** constraints तथा automatic documentation को बढ़ा सकती हैं।
+* Request dependencies requests से data मांग सकती हैं और **path operation** constraints तथा automatic documentation को बढ़ा सकती हैं।
+* [lifespan dependencies](advanced/lifespan.md) के साथ requests के बीच resources साझा करें।
 * Dependencies में define किए गए *path operation* parameters के लिए भी **automatic validation**।
 * जटिल user authentication systems, **database connections**, आदि के लिए support।
 * Databases, frontends, आदि के साथ **कोई compromise नहीं**। लेकिन उन सभी के साथ आसान integration।
@@ -169,7 +170,7 @@ FastAPI में एक बेहद आसान, लेकिन बेहद
 * सचमुच प्रभावशाली performance। यह [उपलब्ध सबसे तेज़ Python frameworks में से एक है, **NodeJS** और **Go** के बराबर](https://github.com/encode/starlette#performance)।
 * **WebSocket** support।
 * In-process background tasks।
-* Startup और shutdown events।
+* Application का startup और shutdown।
 * HTTPX पर बना test client।
 * **CORS**, GZip, Static Files, Streaming responses।
 * **Session और Cookie** support।

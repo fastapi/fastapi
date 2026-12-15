@@ -155,7 +155,7 @@ Data validation system के बिना, आपको सभी checks हा
 
 ### [Webargs](https://webargs.readthedocs.io/en/latest/) { #webargs }
 
-APIs द्वारा आवश्यक एक और बड़ा feature incoming requests से data <dfn title="Python data में पढ़ना और बदलना">parsing</dfn> करना है।
+APIs द्वारा required एक और बड़ा feature incoming requests से data <dfn title="Python data में पढ़ना और बदलना">parsing</dfn> करना है।
 
 Webargs एक tool है जिसे Flask सहित कई frameworks के ऊपर यह प्रदान करने के लिए बनाया गया था।
 
@@ -428,7 +428,7 @@ Starlette एक lightweight <dfn title="asynchronous Python web applications �
 * बहुत प्रभावशाली performance.
 * WebSocket support.
 * In-process background tasks.
-* Startup और shutdown events.
+* Application startup और shutdown के लिए lifespan support.
 * HTTPX पर built test client.
 * CORS, GZip, Static Files, Streaming responses.
 * Session और Cookie support.
