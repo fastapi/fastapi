@@ -84,7 +84,7 @@ Yeni `AsyncClient` ile async/await kullandığımızı unutmayın; request asenk
 
 /// warning | Uyarı
 
-Uygulamanız lifespan event'lerine dayanıyorsa, `AsyncClient` bu event'leri tetiklemez. Tetiklendiklerinden emin olmak için [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage) paketindeki `LifespanManager`'ı kullanın.
+Uygulamanızın startup ve shutdown işlemlerinin çalışması gerekiyorsa, `AsyncClient` bloğunu `async with LifespanManager(app) as manager` içine alın. Request'lerin startup sırasında oluşturulan kaynakları kullanabilmesi için client'a `ASGITransport(app=manager.app)` geçirin. [asgi-lifespan test örneğine](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing) bakın.
 
 ///
 
@@ -94,6 +94,6 @@ Test fonksiyonu artık asenkron olduğundan, testlerinizde FastAPI uygulamanıza
 
 /// tip | İpucu
 
-Testlerinize asenkron fonksiyon çağrıları entegre ederken `RuntimeError: Task attached to a different loop` hatasıyla karşılaşırsanız (ör. [MongoDB'nin MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) kullanımı), event loop gerektiren nesneleri yalnızca async fonksiyonların içinde oluşturmanız gerektiğini unutmayın; örneğin bir `@app.on_event("startup")` callback'i içinde.
+Testlerinize asenkron fonksiyon çağrıları entegre ederken `RuntimeError: Task attached to a different loop` hatasıyla karşılaşırsanız (ör. [MongoDB'nin MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) kullanımı), event loop gerektiren nesneleri bir async fonksiyon içinde oluşturmanız gerektiğini unutmayın. Request'ler arasında paylaşılan bir kaynağı, async bir [lifespan dependency](lifespan.md#share-an-http-client-across-requests) içinde oluşturun.
 
 ///

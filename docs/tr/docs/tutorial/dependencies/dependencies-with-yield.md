@@ -47,6 +47,14 @@ Response'dan sonra `yield` satırını takip eden kod çalıştırılır:
 
 ///
 
+## Lifespan Dependency'leri { #lifespan-dependencies }
+
+Yukarıdaki veritabanı session'ı tek bir request'e aittir. Bazı kaynakların ise uygulamanın başlangıcından kapanışına kadar tüm **lifespan** (yaşam süresi) boyunca açık kalması gerekir.
+
+Örneğin, `get_http_client()` fonksiyonunun bir HTTP client açıp `yield` ile döndürdüğünü varsayalım. `Depends(get_http_client, scope="lifespan")` kullanıldığında FastAPI, dependency'yi başlangıçta bir kez çağırır, client'ı request'ler arasında paylaştırır ve kapanışta `yield` sonrasındaki temizleme kodunu çalıştırır.
+
+Daha fazla bilgi için gelişmiş kılavuzdaki [Lifespan Dependency'leri](../../advanced/lifespan.md) bölümünü okuyabilirsiniz.
+
 ## `yield` ve `try` ile Bir Dependency { #a-dependency-with-yield-and-try }
 
 `yield` kullanan bir dependency içinde bir `try` bloğu kullanırsanız, dependency kullanılırken fırlatılan (raised) herhangi bir exception'ı alırsınız.
@@ -80,8 +88,6 @@ Aynı şekilde `dependency_b` de exit code'u için `dependency_a`'dan gelen değ
 Benzer şekilde, bazı dependency'ler `yield`, bazıları `return` kullanabilir ve bunların bazıları diğerlerine bağlı olabilir.
 
 Ayrıca birden fazla `yield` kullanan dependency gerektiren tek bir dependency'niz de olabilir, vb.
-
-İstediğiniz herhangi bir dependency kombinasyonunu kullanabilirsiniz.
 
 **FastAPI** her şeyin doğru sırada çalışmasını sağlar.
 
@@ -133,25 +139,26 @@ Artık client yine aynı *HTTP 500 Internal Server Error* response'unu alır, am
 
 ## `yield` Kullanan Dependency'lerin Çalıştırılması { #execution-of-dependencies-with-yield }
 
-Çalıştırma sırası kabaca aşağıdaki diyagramdaki gibidir. Zaman yukarıdan aşağı akar. Her sütun, etkileşime giren veya kod çalıştıran parçalardan birini temsil eder.
+Bu diyagram, tek bir request'in akışını yukarıdan aşağıya gösterir. Request kapsamındaki dependency, `yield` ile bir veritabanı session'ı döndürür. Her session, bağlantısını başlangıçta bir lifespan dependency'sinin oluşturduğu havuzdan alır.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | Not
@@ -180,7 +189,7 @@ Bu response'lardan biri gönderildikten sonra başka bir response gönderilemez.
 
 /// tip | İpucu
 
-*Path operation function* içindeki koddan herhangi bir exception raise ederseniz, `HTTPException` dahil olmak üzere bu exception `yield` kullanan dependency'lere aktarılır. Çoğu durumda, doğru şekilde ele alındığından emin olmak için `yield` kullanan dependency'den aynı exception'ı (veya yeni bir tanesini) yeniden raise etmek istersiniz.
+Bir *path operation function*, `HTTPException` dahil herhangi bir exception fırlatırsa FastAPI, bunu o request için başlattığı `yield` kullanan dependency'lere geri aktarır. Çoğu durumda, doğru şekilde ele alındığından emin olmak için `yield` kullanan dependency'den aynı exception'ı (veya yeni bir tanesini) yeniden raise etmek istersiniz.
 
 ///
 
@@ -196,37 +205,43 @@ Ama *path operation function*'dan döndükten sonra dependency'yi kullanmayacağ
 
 * `"function"`: dependency'yi request'i işleyen *path operation function* çalışmadan önce başlat, *path operation function* bittikten sonra bitir, ancak response client'a geri gönderilmeden **önce** sonlandır. Yani dependency fonksiyonu, *path operation **function***'ın **etrafında** çalıştırılır.
 * `"request"`: dependency'yi request'i işleyen *path operation function* çalışmadan önce başlat (`"function"` kullanımına benzer), ancak response client'a geri gönderildikten **sonra** sonlandır. Yani dependency fonksiyonu, **request** ve response döngüsünün **etrafında** çalıştırılır.
+* `"lifespan"`: [Lifespan Dependency'leri](#lifespan-dependencies) bölümünde olduğu gibi, başlangıçtan kapanışa kadar request'lerin ortak bir değeri paylaşmasını sağlar.
 
 Belirtilmezse ve dependency `yield` kullanıyorsa, varsayılan olarak `scope` `"request"` olur.
 
 ### Alt dependency'ler için `scope` { #scope-for-sub-dependencies }
 
-`scope="request"` (varsayılan) ile bir dependency tanımladığınızda, herhangi bir alt dependency'nin `scope` değeri de `"request"` olmalıdır.
+`yield` kullanan bir dependency'nin alt dependency'leri, temizleme işlemi tamamlanana kadar erişilebilir kalmalıdır.
 
-Ancak `scope` değeri `"function"` olan bir dependency, hem `"function"` hem de `"request"` scope'una sahip dependency'lere bağlı olabilir.
+* Bir `"lifespan"` dependency'si yalnızca diğer `"lifespan"` dependency'lerini kullanabilir. FastAPI, kapanışta bunların temizleme kodunu ters sırayla çalıştırır.
+* `yield` kullanan bir `"request"` dependency'si, `"request"` veya `"lifespan"` dependency'lerini kullanabilir.
+* Bir `"function"` dependency'si üç kapsamı da kullanabilir.
 
-Bunun nedeni, bir dependency'nin exit code'unu alt dependency'lerden önce çalıştırabilmesi gerekmesidir; çünkü exit code sırasında hâlâ onları kullanması gerekebilir.
+Örneğin, request kapsamındaki bir dependency, paylaşılan bir veritabanı bağlantı havuzunu kullanarak session oluşturabilir. Ardından function kapsamındaki bir dependency, request kapsamındaki dependency'nin `yield` ile döndürdüğü değeri kullanabilir.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## `yield`, `HTTPException`, `except` ve Background Tasks ile Dependency'ler { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -255,6 +270,18 @@ Temelde `open("./somefile.txt")`, "Context Manager" olarak adlandırılan bir ne
 
 `yield` ile bir dependency oluşturduğunuzda, **FastAPI** içeride bunun için bir context manager oluşturur ve bazı ilgili başka araçlarla birleştirir.
 
+### Decorator Uygulanmış Bir Fonksiyonu Dependency Olarak Kullanma { #use-a-decorated-function-as-a-dependency }
+
+`yield` kullanan ve `@contextlib.contextmanager` veya `@contextlib.asynccontextmanager` ile decorate edilmiş bir dependency'niz varsa, fonksiyonun kendisini `Depends()` içine geçirebilirsiniz. FastAPI context manager'a girer, fonksiyonun `yield` ile döndürdüğü değeri enjekte eder ve dependency'nin kapsamı sona erdiğinde temizleme kodunu çalıştırır.
+
+Örneğin, bir lifespan dependency'si ile request'ler arasında bir HTTP client paylaşabilirsiniz.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+Burada FastAPI, başlangıçta tek bir client açar ve kapanışta kapatır. Varsayılan request kapsamında ise dependency'yi kullanan her request için yeni bir client oluşturulur.
+
+Yalnızca FastAPI için bir dependency yazıyorsanız decorator kullanmayabilirsiniz. Aynı fonksiyonu bir `with` veya `async with` bloğunda da çağırmak istiyorsanız decorator kullanın.
+
 ### `yield` kullanan dependency'lerde context manager kullanma { #using-context-managers-in-dependencies-with-yield }
 
 /// warning | Uyarı
@@ -270,20 +297,3 @@ Python'da Context Manager'ları, [iki method'a sahip bir class oluşturarak: `__
 Ayrıca dependency fonksiyonunun içinde `with` veya `async with` ifadeleri kullanarak **FastAPI**'de `yield` kullanan dependency'lerin içinde de kullanabilirsiniz:
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip | İpucu
-
-Bir context manager oluşturmanın başka bir yolu da şunlardır:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) veya
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-Bunları, tek bir `yield` içeren bir fonksiyonu decorate etmek için kullanabilirsiniz.
-
-FastAPI, `yield` kullanan dependency'ler için içeride bunu yapar.
-
-Ancak FastAPI dependency'leri için bu decorator'ları kullanmak zorunda değilsiniz (hatta kullanmamalısınız).
-
-FastAPI bunu sizin yerinize içeride yapar.
-
-///
