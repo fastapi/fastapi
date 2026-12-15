@@ -8,7 +8,7 @@
 
 /// tip | 豆知識
 
-他の任意の SQL あるいは NoSQL のデータベースライブラリ（場合によっては <abbr title="Object Relational Mapper - オブジェクト関係マッパー: いくつかのクラスが SQL テーブルを表し、そのインスタンスがそれらのテーブルの行を表すライブラリを指す専門用語">"ORMs"</abbr> と呼ばれます）を使うこともできます。FastAPI は何も強制しません。😎
+他の任意の SQL あるいは NoSQL のデータベースライブラリ（場合によっては <abbr title="Object Relational Mapper - オブジェクト関係マッパー: いくつかのクラスが SQL テーブルを表し、そのインスタンスがそれらのテーブルの行を表すライブラリを指す専門用語">「ORMs」</abbr> と呼ばれます）を使うこともできます。FastAPI は何も強制しません。😎
 
 ///
 
@@ -101,11 +101,9 @@ SQLModel の `engine`（内部的には SQLAlchemy の `engine`）は、デー�
 
 ### 起動時にテーブルを作成 { #create-database-tables-on-startup }
 
-アプリケーションの起動時にデータベースのテーブルを作成します。
+`create_db_and_tables` をアプリの [lifespan 依存関係](../advanced/lifespan.md#run-a-dependency-for-the-whole-application)として登録します。FastAPI は起動時、リクエストの処理を開始する前に一度だけ呼び出します。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-ここでは、アプリケーションのスタートアップイベントでテーブルを作成しています。
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 本番では、アプリを起動する前にマイグレーションスクリプトを実行するのが一般的でしょう。🤓
 
@@ -123,7 +121,7 @@ SQLModel は Alembic をラップしたマイグレーションユーティリ�
 
 同様に、関数の**戻り値の型**として宣言すると、そのデータ形状が自動 API ドキュメントの UI に表示されます。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 ここでは `SessionDep` 依存関係（`Session`）を使って、新しい `Hero` を `Session` インスタンスに追加し、データベースにコミットし、`hero` のデータをリフレッシュしてから返します。
 
@@ -131,19 +129,19 @@ SQLModel は Alembic をラップしたマイグレーションユーティリ�
 
 `select()` を使ってデータベースから `Hero` を**取得**できます。結果のページネーションのために `limit` と `offset` を含められます。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### 単一の Hero を取得 { #read-one-hero }
 
 単一の `Hero` を**取得**できます。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Hero の削除 { #delete-a-hero }
 
 `Hero` を**削除**することもできます。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### アプリの起動 { #run-the-app }
 
@@ -288,7 +286,7 @@ SQLModel では**継承**を使って、あらゆるケースでフィールド�
 
 関数からはこの*テーブルモデル* `Hero` をそのまま返します。しかし `response_model` に `HeroPublic` *データモデル*を指定しているため、**FastAPI** が `HeroPublic` を使ってデータをバリデート・シリアライズします。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | 豆知識
 
@@ -304,13 +302,13 @@ SQLModel では**継承**を使って、あらゆるケースでフィールド�
 
 前と同様に `Hero` を**取得**できます。再び `response_model=list[HeroPublic]` を使って、データが正しくバリデート・シリアライズされることを保証します。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### `HeroPublic` で単一の Hero を取得 { #read-one-hero-with-heropublic }
 
 単一のヒーローを**取得**します:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### `HeroUpdate` で Hero を更新 { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ SQLModel では**継承**を使って、あらゆるケースでフィールド�
 
 その後、`hero_db.sqlmodel_update(hero_data)` を使って、`hero_db` を `hero_data` の内容で更新します。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### 再度 Hero を削除 { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ SQLModel では**継承**を使って、あらゆるケースでフィールド�
 
 ここはリファクタリング欲求を満たさないままにしておきます。😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### アプリの再起動 { #run-the-app-again }
 

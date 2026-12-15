@@ -84,7 +84,7 @@ response = client.get("/")
 
 /// warning | 注意
 
-アプリケーションが lifespan イベントに依存している場合、`AsyncClient` はそれらのイベントをトリガーしません。確実にトリガーするには、[florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage) の `LifespanManager` を使用してください。
+アプリで起動処理と終了処理を実行する必要がある場合は、`AsyncClient` ブロックを `async with LifespanManager(app) as manager` で囲んでください。リクエストで起動時に作成したリソースを使えるように、クライアントに `ASGITransport(app=manager.app)` を渡してください。[asgi-lifespan のテスト例](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing)を参照してください。
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get("/")
 
 /// tip | 豆知識
 
-テストに非同期関数呼び出しを統合した際に（例: [MongoDB の MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 使用時）、`RuntimeError: Task attached to a different loop` に遭遇した場合は、イベントループを必要とするオブジェクトは非同期関数内でのみインスタンス化するようにしてください。例えば `@app.on_event("startup")` コールバック内で行います。
+テストに非同期関数呼び出しを統合した際に（例: [MongoDB の MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 使用時）、`RuntimeError: Task attached to a different loop` に遭遇した場合は、イベントループを必要とするオブジェクトは非同期関数内でインスタンス化するようにしてください。リクエスト間で共有するリソースは、非同期の [lifespan 依存関係](lifespan.md#share-an-http-client-across-requests)内で作成してください。
 
 ///
