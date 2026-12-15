@@ -47,6 +47,14 @@ FastAPI 支持那些在完成后执行一些<dfn title="有时也称为：“退
 
 ///
 
+## 生命周期依赖项 { #lifespan-dependencies }
+
+上面的数据库会话属于单个请求。有些资源需要在应用的整个**生命周期**内保持打开，从启动直到关闭。
+
+例如，假设 `get_http_client()` 打开一个 HTTP 客户端并通过 `yield` 返回它。使用 `Depends(get_http_client, scope="lifespan")` 时，FastAPI 会在启动时调用该依赖一次，在请求之间共享这个客户端，并在关闭时运行 `yield` 后的清理代码。
+
+你可以在进阶教程的[生命周期依赖项](../../advanced/lifespan.md)中了解更多。
+
 ## 同时使用 `yield` 和 `try` 的依赖项 { #a-dependency-with-yield-and-try }
 
 如果你在带有 `yield` 的依赖中使用了 `try` 代码块，那么当使用该依赖时抛出的任何异常你都会收到。
@@ -80,8 +88,6 @@ FastAPI 支持那些在完成后执行一些<dfn title="有时也称为：“退
 同样地，你可以将一些依赖用 `yield`，另一些用 `return`，并让其中一些依赖依赖于另一些。
 
 你也可以有一个依赖需要多个带有 `yield` 的依赖，等等。
-
-你可以拥有任何你想要的依赖组合。
 
 **FastAPI** 将确保一切都按正确的顺序运行。
 
@@ -133,25 +139,26 @@ FastAPI 支持那些在完成后执行一些<dfn title="有时也称为：“退
 
 ## 使用 `yield` 的依赖项的执行 { #execution-of-dependencies-with-yield }
 
-执行顺序大致如下图所示。时间轴从上到下，每一列都代表交互或执行代码的一部分。
+下图从上到下展示一个请求的执行过程。请求依赖通过 `yield` 返回一个数据库会话。每个会话都从连接池获取连接，而这个连接池由生命周期依赖在启动时创建。
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | 注意
@@ -180,7 +189,7 @@ participant tasks as Background tasks
 
 /// tip | 提示
 
-如果你在 *路径操作函数* 的代码中引发任何异常，它都会被传递给带有 `yield` 的依赖项，包括 `HTTPException`。在大多数情况下，你会希望在带有 `yield` 的依赖中重新抛出相同的异常或一个新的异常，以确保它被正确处理。
+如果 *路径操作函数* 抛出异常（包括 `HTTPException`），FastAPI 会将其传回为该请求进入的带有 `yield` 的依赖项。在大多数情况下，你会希望在带有 `yield` 的依赖中重新抛出相同的异常或一个新的异常，以确保它被正确处理。
 
 ///
 
@@ -196,37 +205,43 @@ participant tasks as Background tasks
 
 * `"function"`：在处理请求的 *路径操作函数* 之前启动依赖，在 *路径操作函数* 结束后结束依赖，但在响应发送给客户端**之前**。因此，依赖函数将围绕这个*路径操作函数*执行。
 * `"request"`：在处理请求的 *路径操作函数* 之前启动依赖（与使用 `"function"` 时类似），但在响应发送给客户端**之后**结束。因此，依赖函数将围绕这个**请求**与响应周期执行。
+* `"lifespan"` 让请求从启动到关闭期间共享一个值，如[生命周期依赖项](#lifespan-dependencies)一节所述。
 
 如果未指定且依赖包含 `yield`，则默认 `scope` 为 `"request"`。
 
 ### 子依赖的 `scope` { #scope-for-sub-dependencies }
 
-当你声明一个 `scope="request"`（默认）的依赖时，任何子依赖也需要有 `"request"` 的 `scope`。
+带有 `yield` 的依赖需要其子依赖保持可用，直到自身的清理工作完成。
 
-但一个 `scope` 为 `"function"` 的依赖可以有 `scope` 为 `"function"` 和 `"request"` 的子依赖。
+* `"lifespan"` 依赖只能使用其他 `"lifespan"` 依赖。FastAPI 会在关闭时按相反顺序运行它们的清理代码。
+* 带有 `yield` 的 `"request"` 依赖可以使用 `"request"` 或 `"lifespan"` 依赖。
+* `"function"` 依赖可以使用所有三种作用域。
 
-这是因为任何依赖都需要能够在子依赖之前运行其退出代码，因为它的退出代码中可能还需要使用这些子依赖。
+例如，请求作用域的依赖可以使用共享的数据库连接池创建会话。随后，函数作用域的依赖可以使用请求作用域的依赖通过 `yield` 返回的值。
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## 包含 `yield`、`HTTPException`、`except` 和后台任务的依赖项 { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -255,6 +270,18 @@ with open("./somefile.txt") as f:
 
 当你用 `yield` 创建一个依赖时，**FastAPI** 会在内部为它创建一个上下文管理器，并与其他相关工具结合使用。
 
+### 将装饰后的函数用作依赖项 { #use-a-decorated-function-as-a-dependency }
+
+如果你的依赖使用了 `yield`，并且带有 `@contextlib.contextmanager` 或 `@contextlib.asynccontextmanager` 装饰器，你可以将函数本身传给 `Depends()`。FastAPI 会进入上下文管理器，注入函数通过 `yield` 返回的值，并在依赖的作用域结束时运行清理代码。
+
+例如，你可以通过生命周期依赖在请求之间共享一个 HTTP 客户端。
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+在这里，FastAPI 会在启动时打开一个客户端，并在关闭时将其关闭。使用默认的请求作用域时，每个使用该依赖的请求都会获得一个新的客户端。
+
+如果你编写的依赖仅供 FastAPI 使用，可以省略装饰器。如果你还想在 `with` 或 `async with` 块中调用同一个函数，则使用装饰器。
+
 ### 在带有 `yield` 的依赖中使用上下文管理器 { #using-context-managers-in-dependencies-with-yield }
 
 /// warning | 警告
@@ -271,18 +298,3 @@ with open("./somefile.txt") as f:
 `with` 或 `async with` 语句来使用它们：
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip | 提示
-
-另一种创建上下文管理器的方式是：
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) 或
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-用它们去装饰一个只包含单个 `yield` 的函数。
-
-这正是 **FastAPI** 在内部处理带有 `yield` 的依赖时所使用的方式。
-
-但你不需要（也不应该）为 FastAPI 的依赖去使用这些装饰器。FastAPI 会在内部为你处理好。
-
-///

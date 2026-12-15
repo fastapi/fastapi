@@ -109,12 +109,13 @@ SessionDep = Annotated[Session, Depends(get_session, max_concurrency=5)]
 
 * 使用默认的 `scope="request"` 时，它会在响应发送之后运行。
 * 使用 `scope="function"` 时，它会在*路径操作函数*结束后、发送响应之前运行。
+* 使用 `scope="lifespan"` 时，它会在应用关闭时运行。各请求共享启动时创建的值。如果你以这种方式共享数据库连接池，并希望限制并发会话数，请在为每个请求提供会话的依赖项上设置 `max_concurrency`，而不是在使用 `scope="lifespan"` 的依赖项上设置。
 
 你可以阅读关于[提前退出与作用域](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope)的更多内容。
 
 对于不带 `yield` 的依赖项，调用只会在函数结束之前占用并发名额。
 
-如果你在 WebSocket 处理函数中使用带 `yield` 的依赖项，它会一直占用并发名额，直到处理函数退出且依赖项的退出代码执行完毕。
+如果你在 WebSocket 处理函数中使用请求作用域的带 `yield` 的依赖项，它会一直占用并发名额，直到处理函数退出且依赖项的退出代码执行完毕。
 
 /// note | 注意
 
