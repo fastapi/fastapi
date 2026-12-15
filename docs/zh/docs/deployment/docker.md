@@ -251,7 +251,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-务必使用**exec** 形式，以确保 FastAPI 可以优雅停机并触发[生命周期事件](../advanced/events.md)。
+使用**exec** 形式，以确保 FastAPI 可以优雅停机并运行[生命周期依赖](../advanced/lifespan.md)中的清理代码。
 
 你可以在 [Docker 文档（Shell 与 Exec 形式）](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form)中了解更多。
 

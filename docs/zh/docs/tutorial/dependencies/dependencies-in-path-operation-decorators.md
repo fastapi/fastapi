@@ -12,11 +12,13 @@
 
 *路径操作装饰器*支持可选参数 `dependencies`。
 
-该参数的值是由 `Depends()` 组成的 `list`：
+本例使用由 `Depends()` 对象组成的 `list`。
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 路径操作装饰器依赖项的执行或解析方式和普通依赖项一样，但就算这些依赖项会返回值，它们的值也不会传递给*路径操作函数*。
+
+如果你已经使用 `VerifiedKey = Annotated[str, Depends(verify_key)]` 作为函数参数类型，就可以向装饰器传入 `dependencies=[Depends(verify_token), VerifiedKey]`。你可以在 FastAPI 接受 `dependencies=` 的任何地方复用同一个别名。
 
 /// tip | 提示
 
@@ -30,7 +32,7 @@
 
 /// note | 注意
 
-本例中，使用的是自定义响应头 `X-Key` 和 `X-Token`。
+本例中，使用的是自定义请求头 `X-Key` 和 `X-Token`。
 
 但实际开发中，尤其是在实现安全措施时，最好使用 FastAPI 内置的[安全工具（下一章）](../security/index.md)。
 
@@ -42,7 +44,7 @@
 
 ### 依赖项的需求项 { #dependency-requirements }
 
-路径装饰器依赖项可以声明请求的需求项（比如响应头）或其他子依赖项：
+路径装饰器依赖项可以声明请求的需求项（比如请求头）或其他子依赖项：
 
 {* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 

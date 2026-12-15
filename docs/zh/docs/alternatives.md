@@ -108,7 +108,7 @@ def read_url():
 
 ### [Swagger](https://swagger.io/) / [OpenAPI](https://github.com/OAI/OpenAPI-Specification/) { #swagger-openapi }
 
-我想从 Django REST Framework 得到的主要特性之一是自动 API 文档。
+我想从 Django REST Framework 得到的主要特性是自动 API 文档。
 
 随后我发现有一个用于用 JSON（或 YAML，JSON 的扩展）来描述 API 的标准，称为 Swagger。
 
@@ -181,7 +181,7 @@ Marshmallow 与 Webargs 通过插件提供了校验、解析与序列化。
 
 但文档仍然缺失，于是出现了 APISpec。
 
-它为许多框架提供插件（Starlette 也有插件）。
+它是适用于许多框架的插件（Starlette 也有插件）。
 
 它的工作方式是：你在处理路由的每个函数的文档字符串里，用 YAML 格式编写模式定义。
 
@@ -291,7 +291,9 @@ Falcon 是另一个高性能 Python 框架，它被设计为精简且可作为 H
 
 寻找获得卓越性能的方法。
 
-与 Hug（Hug 基于 Falcon）一起，启发 **FastAPI** 在函数中声明一个 `response` 参数。尽管在 FastAPI 中它是可选的，主要用于设置 headers、cookies 和可选的状态码。
+与 Hug（Hug 基于 Falcon）一起，启发 **FastAPI** 在函数中声明一个 `response` 参数。
+
+尽管在 FastAPI 中它是可选的，主要用于设置 headers、cookies 和其他状态码。
 
 ///
 
@@ -426,7 +428,7 @@ Starlette 是一个轻量级的 <dfn title="构建异步 Python Web 应用的新
 * 性能极其出色。
 * 支持 WebSocket。
 * 进程内后台任务。
-* 启动与停止事件。
+* 支持应用启动与关闭的生命周期管理。
 * 基于 HTTPX 的测试客户端。
 * CORS、GZip、静态文件、流式响应。
 * 会话与 Cookie 支持。
