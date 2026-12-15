@@ -40,7 +40,7 @@ Contêineres Linux rodam usando o mesmo kernel Linux do hospedeiro (máquina, m�
 
 Dessa forma, contêineres consomem **poucos recursos**, uma quantidade comparável com rodar os processos diretamente (uma máquina virtual consumiria muito mais).
 
-Contêineres também possuem seus próprios processos em execução (comumente **um único processo**), sistema de arquivos e rede **isolados**, simplificando deploy, segurança, desenvolvimento, etc.
+Contêineres também possuem seus próprios processos em execução (comumente um único processo), sistema de arquivos e rede **isolados**, simplificando deploy, segurança, desenvolvimento, etc.
 
 ## O que é uma Imagem de Contêiner { #what-is-a-container-image }
 
@@ -250,7 +250,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-Garanta que você sempre use a forma **exec** para assegurar que o FastAPI consiga encerrar graciosamente e que os [eventos de lifespan](../advanced/events.md) sejam disparados.
+Use a forma **exec** para que o FastAPI possa encerrar graciosamente e executar o código de limpeza nas suas [dependências de lifespan](../advanced/lifespan.md).
 
 Você pode ler mais na [documentação do Docker sobre as formas shell e exec](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form).
 
@@ -476,7 +476,7 @@ Quando trabalhando com **Kubernetes** ou sistemas similares de gerenciamento de 
 
 Cada um desses contêineres executando seu aplicativo normalmente teria **apenas um processo** (ex.: um processo Uvicorn executando seu aplicativo FastAPI). Todos seriam **contêineres idênticos**, executando a mesma coisa, mas cada um com seu próprio processo, memória, etc. Dessa forma, você aproveitaria a **paralelização** em **núcleos diferentes** da CPU, ou até mesmo em **máquinas diferentes**.
 
-E o sistema de contêiner com o **balanceador de carga** iria **distribuir os requests** para cada um dos contêineres com seu aplicativo **em turnos**. Portanto, cada request poderia ser tratado por um dos múltiplos **contêineres replicados** executando seu aplicativo.
+E o sistema de contêineres distribuídos com o **balanceador de carga** iria **distribuir os requests** para cada um dos contêineres com seu aplicativo **em turnos**. Portanto, cada request poderia ser tratado por um dos múltiplos **contêineres replicados** executando seu aplicativo.
 
 E normalmente esse **balanceador de carga** seria capaz de lidar com requests que vão para *outros* aplicativos em seu cluster (por exemplo, para um domínio diferente, ou sob um prefixo de path de URL diferente), e transmitiria essa comunicação para os contêineres certos para *esse outro* aplicativo em execução em seu cluster.
 
@@ -570,7 +570,7 @@ Antes havia uma imagem oficial do FastAPI para Docker: [tiangolo/uvicorn-gunicor
 
 Você provavelmente **não** deveria usar essa imagem base do Docker (ou qualquer outra semelhante).
 
-Se você está usando **Kubernetes** (ou outros) e já está definindo a **replicação** no nível do cluster, com vários **contêineres**. Nesses casos, é melhor **construir uma imagem do zero** como descrito acima: [Construir uma Imagem Docker para FastAPI](#build-a-docker-image-for-fastapi).
+Se você está usando **Kubernetes** (ou outros) e já está definindo a **replicação** no nível do cluster, com vários **contêineres**. Nesses casos, é melhor **construir uma imagem do zero** como descrito acima: [Construa uma Imagem Docker para FastAPI](#build-a-docker-image-for-fastapi).
 
 E se você precisar ter múltiplos workers, você pode simplesmente usar a opção de linha de comando `--workers`.
 
@@ -582,7 +582,7 @@ Mas agora que o Uvicorn (e o comando `fastapi`) suportam o uso de `--workers`, n
 
 ///
 
-## Deploy da Imagem do Contêiner { #deploy-the-container-image }
+## Faça o Deploy da Imagem do Contêiner { #deploy-the-container-image }
 
 Depois de ter uma imagem de contêiner (Docker), existem várias maneiras de implantá-la.
 

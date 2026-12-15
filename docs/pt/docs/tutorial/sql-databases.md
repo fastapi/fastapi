@@ -101,11 +101,9 @@ Então, criamos uma dependência `Annotated` chamada `SessionDep` para simplific
 
 ### Crie Tabelas de Banco de Dados na Inicialização { #create-database-tables-on-startup }
 
-Vamos criar as tabelas do banco de dados quando o aplicativo for iniciado.
+Registre `create_db_and_tables` como uma [dependência de lifespan](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) na aplicação. O FastAPI a chama uma vez na inicialização, antes de atender requisições.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-Aqui, criamos as tabelas em um evento de inicialização do aplicativo.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 Para produção, você provavelmente usaria um script de migração que é executado antes de iniciar seu app. 🤓
 
@@ -123,7 +121,7 @@ Por exemplo, se você declarar um parâmetro do tipo `Hero`, ele será lido do *
 
 Da mesma forma, você pode declará-lo como o **tipo de retorno** da função, e então o formato dos dados aparecerá na interface de documentação automática da API.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 Aqui, usamos a dependência `SessionDep` (uma `Session`) para adicionar o novo `Hero` à instância `Session`, fazer commit das alterações no banco de dados, atualizar os dados no `hero` e então retorná-lo.
 
@@ -131,19 +129,19 @@ Aqui, usamos a dependência `SessionDep` (uma `Session`) para adicionar o novo `
 
 Podemos **ler** `Hero`s do banco de dados usando um `select()`. Podemos incluir um `limit` e `offset` para paginar os resultados.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### Leia um Único Hero { #read-one-hero }
 
 Podemos **ler** um único `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Delete um Hero { #delete-a-hero }
 
 Também podemos **deletar** um `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### Execute o App { #run-the-app }
 
@@ -288,7 +286,7 @@ Esse novo *modelo de tabela* `Hero` terá os campos enviados pelo cliente, e tam
 
 Em seguida, retornamos o mesmo *modelo de tabela* `Hero` como está na função. Mas como declaramos o `response_model` com o *modelo de dados* `HeroPublic`, o **FastAPI** usará `HeroPublic` para validar e serializar os dados.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Dica
 
@@ -304,13 +302,13 @@ Ao declará-lo no `response_model`, estamos dizendo ao **FastAPI** para fazer o 
 
 Podemos fazer o mesmo que antes para **ler** `Hero`s, novamente, usamos `response_model=list[HeroPublic]` para garantir que os dados sejam validados e serializados corretamente.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### Leia Um Hero com `HeroPublic` { #read-one-hero-with-heropublic }
 
 Podemos **ler** um único herói:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### Atualize um Hero com `HeroUpdate` { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ E no código, obtemos um `dict` com todos os dados enviados pelo cliente, **apen
 
 Em seguida, usamos `hero_db.sqlmodel_update(hero_data)` para atualizar o `hero_db` com os dados de `hero_data`.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Delete um Hero Novamente { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ Em seguida, usamos `hero_db.sqlmodel_update(hero_data)` para atualizar o `hero_d
 
 Não vamos satisfazer o desejo de refatorar tudo neste aqui. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### Execute o App Novamente { #run-the-app-again }
 
