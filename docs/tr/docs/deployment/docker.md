@@ -250,7 +250,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-FastAPI'nin düzgün şekilde kapanabilmesi ve [lifespan event](../advanced/events.md)'lerinin tetiklenmesi için her zaman **exec** formunu kullanın.
+FastAPI'nin düzgün şekilde kapanabilmesi ve [lifespan bağımlılıklarınızdaki](../advanced/lifespan.md) temizleme kodunu çalıştırabilmesi için **exec** formunu kullanın.
 
 Detaylar için [shell ve exec form için Docker dokümanlarına](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form) bakabilirsiniz.
 
