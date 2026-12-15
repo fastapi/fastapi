@@ -108,12 +108,13 @@ Le `scope` de la dépendance détermine quand ce code d’arrêt s’exécute :
 
 * Avec `scope="request"`, la valeur par défaut, il s’exécute après l’envoi de la réponse.
 * Avec `scope="function"`, il s’exécute après la fin de la *fonction de chemin d'accès*, avant l’envoi de la réponse.
+* Avec `scope="lifespan"`, il s’exécute à l’arrêt de l’application. Les requêtes partagent la valeur créée au démarrage. Si vous partagez un pool de connexions à la base de données de cette manière et souhaitez limiter les sessions simultanées, placez `max_concurrency` sur la dépendance qui fournit une session à chaque requête, et non sur celle avec `scope="lifespan"`.
 
 Vous pouvez en lire davantage sur la [sortie anticipée et la portée](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope).
 
 Pour une dépendance sans `yield`, l’appel est comptabilisé dans la limite uniquement jusqu’à la fin de la fonction.
 
-Si vous utilisez une dépendance avec `yield` dans un gestionnaire WebSocket, elle est comptabilisée dans la limite jusqu’à la fin du gestionnaire et du code d’arrêt de la dépendance.
+Si vous utilisez une dépendance avec `yield` dont la portée est la requête dans un gestionnaire WebSocket, elle est comptabilisée dans la limite jusqu’à la fin du gestionnaire et du code d’arrêt de la dépendance.
 
 /// note | Remarque
 
