@@ -108,12 +108,13 @@ SessionDep = Annotated[Session, Depends(get_session, max_concurrency=5)]
 
 * デフォルトの `scope="request"` では、レスポンス送信後に実行されます。
 * `scope="function"` では、*path operation 関数* の終了後、レスポンス送信前に実行されます。
+* `scope="lifespan"` では、アプリケーションのシャットダウン時に実行されます。リクエストは起動時に作成された値を共有します。この方法でデータベースプールを共有し、同時に使用するセッション数を制限したい場合は、`scope="lifespan"` の依存関係ではなく、各リクエストにセッションを提供する依存関係に `max_concurrency` を設定してください。
 
 詳しくは[早期終了と scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope)を参照してください。
 
 `yield` を使わない依存関係では、関数が終了するまでの間だけ、その呼び出しが上限にカウントされます。
 
-WebSocket ハンドラで `yield` を使う依存関係を使用する場合、ハンドラが終了し、依存関係の終了コードが完了するまで上限にカウントされます。
+WebSocket ハンドラで `yield` を使うリクエストスコープの依存関係を使用する場合、ハンドラが終了し、依存関係の終了コードが完了するまで上限にカウントされます。
 
 /// note | 備考
 
