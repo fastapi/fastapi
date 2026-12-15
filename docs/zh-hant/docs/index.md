@@ -324,7 +324,7 @@ INFO:     Application startup complete.
 
 ```Python hl_lines="2  7-10 23-25"
 from fastapi import FastAPI
-from pydanticantic import BaseModel
+from pydantic import BaseModel
 
 app = FastAPI()
 
