@@ -84,7 +84,7 @@ response = client.get("/")
 
 /// warning | Внимание
 
-Если ваше приложение полагается на события lifespan, то `AsyncClient` не запустит эти события. Чтобы обеспечить их срабатывание, используйте `LifespanManager` из [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage).
+Если вашему приложению необходимо выполнять действия при запуске и завершении работы, оберните блок `AsyncClient` в `async with LifespanManager(app) as manager`. Передайте клиенту `ASGITransport(app=manager.app)`, чтобы при обработке HTTP-запросов можно было использовать ресурсы, созданные при запуске. См. [пример тестирования с asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing).
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get("/")
 
 /// tip | Подсказка
 
-Если вы столкнулись с `RuntimeError: Task attached to a different loop` при вызове асинхронных функций в ваших тестах (например, при использовании [MotorClient для MongoDB](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), то не забывайте создавать экземпляры объектов, которым нужен цикл событий, только внутри асинхронных функций, например, в функции обратного вызова `@app.on_event("startup")`.
+Если вы столкнулись с `RuntimeError: Task attached to a different loop` при вызове асинхронных функций в ваших тестах (например, при использовании [MotorClient для MongoDB](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), то не забывайте создавать экземпляры объектов, которым нужен цикл событий, внутри асинхронной функции. Если ресурс используется совместно при обработке нескольких HTTP-запросов, создайте его в асинхронной [зависимости lifespan](lifespan.md#share-an-http-client-across-requests).
 
 ///
