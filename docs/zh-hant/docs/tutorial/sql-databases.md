@@ -101,11 +101,9 @@ SQLModel 的 `engine`（底層實際上是 SQLAlchemy 的 `engine`）是用來**
 
 ### 在啟動時建立資料表 { #create-database-tables-on-startup }
 
-我們會在應用啟動時建立資料庫的資料表。
+將 `create_db_and_tables` 註冊為應用的[生命週期依賴](../advanced/lifespan.md#run-a-dependency-for-the-whole-application)。FastAPI 會在啟動時、開始處理請求之前呼叫它一次。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-這裡我們在應用的啟動事件中建立資料表。
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 在正式環境中，你大概會在啟動應用前使用遷移腳本來處理。🤓
 
@@ -123,7 +121,7 @@ SQLModel 之後會提供包裝 Alembic 的遷移工具，但目前你可以直�
 
 同樣地，你也可以將它宣告為函式的**回傳型別**，然後在自動產生的 API 文件 UI 中就會顯示其資料結構。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 這裡我們使用 `SessionDep` 依賴（即一個 `Session`），把新的 `Hero` 加入 `Session` 實例，提交變更到資料庫，刷新 `hero` 的資料，然後回傳它。
 
@@ -131,19 +129,19 @@ SQLModel 之後會提供包裝 Alembic 的遷移工具，但目前你可以直�
 
 我們可以用 `select()` 從資料庫**讀取**多個 `Hero`。可以加入 `limit` 與 `offset` 來分頁。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### 讀取單一 Hero { #read-one-hero }
 
 我們可以**讀取**單一的 `Hero`。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### 刪除 Hero { #delete-a-hero }
 
 我們也可以**刪除**一個 `Hero`。
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### 執行應用 { #run-the-app }
 
@@ -288,7 +286,7 @@ $ uv run fastapi dev
 
 然後我們直接從函式回傳這個*資料表模型* `Hero`。但因為我們用 `HeroPublic` *資料模型*當作 `response_model`，**FastAPI** 會用 `HeroPublic` 來驗證與序列化資料。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | 提示
 
@@ -304,13 +302,13 @@ $ uv run fastapi dev
 
 我們可以像先前一樣**讀取**多個 `Hero`。同樣地，我們使用 `response_model=list[HeroPublic]` 來確保資料被正確驗證與序列化。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### 使用 `HeroPublic` 讀取單一 Hero { #read-one-hero-with-heropublic }
 
 我們可以**讀取**單一 hero：
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### 使用 `HeroUpdate` 更新 Hero { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ $ uv run fastapi dev
 
 然後我們使用 `hero_db.sqlmodel_update(hero_data)` 以 `hero_data` 的資料更新 `hero_db`。
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### 再次刪除 Hero { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ $ uv run fastapi dev
 
 我們不會為了重構而重構一切。😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### 再次執行應用 { #run-the-app-again }
 

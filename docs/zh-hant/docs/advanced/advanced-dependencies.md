@@ -109,12 +109,13 @@ SessionDep = Annotated[Session, Depends(get_session, max_concurrency=5)]
 
 * 使用預設的 `scope="request"` 時，它會在回應送出之後執行。
 * 使用 `scope="function"` 時，它會在「路徑操作函式」執行完畢後、發送回應之前執行。
+* 使用 `scope="lifespan"` 時，它會在應用關閉時執行。請求會共用啟動時建立的值。如果你以這種方式共用資料庫連線池，並想限制並行 session 的數量，請將 `max_concurrency` 設定在為每個請求提供 session 的相依上，而不是設定在使用 `scope="lifespan"` 的相依上。
 
 你可以閱讀更多關於[提前結束與 scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope) 的說明。
 
 對於不含 `yield` 的相依，該次呼叫只會在函式執行完畢之前計入限制。
 
-如果你在 WebSocket 處理函式中使用含有 `yield` 的相依，它會持續計入限制，直到處理函式結束，且相依的結束程式碼執行完畢。
+如果你在 WebSocket 處理函式中使用含有 `yield` 且作用範圍為請求的相依，它會持續計入限制，直到處理函式結束，且相依的結束程式碼執行完畢。
 
 /// note | 注意
 

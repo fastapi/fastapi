@@ -84,7 +84,7 @@ response = client.get("/")
 
 /// warning
 
-如果你的應用仰賴 lifespan 事件，`AsyncClient` 不會觸發這些事件。若要確保它們被觸發，請使用 [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage) 的 `LifespanManager`。
+如果你的應用需要執行啟動和關閉流程，請在 `AsyncClient` 區塊外層使用 `async with LifespanManager(app) as manager`。將 `ASGITransport(app=manager.app)` 傳入用戶端，讓請求能使用啟動時建立的資源。請參閱 [asgi-lifespan 測試範例](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing)。
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get("/")
 
 /// tip
 
-如果在將非同步呼叫整合進測試時遇到 `RuntimeError: Task attached to a different loop`（例如使用 [MongoDB 的 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 時），請記得：需要事件迴圈的物件只應在非同步函式內實例化，例如在 `@app.on_event("startup")` 回呼中。
+如果在將非同步呼叫整合進測試時遇到 `RuntimeError: Task attached to a different loop`（例如使用 [MongoDB 的 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 時），請記得在非同步函式內實例化需要事件迴圈的物件。對於跨請求共用的資源，請在非同步的 [lifespan 相依項](lifespan.md#share-an-http-client-across-requests)中建立。
 
 ///

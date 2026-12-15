@@ -59,6 +59,14 @@ HTML 表單（`<form></form>`）向伺服器傳送資料時，通常會使用一
 
 **FastAPI** 會從正確的位置讀取那些資料，而不是從 JSON。
 
+/// warning | 表單欄位中的 `Json`
+
+包含 JSON 的表單欄位仍然是表單資料。如果你使用 Pydantic 的 `Json[Item]` 宣告欄位，Pydantic 會在 **FastAPI** 讀取表單後解析該欄位中的文字。瀏覽器可以從其他來源提交表單，而不需要進行 CORS 預檢。
+
+你很少需要在表單欄位中使用 Pydantic 的 `Json`，我們也不建議在此使用它。如果提交表單會變更資料，請考慮你的應用程式如何防止跨站請求偽造（CSRF）。
+
+///
+
 /// note | 技術細節
 
 表單資料通常會使用「媒體類型」`application/x-www-form-urlencoded` 進行編碼。
