@@ -109,12 +109,13 @@ Der `scope` der Abhängigkeit bestimmt, wann dieser Exit-Code ausgeführt wird:
 
 * Mit `scope="request"`, dem Default, wird er ausgeführt, nachdem die Response gesendet wurde.
 * Mit `scope="function"` wird er nach dem Ende der *Pfadoperation-Funktion* ausgeführt, bevor die Response gesendet wird.
+* Mit `scope="lifespan"` wird er beim Shutdown der Anwendung ausgeführt. Requests teilen sich den beim Startup erstellten Wert. Wenn Sie auf diese Weise einen Datenbankpool teilen und gleichzeitige Sessions begrenzen möchten, setzen Sie `max_concurrency` auf die Abhängigkeit, die jedem Request eine Session gibt, nicht auf die mit `scope="lifespan"`.
 
 Mehr dazu finden Sie unter [Frühes Beenden und Scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope).
 
 Bei einer Abhängigkeit ohne `yield` zählt der Aufruf nur bis zum Ende der Funktion zum Limit.
 
-Wenn Sie eine Abhängigkeit mit `yield` in einem WebSocket-Handler verwenden, zählt sie zum Limit, bis der Handler beendet ist und der Exit-Code der Abhängigkeit vollständig ausgeführt wurde.
+Wenn Sie eine Abhängigkeit mit `yield` und Request-Scope in einem WebSocket-Handler verwenden, zählt sie zum Limit, bis der Handler beendet ist und der Exit-Code der Abhängigkeit vollständig ausgeführt wurde.
 
 /// note | Hinweis
 

@@ -8,7 +8,7 @@ Hier werden wir ein Beispiel mit [SQLModel](https://sqlmodel.tiangolo.com/) sehe
 
 /// tip | Tipp
 
-Sie könnten jede andere SQL- oder NoSQL-Datenbankbibliothek verwenden, die Sie möchten (in einigen Fällen als <abbr title="Objektrelationaler Mapper: Ein Fachbegriff für eine Bibliothek, in der einige Klassen repräsentieren SQL-Tabellen und Instanzen repräsentieren Zeilen in diesen Tabellen">„ORMs“</abbr> bezeichnet), FastAPI zwingt Sie nicht, irgendetwas zu verwenden. 😎
+Sie könnten jede andere SQL- oder NoSQL-Datenbankbibliothek verwenden, die Sie möchten (in einigen Fällen als <abbr title="Objektrelationaler Mapper: Ein Fachbegriff für eine Bibliothek, in der einige Klassen SQL-Tabellen und Instanzen Zeilen in diesen Tabellen repräsentieren">„ORMs“</abbr> bezeichnet), FastAPI zwingt Sie nicht, irgendetwas zu verwenden. 😎
 
 ///
 
@@ -49,7 +49,7 @@ $ uv add sqlmodel
 
 Wir erstellen zuerst die einfachste erste Version der App mit einem einzigen **SQLModel**-Modell.
 
-Später werden wir sie verbessern, indem wir unter der Haube **mehrere Modelle** verwenden, um Sicherheit und Vielseitigkeit zu erhöhen. 🤓
+Später werden wir sie weiter unten verbessern, indem wir **mehrere Modelle** verwenden, um Sicherheit und Vielseitigkeit zu erhöhen. 🤓
 
 ### Modelle erstellen { #create-models }
 
@@ -101,11 +101,9 @@ Dann erstellen wir eine `Annotated`-Abhängigkeit `SessionDep`, um den Rest des 
 
 ### Die Datenbanktabellen beim Start erstellen { #create-database-tables-on-startup }
 
-Wir werden die Datenbanktabellen erstellen, wenn die Anwendung startet.
+Registrieren Sie `create_db_and_tables` als [Lifespan-Abhängigkeit](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) in der App. FastAPI ruft sie einmal beim Start auf, bevor Requests verarbeitet werden.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-Hier erstellen wir die Tabellen bei einem Anwendungsstart-Event.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 Für die Produktion würden Sie wahrscheinlich ein Migrationsskript verwenden, das ausgeführt wird, bevor Sie Ihre App starten. 🤓
 
@@ -123,7 +121,7 @@ Wenn Sie beispielsweise einen Parameter vom Typ `Hero` deklarieren, wird er aus 
 
 Auf die gleiche Weise können Sie es als **Rückgabetyp** der Funktion deklarieren, und dann wird die Form der Daten in der automatischen API-Dokumentations-UI angezeigt.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
 Hier verwenden wir die `SessionDep`-Abhängigkeit (eine `Session`), um den neuen `Hero` zur `Session`-Instanz hinzuzufügen, die Änderungen an der Datenbank zu committen, die Daten im `hero` zu aktualisieren und ihn anschließend zurückzugeben.
 
@@ -131,19 +129,19 @@ Hier verwenden wir die `SessionDep`-Abhängigkeit (eine `Session`), um den neuen
 
 Wir können `Hero`s aus der Datenbank mit einem `select()` **lesen**. Wir können ein `limit` und `offset` hinzufügen, um die Ergebnisse zu paginieren.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### Einen Helden lesen { #read-one-hero }
 
 Wir können einen einzelnen `Hero` **lesen**.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Einen Helden löschen { #delete-a-hero }
 
 Wir können auch einen `Hero` **löschen**.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### Die App ausführen { #run-the-app }
 
@@ -264,7 +262,7 @@ Die Felder von `HeroCreate` sind:
 
 In der vorherigen Version der App hatten wir keine Möglichkeit, einen Helden **zu aktualisieren**, aber jetzt mit **mehreren Modellen** können wir es. 🎉
 
-Das `HeroUpdate`-*Datenmodell* ist etwas Besonderes, es hat **die selben Felder**, die benötigt werden, um einen neuen Helden zu erstellen, aber alle Felder sind **optional** (sie haben alle einen Defaultwert). Auf diese Weise, wenn Sie einen Helden aktualisieren, können Sie nur die Felder senden, die Sie aktualisieren möchten.
+Das `HeroUpdate`-*Datenmodell* ist etwas Besonderes, es hat **dieselben Felder**, die benötigt werden, um einen neuen Helden zu erstellen, aber alle Felder sind **optional** (sie haben alle einen Defaultwert). Auf diese Weise, wenn Sie einen Helden aktualisieren, können Sie nur die Felder senden, die Sie aktualisieren möchten.
 
 Da sich tatsächlich **alle Felder ändern** (der Typ enthält jetzt `None` und sie haben jetzt einen Defaultwert von `None`), müssen wir sie erneut **deklarieren**.
 
@@ -288,7 +286,7 @@ Dieses neue *Tabellenmodell* `Hero` wird die vom Client gesendeten Felder haben 
 
 Dann geben wir das gleiche *Tabellenmodell* `Hero` von der Funktion zurück. Aber da wir das `response_model` mit dem `HeroPublic`-*Datenmodell* deklarieren, wird **FastAPI** `HeroPublic` verwenden, um die Daten zu validieren und zu serialisieren.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Tipp
 
@@ -304,13 +302,13 @@ Durch die Deklaration in `response_model` sagen wir **FastAPI**, dass es seine A
 
 Wir können dasselbe wie zuvor tun, um `Hero`s zu **lesen**, und erneut verwenden wir `response_model=list[HeroPublic]`, um sicherzustellen, dass die Daten ordnungsgemäß validiert und serialisiert werden.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### Einen einzelnen Helden mit `HeroPublic` lesen { #read-one-hero-with-heropublic }
 
 Wir können einen einzelnen Helden **lesen**:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### Einen Helden mit `HeroUpdate` aktualisieren { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ Und im Code erhalten wir ein <abbr title="Dictionary – Zuordnungstabelle: In a
 
 Dann verwenden wir `hero_db.sqlmodel_update(hero_data)`, um die `hero_db` mit den Daten aus `hero_data` zu aktualisieren.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Einen Helden wieder löschen { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ Das **Löschen** eines Helden bleibt ziemlich gleich.
 
 Wir werden dieses Mal nicht dem Wunsch nachgeben, alles zu refaktorisieren. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### Die App erneut ausführen { #run-the-app-again }
 

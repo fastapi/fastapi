@@ -84,7 +84,7 @@ Beachten Sie, dass wir async/await mit dem neuen `AsyncClient` verwenden – der
 
 /// warning | Achtung
 
-Falls Ihre Anwendung auf Lifespan-Events angewiesen ist, der `AsyncClient` löst diese Events nicht aus. Um sicherzustellen, dass sie ausgelöst werden, verwenden Sie `LifespanManager` von [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage).
+Wenn Ihre Anwendung die Ausführung von Startup und Shutdown benötigt, verwenden Sie `async with LifespanManager(app) as manager` um den `AsyncClient`-Block herum. Übergeben Sie `ASGITransport(app=manager.app)` an den Client, damit Requests die beim Startup erstellten Ressourcen verwenden können. Siehe das [Testbeispiel für asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing).
 
 ///
 
@@ -94,6 +94,6 @@ Da die Testfunktion jetzt asynchron ist, können Sie in Ihren Tests neben dem Se
 
 /// tip | Tipp
 
-Wenn Sie einen `RuntimeError: Task attached to a different loop` erhalten, wenn Sie asynchrone Funktionsaufrufe in Ihre Tests integrieren (z. B. bei Verwendung von [MongoDBs MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), dann denken Sie daran, Objekte, die einen Event Loop benötigen, nur innerhalb asynchroner Funktionen zu instanziieren, z. B. in einem `@app.on_event("startup")`-Callback.
+Wenn Sie einen `RuntimeError: Task attached to a different loop` erhalten, wenn Sie asynchrone Funktionsaufrufe in Ihre Tests integrieren (z. B. bei Verwendung von [MongoDBs MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), dann denken Sie daran, Objekte, die einen Event Loop benötigen, innerhalb einer asynchronen Funktion zu instanziieren. Erstellen Sie eine Ressource, die über mehrere Requests hinweg gemeinsam genutzt wird, in einer asynchronen [Lifespan-Abhängigkeit](lifespan.md#share-an-http-client-across-requests).
 
 ///
