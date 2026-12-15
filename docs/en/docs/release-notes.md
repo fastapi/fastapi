@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Translations
+
+* 🌐 Update translations for ru (remove-removable). PR [#16940](https://github.com/fastapi/fastapi/pull/16940) by [@pr-submit[bot]](https://github.com/apps/pr-submit).
+
 ## 0.168.1 (2026-12-14)
 
 ### Docs
