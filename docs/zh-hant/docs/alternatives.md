@@ -1,6 +1,6 @@
 # 替代方案、靈感與比較 { #alternatives-inspiration-and-comparisons }
 
-啟發 FastAPI 的來源、與其他方案的比較，以及從中學到的內容。
+啟發 **FastAPI** 的來源、與其他方案的比較，以及從中學到的內容。
 
 ## 介紹 { #intro }
 
@@ -28,7 +28,7 @@ Django REST Framework 被創建為一套在 Django 之上構建 Web API 的彈�
 
 它被 Mozilla、Red Hat、Eventbrite 等眾多公司使用。
 
-它是「自動 API 文件」的早期典範之一，而這正是啟發我「尋找」**FastAPI** 的第一個想法。
+它是「**自動 API 文件**」的早期典範之一，而這正是啟發我「尋找」**FastAPI** 的第一個想法。
 
 /// note
 
@@ -283,9 +283,9 @@ Flask-apispec 由與 Marshmallow 相同的開發者創建。
 
 Falcon 是另一個高效能 Python 框架，設計上極簡，並作為其他框架（如 Hug）的基礎。
 
-它設計為函式接收兩個參數，一個是「request」，一個是「response」。然後你從 request「讀取」資料、往 response「寫入」資料。由於這種設計，無法使用標準的 Python 型別提示，直接以函式參數宣告請求參數與主體。
+它設計為函式接收兩個參數，一個是「request」，一個是「response」。然後你從請求「讀取」資料、往回應「寫入」資料。由於這種設計，無法使用標準的 Python 型別提示，直接以函式參數宣告請求參數與主體。
 
-因此，資料驗證、序列化與文件必須以程式碼手動完成，無法自動化。或者需在 Falcon 之上實作另一層框架（如 Hug）。其他受 Falcon 設計啟發的框架也有同樣的區別：將 request 與 response 物件作為參數。
+因此，資料驗證、序列化與文件必須以程式碼手動完成，無法自動化。或者需在 Falcon 之上實作另一層框架（如 Hug）。其他受 Falcon 設計啟發的框架也有同樣的區別：將請求與回應物件作為參數。
 
 /// tip | 啟發 **FastAPI**
 
@@ -355,7 +355,7 @@ Hug 啟發 **FastAPI** 在函式中宣告 `response` 參數以設定標頭與 Co
 
 在決定打造 **FastAPI** 之前，我找到了 **APIStar** 伺服器。它幾乎具備我所尋找的一切，而且設計很出色。
 
-它是我見過最早使用 Python 型別提示來宣告參數與請求的框架實作之一（早於 NestJS 與 Molten）。我與 Hug 幾乎在同時間發現它。不過 APIStar 使用的是 OpenAPI 標準。
+它是我見過最早使用 Python 型別提示來宣告參數與請求的框架實作之一（早於 NestJS 與 Molten）。我幾乎在同時間發現它與 Hug。不過 APIStar 使用的是 OpenAPI 標準。
 
 它基於相同的型別提示，在多處自動進行資料驗證、資料序列化與 OpenAPI 結構產生。
 
@@ -428,7 +428,7 @@ Starlette 是一個輕量的 <dfn title="用於構建非同步 Python 網頁應�
 * 令人印象深刻的效能。
 * WebSocket 支援。
 * 行程內（in-process）背景任務。
-* 啟動與關閉事件。
+* 支援應用程式啟動與關閉的生命週期（lifespan）。
 * 建立在 HTTPX 上的測試用戶端。
 * CORS、GZip、靜態檔案、串流回應。
 * Session 與 Cookie 支援。

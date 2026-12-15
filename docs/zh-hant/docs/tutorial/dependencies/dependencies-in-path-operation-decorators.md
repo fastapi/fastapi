@@ -12,11 +12,13 @@
 
 路徑操作裝飾器可接受一個可選參數 `dependencies`。
 
-它應該是由 `Depends()` 組成的 `list`：
+這個範例使用由 `Depends()` 物件組成的 `list`。
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 這些依賴會以與一般依賴相同的方式被執行／解析。但它們的值（如果有回傳）不會傳遞給你的路徑操作函式。
+
+如果你已經使用 `VerifiedKey = Annotated[str, Depends(verify_key)]` 作為函式參數型別，就可以將 `dependencies=[Depends(verify_token), VerifiedKey]` 傳給裝飾器。你可以在 FastAPI 接受 `dependencies=` 的任何地方重複使用同一個別名。
 
 /// tip
 
@@ -62,7 +64,7 @@
 
 ## 一組路徑操作的依賴 { #dependencies-for-a-group-of-path-operations }
 
-之後在閱讀如何組織較大的應用程式（[較大型應用程式——多個檔案](../../tutorial/bigger-applications.md)）時，你會學到如何為一組路徑操作宣告一個共同的 `dependencies` 參數。
+之後在閱讀如何組織較大的應用程式（[較大型應用程式——多個檔案](../../tutorial/bigger-applications.md)），可能包含多個檔案時，你會學到如何為一組路徑操作宣告一個共同的 `dependencies` 參數。
 
 ## 全域依賴 { #global-dependencies }
 
