@@ -101,11 +101,9 @@ $ uv add sqlmodel
 
 ### Створюйте таблиці під час запуску { #create-database-tables-on-startup }
 
-Ми створимо таблиці бази під час запуску застосунку.
+Зареєструйте `create_db_and_tables` як [залежність тривалості життя](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) у застосунку. FastAPI викликає її один раз під час запуску, перед обробкою запитів.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[32:37] hl[35:37] *}
-
-Тут ми створюємо таблиці на події запуску застосунку.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 У продакшні ви, ймовірно, використаєте міграційний скрипт, який виконується перед стартом застосунку. 🤓
 
@@ -123,27 +121,27 @@ SQLModel матиме утиліти міграцій-обгортки над Al
 
 Так само ви можете оголосити її як **тип, що повертається** функції, і форма даних з’явиться в автоматичному UI документації API.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
-Тут ми використовуємо залежність `SessionDep` (`Session`), щоб додати нового `Hero` до екземпляра `Session`, закомітити зміни до бази, оновити дані в `hero`, а потім повернути його.
+Тут ми використовуємо залежність `SessionDep` (`Session`), щоб додати нового `Hero` до екземпляра `Session`, зафіксувати зміни в базі, оновити дані в `hero`, а потім повернути його.
 
 ### Читання героїв { #read-heroes }
 
 Ми можемо **читати** `Hero` з бази даних, використовуючи `select()`. Ми можемо додати `limit` і `offset` для пагінації результатів.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### Читання одного героя { #read-one-hero }
 
 Ми можемо **прочитати** одного `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Видалення героя { #delete-a-hero }
 
 Ми також можемо **видалити** `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### Запуск застосунку { #run-the-app }
 
@@ -288,7 +286,7 @@ $ uv run fastapi dev
 
 Далі ми повертаємо з функції цю ж «табличну модель» `Hero`. Але оскільки ми оголошуємо `response_model` як «модель даних» `HeroPublic`, **FastAPI** використає `HeroPublic` для валідації та серіалізації даних.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Порада
 
@@ -304,13 +302,13 @@ $ uv run fastapi dev
 
 Можемо зробити те саме, що й раніше, щоб **читати** `Hero`, знову використовуємо `response_model=list[HeroPublic]`, щоб гарантувати коректну валідацію та серіалізацію даних.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### Читання одного героя з `HeroPublic` { #read-one-hero-with-heropublic }
 
 Ми можемо **прочитати** одного героя:
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### Оновлення героя з `HeroUpdate` { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ $ uv run fastapi dev
 
 Потім використовуємо `hero_db.sqlmodel_update(hero_data)`, щоб оновити `hero_db` даними з `hero_data`.
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Знову видалення героя { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ $ uv run fastapi dev
 
 Ми не задовольнимо бажання відрефакторити все в цьому місці. 😅
 
-{* ../../docs_src/sql_databases/tutorial002.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### Знову запустіть застосунок { #run-the-app-again }
 
