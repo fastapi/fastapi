@@ -457,7 +457,7 @@ Il offre :
 * Des performances vraiment impressionnantes.
 * Le support de WebSocket.
 * Les tâches d'arrière-plan in-process.
-* Les événements de démarrage et d'arrêt.
+* Le support du lifespan pour le démarrage et l'arrêt de l'application.
 * Un client de test basé sur HTTPX.
 * CORS, GZip, fichiers statiques, streaming des réponses.
 * Le support des sessions et des cookies.
