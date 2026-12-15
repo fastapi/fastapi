@@ -12,11 +12,13 @@ Para esses casos, em vez de declarar um parâmetro em uma *função de operaçã
 
 O *decorador da operação de rota* recebe um argumento opcional `dependencies`.
 
-Ele deve ser uma lista de `Depends()`:
+Este exemplo usa uma `list` de objetos `Depends()`.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 Essas dependências serão executadas/resolvidas da mesma forma que dependências comuns. Mas o valor delas (se existir algum) não será passado para a sua *função de operação de rota*.
+
+Se você já usa `VerifiedKey = Annotated[str, Depends(verify_key)]` como tipo de parâmetro de uma função, pode passar `dependencies=[Depends(verify_token), VerifiedKey]` ao decorador. Você pode reutilizar o mesmo alias em qualquer lugar onde o FastAPI aceite `dependencies=`.
 
 /// tip | Dica
 
@@ -46,7 +48,7 @@ Dependências podem declarar requisitos de requisições (como cabeçalhos) ou o
 
 {* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 
-### Levantar exceções { #raise-exceptions }
+### Levante exceções { #raise-exceptions }
 
 Essas dependências podem `raise` exceções, da mesma forma que dependências comuns:
 
