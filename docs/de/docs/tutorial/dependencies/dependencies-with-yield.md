@@ -1,6 +1,6 @@
 # Abhängigkeiten mit `yield` { #dependencies-with-yield }
 
-FastAPI unterstützt Abhängigkeiten, die einige <dfn title="manchmal auch genannt: „Exit Code“, „Cleanup Code“, „Teardown Code“, „Closing Code“, „Kontextmanager Exit Code“, usw.">zusätzliche Schritte nach Abschluss</dfn> ausführen.
+FastAPI unterstützt Abhängigkeiten, die einige <dfn title="manchmal auch genannt: „Exit-Code“, „Bereinigungscode“, „Abbaucode“, „Abschlusscode“, „Kontextmanager-Exit-Code“, usw.">zusätzliche Schritte nach Abschluss</dfn> ausführen.
 
 Verwenden Sie dazu `yield` statt `return` und schreiben Sie die zusätzlichen Schritte (Code) danach.
 
@@ -47,6 +47,14 @@ Sie können `async`- oder reguläre Funktionen verwenden.
 
 ///
 
+## Lifespan-Abhängigkeiten { #lifespan-dependencies }
+
+Die obige Datenbanksession gehört zu einem einzelnen Request. Einige Ressourcen müssen während des gesamten **Lifespan** der Anwendung geöffnet bleiben, vom Startup bis zum Shutdown.
+
+Angenommen, `get_http_client()` öffnet beispielsweise einen HTTP-Client und gibt ihn mit `yield` zurück. Mit `Depends(get_http_client, scope="lifespan")` ruft FastAPI die Abhängigkeit einmal beim Startup auf, teilt den Client zwischen den Requests und führt beim Shutdown den Bereinigungscode nach `yield` aus.
+
+Mehr dazu können Sie im fortgeschrittenen Tutorial zu [Lifespan-Abhängigkeiten](../../advanced/lifespan.md) lesen.
+
 ## Eine Abhängigkeit mit `yield` und `try` { #a-dependency-with-yield-and-try }
 
 Wenn Sie einen `try`-Block in einer Abhängigkeit mit `yield` verwenden, empfangen Sie alle Exceptions, die bei Verwendung der Abhängigkeit geworfen wurden.
@@ -80,8 +88,6 @@ Und wiederum benötigt `dependency_b` den Wert von `dependency_a` (hier `dep_a` 
 Auf die gleiche Weise könnten Sie einige Abhängigkeiten mit `yield` und einige andere Abhängigkeiten mit `return` haben, und einige davon von einigen der anderen abhängen lassen.
 
 Und Sie könnten eine einzelne Abhängigkeit haben, die auf mehreren ge`yield`eten Abhängigkeiten basiert, usw.
-
-Sie können beliebige Kombinationen von Abhängigkeiten haben.
 
 **FastAPI** stellt sicher, dass alles in der richtigen Reihenfolge ausgeführt wird.
 
@@ -133,41 +139,44 @@ Jetzt erhält der Client dieselbe *HTTP 500 Internal Server Error*-Response, abe
 
 ## Ausführung von Abhängigkeiten mit `yield` { #execution-of-dependencies-with-yield }
 
-Die Ausführungsreihenfolge ähnelt mehr oder weniger dem folgenden Diagramm. Die Zeit verläuft von oben nach unten. Und jede Spalte ist einer der interagierenden oder Code-ausführenden Teilnehmer.
+Dieses Diagramm verfolgt einen Request von oben nach unten. Die Request-Abhängigkeit gibt eine Datenbanksession mit `yield` zurück. Jede Session erhält ihre Verbindung aus einem Pool, den eine Lifespan-Abhängigkeit beim Startup erstellt hat.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant handler as Exceptionhandler
-participant dep as Abhängigkeit mit yield
-participant operation as Pfadoperation
-participant tasks as Hintergrundtasks
+participant handler as Exception handler
+participant dep as Dependency with yield
+participant operation as Path Operation
+participant tasks as Background tasks
 
-    Note over client,operation: Kann Exceptions auslösen, inklusive HTTPException
-    client ->> dep: Startet den Request
-    Note over dep: Führt den Code bis zum yield aus
-    opt Löst Exception aus
-        dep -->> handler: Löst Exception aus
-        handler -->> client: HTTP-Error-Response
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
+    Note over client,operation: Can raise exceptions, including HTTPException
+    client ->> dep: Start request
+    Note over dep: Get a connection from the pool
+    opt raise Exception
+        dep -->> handler: Raise Exception
+        handler -->> client: HTTP error response
     end
-    dep ->> operation: Führt Abhängigkeit aus, z. B. DB-Session
-    opt Löst aus
-        operation -->> dep: Löst Exception aus (z. B. HTTPException)
-        opt Handhabt
-            dep -->> dep: Kann Exception abfangen, eine neue HTTPException auslösen, andere Exception auslösen
+    dep ->> operation: Yield the session
+    opt raise
+        operation -->> dep: Raise Exception (e.g. HTTPException)
+        opt handle
+            dep -->> dep: Can catch exception, raise a new HTTPException, raise other exception
         end
-        handler -->> client: HTTP-Error-Response
+        handler -->> client: HTTP error response
     end
 
-    operation ->> client: Sendet Response an Client
-    Note over client,operation: Response wurde bereits gesendet, kann nicht mehr geändert werden
+    operation ->> client: Return response to client
+    Note over client,operation: Response is already sent, can't change it anymore
     opt Tasks
-        operation -->> tasks: Sendet Hintergrundtasks
+        operation -->> tasks: Send background tasks
     end
-    opt Löst andere Exception aus
-        tasks -->> tasks: Handhabt Exceptions im Hintergrundtask-Code
+    opt Raise other exception
+        tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | Hinweis
@@ -180,7 +189,7 @@ Nachdem eine dieser Responses gesendet wurde, kann keine weitere Response gesend
 
 /// tip | Tipp
 
-Wenn Sie in dem Code der *Pfadoperation-Funktion* irgendeine Exception auslösen, wird sie an die Abhängigkeiten mit `yield` weitergegeben, einschließlich `HTTPException`. In den meisten Fällen sollten Sie dieselbe Exception oder eine neue aus der Abhängigkeit mit `yield` erneut auslösen, um sicherzustellen, dass sie korrekt gehandhabt wird.
+Wenn eine *Pfadoperation-Funktion* eine Exception auslöst, einschließlich einer `HTTPException`, gibt FastAPI sie an die Abhängigkeiten mit `yield` zurück, die es für diesen Request betreten hat. In den meisten Fällen sollten Sie dieselbe Exception oder eine neue aus der Abhängigkeit mit `yield` erneut auslösen, um sicherzustellen, dass sie korrekt gehandhabt wird.
 
 ///
 
@@ -196,37 +205,43 @@ Wenn Sie aber wissen, dass Sie die Abhängigkeit nach der Rückkehr aus der *Pfa
 
 * `"function"`: startet die Abhängigkeit vor der *Pfadoperation-Funktion*, die den Request bearbeitet, beendet die Abhängigkeit nach dem Ende der *Pfadoperation-Funktion*, aber **bevor** die Response an den Client zurückgesendet wird. Die Abhängigkeitsfunktion wird also **um** die *Pfadoperation-**Funktion*** **herum** ausgeführt.
 * `"request"`: startet die Abhängigkeit vor der *Pfadoperation-Funktion*, die den Request bearbeitet (ähnlich wie bei `"function"`), beendet sie jedoch **nachdem** die Response an den Client zurückgesendet wurde. Die Abhängigkeitsfunktion wird also **um** den **Request**- und Response-Zyklus **herum** ausgeführt.
+* `"lifespan"` ermöglicht es Requests, einen Wert vom Startup bis zum Shutdown gemeinsam zu nutzen, wie im Abschnitt über [Lifespan-Abhängigkeiten](#lifespan-dependencies).
 
 Wenn nicht angegeben und die Abhängigkeit `yield` hat, hat sie standardmäßig einen `scope` von `"request"`.
 
 ### `scope` für Unterabhängigkeiten { #scope-for-sub-dependencies }
 
-Wenn Sie eine Abhängigkeit mit `scope="request"` (dem Default) deklarieren, muss jede Unterabhängigkeit ebenfalls einen `scope` von `"request"` haben.
+Eine Abhängigkeit mit `yield` benötigt ihre Unterabhängigkeiten, bis ihr Bereinigungscode vollständig ausgeführt wurde.
 
-Eine Abhängigkeit mit `scope` von `"function"` kann jedoch Abhängigkeiten mit `scope` von `"function"` und `scope` von `"request"` haben.
+* Eine `"lifespan"`-Abhängigkeit kann nur andere `"lifespan"`-Abhängigkeiten verwenden. FastAPI führt deren Bereinigungscode beim Shutdown in umgekehrter Reihenfolge aus.
+* Eine `"request"`-Abhängigkeit mit `yield` kann `"request"`- oder `"lifespan"`-Abhängigkeiten verwenden.
+* Eine `"function"`-Abhängigkeit kann alle drei Scopes verwenden.
 
-Das liegt daran, dass jede Abhängigkeit in der Lage sein muss, ihren Exit-Code vor den Unterabhängigkeiten auszuführen, da sie diese während ihres Exit-Codes möglicherweise noch verwenden muss.
+Beispielsweise kann eine Abhängigkeit mit Request-Scope eine Session mithilfe eines gemeinsam genutzten Datenbankverbindungspools erstellen. Eine Abhängigkeit mit Function-Scope kann dann den Wert verwenden, den die Abhängigkeit mit Request-Scope mit `yield` zurückgibt.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Abhängigkeit scope="request"
-participant dep_func as Abhängigkeit scope="function"
-participant operation as Pfadoperation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Startet den Request
-    Note over dep_req: Führt den Code bis zum yield aus
-    dep_req ->> dep_func: Reicht Abhängigkeit weiter
-    Note over dep_func: Führt den Code bis zum yield aus
-    dep_func ->> operation: Führt Pfadoperation mit Abhängigkeit aus
-    operation ->> dep_func: Kehrt aus Pfadoperation zurück
-    Note over dep_func: Führt Code nach yield aus
-    Note over dep_func: ✅ Abhängigkeit geschlossen
-    dep_func ->> client: Sendet Response an Client
-    Note over client: Response gesendet
-    Note over dep_req: Führt Code nach yield aus
-    Note over dep_req: ✅ Abhängigkeit geschlossen
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## Abhängigkeiten mit `yield`, `HTTPException`, `except` und Hintergrundtasks { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -239,9 +254,9 @@ Wenn Sie sehen möchten, was sich in verschiedenen Versionen von FastAPI geände
 
 ### Was sind „Kontextmanager“ { #what-are-context-managers }
 
-„Kontextmanager“ (Englisch „Context Manager“) sind bestimmte Python-Objekte, die Sie in einer `with`-Anweisung verwenden können.
+„Kontextmanager“ sind bestimmte Python-Objekte, die Sie in einer `with`-Anweisung verwenden können.
 
-Beispielsweise können Sie [„with“ verwenden, um eine Datei auszulesen](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files):
+Beispielsweise können Sie [`with` verwenden, um eine Datei auszulesen](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files):
 
 ```Python
 with open("./somefile.txt") as f:
@@ -254,6 +269,18 @@ Im Hintergrund erstellt das `open("./somefile.txt")` ein Objekt, das als „Kont
 Dieser stellt sicher, dass, wenn der `with`-Block beendet ist, die Datei geschlossen wird, auch wenn Exceptions geworfen wurden.
 
 Wenn Sie eine Abhängigkeit mit `yield` erstellen, erstellt **FastAPI** dafür intern einen Kontextmanager und kombiniert ihn mit einigen anderen zugehörigen Tools.
+
+### Eine dekorierte Funktion als Abhängigkeit verwenden { #use-a-decorated-function-as-a-dependency }
+
+Wenn Sie eine Abhängigkeit haben, die `yield` verwendet und mit `@contextlib.contextmanager` oder `@contextlib.asynccontextmanager` dekoriert ist, können Sie die Funktion selbst an `Depends()` übergeben. FastAPI betritt den Kontextmanager, injiziert den Wert, den die Funktion mit `yield` zurückgibt, und führt den Bereinigungscode aus, wenn der Scope der Abhängigkeit endet.
+
+Beispielsweise können Sie mit einer Lifespan-Abhängigkeit einen HTTP-Client über mehrere Requests hinweg gemeinsam nutzen.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+Hier öffnet FastAPI einen Client beim Startup und schließt ihn beim Shutdown. Mit dem Default-Request-Scope erhält jeder Request, der die Abhängigkeit verwendet, einen neuen Client.
+
+Sie können den Dekorator weglassen, wenn Sie eine Abhängigkeit nur für FastAPI schreiben. Verwenden Sie den Dekorator, wenn Sie dieselbe Funktion auch in einem `with`- oder `async with`-Block aufrufen möchten.
 
 ### Kontextmanager in Abhängigkeiten mit `yield` verwenden { #using-context-managers-in-dependencies-with-yield }
 
@@ -271,20 +298,3 @@ Sie können solche auch innerhalb von **FastAPI**-Abhängigkeiten mit `yield` ve
 `with`- oder `async with`-Anweisungen innerhalb der Abhängigkeits-Funktion verwenden:
 
 {* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}
-
-/// tip | Tipp
-
-Eine weitere Möglichkeit, einen Kontextmanager zu erstellen, ist:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) oder
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-indem Sie damit eine Funktion dekorieren, die ein einziges `yield` hat.
-
-Das ist es auch, was **FastAPI** intern für Abhängigkeiten mit `yield` verwendet.
-
-Aber Sie müssen die Dekoratoren nicht für FastAPI-Abhängigkeiten verwenden (und das sollten Sie auch nicht).
-
-FastAPI erledigt das intern für Sie.
-
-///

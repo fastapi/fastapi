@@ -12,11 +12,13 @@ In diesen Fällen können Sie, anstatt einen Parameter der *Pfadoperation-Funkti
 
 Der *Pfadoperation-Dekorator* erhält ein optionales Argument `dependencies`.
 
-Es sollte eine `list` von `Depends()` sein:
+Dieses Beispiel verwendet eine `list` von `Depends()`-Objekten.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 Diese Abhängigkeiten werden auf die gleiche Weise wie normale Abhängigkeiten ausgeführt/aufgelöst. Aber ihr Wert (falls sie einen zurückgeben) wird nicht an Ihre *Pfadoperation-Funktion* übergeben.
+
+Wenn Sie bereits `VerifiedKey = Annotated[str, Depends(verify_key)]` als Typ eines Funktionsparameters verwenden, können Sie `dependencies=[Depends(verify_token), VerifiedKey]` an den Dekorator übergeben. Sie können denselben Alias überall wiederverwenden, wo FastAPI `dependencies=` akzeptiert.
 
 /// tip | Tipp
 
