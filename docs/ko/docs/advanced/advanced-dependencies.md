@@ -109,12 +109,13 @@ SessionDep = Annotated[Session, Depends(get_session, max_concurrency=5)]
 
 * 기본값인 `scope="request"`에서는 응답이 전송된 후에 실행됩니다.
 * `scope="function"`에서는 *경로 처리 함수*가 끝난 후, 응답을 보내기 전에 실행됩니다.
+* `scope="lifespan"`에서는 애플리케이션이 종료될 때 실행됩니다. 요청들은 시작 시 생성된 값을 공유합니다. 이 방식으로 데이터베이스 풀을 공유하면서 동시 세션 수를 제한하려면, `scope="lifespan"`인 의존성이 아니라 각 요청에 세션을 제공하는 의존성에 `max_concurrency`를 설정하세요.
 
 [조기 종료와 scope](../tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope)에 대해 더 자세히 알아볼 수 있습니다.
 
 `yield`가 없는 의존성에서는 함수가 끝날 때까지만 해당 호출이 제한에 포함됩니다.
 
-WebSocket 핸들러에서 `yield`가 있는 의존성을 사용하면, 핸들러가 종료되고 의존성의 종료 코드가 끝날 때까지 제한에 포함됩니다.
+WebSocket 핸들러에서 `yield`가 있는 요청 범위 의존성을 사용하면, 핸들러가 종료되고 의존성의 종료 코드가 끝날 때까지 제한에 포함됩니다.
 
 /// note | 참고
 

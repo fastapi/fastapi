@@ -31,7 +31,7 @@ $ uv add python-multipart
 
 <dfn title="사양">사양</dfn>에서는 필드 이름이 `username` 및 `password`로 정확하게 명명되어야 하고, JSON이 아닌 폼 필드로 전송해야 합니다.
 
-`Form`을 사용하면 유효성 검사, 예제, 별칭(예: `user-name` 대신 `username`) 등을 포함하여 `Body`(및 `Query`, `Path`, `Cookie`)와 동일한 구성을 선언할 수 있습니다.
+`Form`을 사용하면 유효성 검사, 예제, 별칭(예: `username` 대신 `user-name`) 등을 포함하여 `Body`(및 `Query`, `Path`, `Cookie`)와 동일한 구성을 선언할 수 있습니다.
 
 /// note | 참고
 
@@ -58,6 +58,14 @@ $ uv add python-multipart
 HTML 폼(`<form></form>`)이 데이터를 서버로 보내는 방식은 일반적으로 해당 데이터에 대해 "특수" 인코딩을 사용하며, 이는 JSON과 다릅니다.
 
 **FastAPI**는 JSON 대신 올바른 위치에서 해당 데이터를 읽습니다.
+
+/// warning | 폼 필드의 `Json`
+
+JSON을 포함하는 폼 필드도 여전히 폼 데이터입니다. Pydantic의 `Json[Item]`으로 필드를 선언하면, **FastAPI**가 폼을 읽은 후 Pydantic이 해당 필드의 텍스트를 파싱합니다. 브라우저는 CORS 사전 요청 없이 다른 출처에서 폼을 전송할 수 있습니다.
+
+폼 필드에서 Pydantic의 `Json`이 필요한 경우는 드물며, 여기서는 사용을 권장하지 않습니다. 폼을 전송하여 데이터가 변경된다면, 애플리케이션이 사이트 간 요청 위조(CSRF)를 어떻게 방지하는지 고려하세요.
+
+///
 
 /// note | 기술 세부사항
 

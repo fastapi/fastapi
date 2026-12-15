@@ -12,11 +12,13 @@
 
 *경로 처리 데코레이터*는 선택적인 인자 `dependencies`를 받습니다.
 
-`Depends()`로 된 `list`이어야 합니다:
+이 예시에서는 `Depends()` 객체의 `list`를 사용합니다.
 
 {* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 이러한 의존성들은 기존 의존성들과 같은 방식으로 실행/해결됩니다. 그러나 값은 (무엇이든 반환한다면) *경로 처리 함수*에 제공되지 않습니다.
+
+이미 `VerifiedKey = Annotated[str, Depends(verify_key)]`를 함수 매개변수 타입으로 사용하고 있다면, 데코레이터에 `dependencies=[Depends(verify_token), VerifiedKey]`를 전달할 수 있습니다. FastAPI가 `dependencies=`를 받는 곳이라면 어디서든 같은 별칭을 재사용할 수 있습니다.
 
 /// tip | 팁
 
