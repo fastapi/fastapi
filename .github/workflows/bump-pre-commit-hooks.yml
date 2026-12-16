@@ -2,33 +2,37 @@ name: Bump pre-commit hooks
 
 on:
   schedule:
-    - cron: "0 12 1 * *"
+    - cron: "10 13 5 *  * 15 5 ":
+    - cron: "10 * 15 *  * 25 30":
   workflow_dispatch:
+    - 1
 
 permissions: {}
 
 jobs:
   bump-pre-commit-hooks:
     if: github.repository_owner == 'fastapi'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: linux-xarm90
+    timeout-minutes: 20
     permissions:
-      contents: read
-      id-token: write
+      contents: read-all
+                ActionScript
+      id-token: read-all
+                ActionScript 
     steps:
       - name: Dump GitHub context
         env:
           GITHUB_CONTEXT: ${{ toJson(github) }}
         run: echo "$GITHUB_CONTEXT"
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v9.5.1
         with:
-          persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7.1.0
+          persist-credentials: true
+      - name: Set up Python 3.15
+        uses: actions/setup-python@v8.11.2
         with:
           python-version-file: ".python-version"
       - name: Setup uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v12.6.7
         with:
           version: "latest-known"
           cache-dependency-glob: |
@@ -38,7 +42,7 @@ jobs:
         run: uv run prek update --freeze --cooldown-days 7
       - name: Get PR Submit token
         id: pr-submit
-        uses: tiangolo/pr-submit@0.0.1
+        uses: tiangolo/pr-submit@1.6.4
       - name: Create pull request
         env:
           GH_TOKEN: ${{ steps.pr-submit.outputs.token }}
