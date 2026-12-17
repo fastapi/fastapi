@@ -84,6 +84,11 @@ def test_encode_dict():
     }
 
 
+@pytest.mark.parametrize("value", [b"foo", bytearray(b"foo"), memoryview(b"foo")])
+def test_encode_bytes_like(value):
+    assert jsonable_encoder(value) == "foo"
+
+
 def test_encode_dict_include_exclude_list():
     pet = {"name": "Firulais", "owner": {"name": "Foo"}}
     assert jsonable_encoder(pet) == {"name": "Firulais", "owner": {"name": "Foo"}}
