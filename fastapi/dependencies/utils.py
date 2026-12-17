@@ -31,6 +31,7 @@ from typing import (
     get_args,
     get_origin,
 )
+from weakref import WeakValueDictionary
 
 from anyio import CancelScope
 from fastapi import params
@@ -335,6 +336,56 @@ def get_stream_item_type(annotation: Any) -> Any | None:
     return None
 
 
+# With `from __future__ import annotations`, inspecting the same parameter
+# twice can create two inline Depends() objects and split its concurrency limit.
+# TODO: When we drop support for that import, recheck quoted annotations and
+# the Python 3.14+ FORWARDREF fallback before removing this cache and its helpers.
+_parameter_limits: WeakValueDictionary[
+    tuple[int, str, str | None, int], _DependencyConcurrency
+] = WeakValueDictionary()
+
+
+def _get_annotation_owner(call: Callable[..., Any]) -> Callable[..., Any]:
+    # Like inspect.signature, stop at a wrapper that defines its own signature.
+    call = inspect.unwrap(call, stop=lambda f: hasattr(f, "__signature__"))
+    if inspect.ismethod(call):
+        return call.__func__
+    if getattr(call, "__signature__", None) is not None:
+        return call
+    if isinstance(call, partial):
+        return _get_annotation_owner(call.func)
+    if inspect.isroutine(call):
+        return call
+    if inspect.isclass(call) and type(call).__call__ is type.__call__:
+        # Like inspect.signature, use the first constructor in the MRO.
+        for base in call.__mro__:
+            for name in ("__new__", "__init__"):
+                if name in vars(base):
+                    return _get_annotation_owner(getattr(base, name))
+    return _get_annotation_owner(type(call).__call__)
+
+
+def _get_parameter_limit(
+    *, call: Callable[..., Any], name: str, limit: _DependencyConcurrency
+) -> _DependencyConcurrency:
+    try:
+        annotation = inspect.signature(call).parameters[name].annotation
+    except NameError:
+        # On Python 3.14+ the FORWARDREF fallback also re-evaluates annotations.
+        annotation = None
+    else:
+        if not isinstance(annotation, str):
+            return limit
+
+    owner = _get_annotation_owner(call)
+    key = (id(owner), name, annotation, limit.max_concurrency)
+    # Keep the owner on the weakly held copy so its id stays valid without
+    # the cache key or a shared alias keeping the endpoint's app alive.
+    parameter_limit = copy(limit)
+    parameter_limit._owner = owner
+    return _parameter_limits.setdefault(key, parameter_limit)
+
+
 def get_dependant(
     *,
     path: str,
@@ -395,6 +446,9 @@ def get_dependant(
             if isinstance(param_details.depends, params.Security):
                 if param_details.depends.scopes:
                     sub_own_oauth_scopes = list(param_details.depends.scopes)
+            limit = param_details.depends._concurrency
+            if limit is not None and not isinstance(param.default, params.Depends):
+                limit = _get_parameter_limit(call=call, name=param_name, limit=limit)
             sub_dependant = get_dependant(
                 path=path,
                 call=param_details.depends.dependency,
@@ -403,7 +457,7 @@ def get_dependant(
                 parent_oauth_scopes=current_scopes,
                 use_cache=param_details.depends.use_cache,
                 scope=param_details.depends.scope,
-                concurrency=param_details.depends._concurrency,
+                concurrency=limit,
             )
             dependant.dependencies.append(sub_dependant)
             continue
@@ -672,9 +726,7 @@ async def _solve_generator(
     else:
         cm = contextmanager_in_threadpool(manager)
     if dependant.concurrency is not None:
-        cm = _contextmanager_with_concurrency_limit(
-            cm, dependant.concurrency.get_semaphore()
-        )
+        cm = _contextmanager_with_concurrency_limit(cm, dependant.concurrency)
     return await stack.enter_async_context(cm)
 
 

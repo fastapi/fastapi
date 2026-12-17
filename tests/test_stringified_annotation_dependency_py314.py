@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, FastAPI
+from fastapi.dependencies.utils import get_dependant
 from fastapi.testclient import TestClient
 
 from .utils import needs_py314
@@ -28,3 +29,15 @@ def test_stringified_annotation():
 
     response = client.get("/")
     assert response.status_code == 200
+
+
+@needs_py314
+def test_forward_reference_preserves_concurrency_limit():
+    async def get_user(): ...
+
+    def endpoint(user: Annotated[DummyUser, Depends(get_user, max_concurrency=1)]): ...
+
+    first = get_dependant(path="/a", call=endpoint).dependencies[0]
+    second = get_dependant(path="/b", call=endpoint).dependencies[0]
+    assert first.concurrency is not None
+    assert first.concurrency is second.concurrency

@@ -15,10 +15,18 @@ from starlette.concurrency import (  # noqa
 
 _T = TypeVar("_T")
 
-# Weak keys release semaphore bookkeeping when its declaration is collected.
-_dependency_semaphores: RunVar[
-    WeakKeyDictionary["_DependencyConcurrency", Semaphore]
-] = RunVar("fastapi_dependency_semaphores")
+
+# TODO: When removing the `from __future__ import annotations` workaround in
+# _get_parameter_limit(), remove _ConcurrencyKey and _owner too. We can then
+# use _DependencyConcurrency itself as the semaphore key again.
+class _ConcurrencyKey:
+    """Shared by copies of a single Depends declaration."""
+
+
+# Weak keys release semaphore bookkeeping when the declaration is collected.
+_dependency_semaphores: RunVar[WeakKeyDictionary[_ConcurrencyKey, Semaphore]] = RunVar(
+    "fastapi_dependency_semaphores"
+)
 
 
 @asynccontextmanager
@@ -73,8 +81,11 @@ async def _asynccontextmanager_with_shielded_exit(
 
 
 class _DependencyConcurrency:
+    _owner: object = None
+
     def __init__(self, max_concurrency: int) -> None:
         self.max_concurrency = max_concurrency
+        self._key = _ConcurrencyKey()
 
     def get_semaphore(self) -> Semaphore:
         semaphores = _dependency_semaphores.get(None)
@@ -82,17 +93,18 @@ class _DependencyConcurrency:
             semaphores = WeakKeyDictionary()
             _dependency_semaphores.set(semaphores)
 
-        semaphore = semaphores.get(self)
+        semaphore = semaphores.get(self._key)
         if semaphore is None:
-            semaphore = semaphores[self] = Semaphore(self.max_concurrency)
+            semaphore = semaphores[self._key] = Semaphore(self.max_concurrency)
         return semaphore
 
 
 @asynccontextmanager
 async def _contextmanager_with_concurrency_limit(
-    cm: AbstractAsyncContextManager[_T], semaphore: Semaphore
+    cm: AbstractAsyncContextManager[_T], limit: _DependencyConcurrency
 ) -> AsyncGenerator[_T, None]:
-    async with semaphore:
+    # Keep the limit alive through cleanup, even for a temporary override.
+    async with limit.get_semaphore():
         # The wrapped generator handles cancellation-safe cleanup. Do not open
         # a cancel scope here: the dependency may own scopes that must exit first.
         async with cm as value:
