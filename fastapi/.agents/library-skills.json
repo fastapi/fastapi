@@ -1,0 +1,3 @@
+{
+  "include": ["fastapi-cloud-cli", "pydantic"]
+}
