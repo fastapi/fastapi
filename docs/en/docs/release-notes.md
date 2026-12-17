@@ -13,6 +13,7 @@ hide:
 
 ### Docs
 
+* 📝 Document how to upgrade an existing app with the FastAPI skill. PR [#16970](https://github.com/fastapi/fastapi/pull/16970) by [@tiangolo](https://github.com/tiangolo).
 * 📝 Update installation and app factory guidance in the FastAPI skill. PR [#16967](https://github.com/fastapi/fastapi/pull/16967) by [@tiangolo](https://github.com/tiangolo).
 
 ### Translations
