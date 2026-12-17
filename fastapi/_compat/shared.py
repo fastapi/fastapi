@@ -131,29 +131,38 @@ def field_annotation_is_scalar_sequence(annotation: object) -> bool:
     )
 
 
+def _unwrap_annotated(annotation: Any) -> Any:
+    while get_origin(annotation) is Annotated:
+        annotation = get_args(annotation)[0]
+    return annotation
+
+
 def is_bytes_or_nonable_bytes_annotation(annotation: Any) -> bool:
+    annotation = _unwrap_annotated(annotation)
     if lenient_issubclass(annotation, bytes):
         return True
     origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         for arg in get_args(annotation):
-            if lenient_issubclass(arg, bytes):
+            if is_bytes_or_nonable_bytes_annotation(arg):
                 return True
     return False
 
 
 def is_uploadfile_or_nonable_uploadfile_annotation(annotation: Any) -> bool:
+    annotation = _unwrap_annotated(annotation)
     if lenient_issubclass(annotation, UploadFile):
         return True
     origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         for arg in get_args(annotation):
-            if lenient_issubclass(arg, UploadFile):
+            if is_uploadfile_or_nonable_uploadfile_annotation(arg):
                 return True
     return False
 
 
 def is_bytes_sequence_annotation(annotation: Any) -> bool:
+    annotation = _unwrap_annotated(annotation)
     origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         at_least_one = False
@@ -169,6 +178,7 @@ def is_bytes_sequence_annotation(annotation: Any) -> bool:
 
 
 def is_uploadfile_sequence_annotation(annotation: Any) -> bool:
+    annotation = _unwrap_annotated(annotation)
     origin = get_origin(annotation)
     if origin is Union or origin is UnionType:
         at_least_one = False

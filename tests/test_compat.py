@@ -1,11 +1,15 @@
-from typing import Any, cast
+from typing import Annotated, Any, cast
 
 from fastapi import FastAPI, UploadFile
 from fastapi._compat import (
     Undefined,
     is_uploadfile_sequence_annotation,
 )
-from fastapi._compat.shared import is_bytes_sequence_annotation
+from fastapi._compat.shared import (
+    is_bytes_or_nonable_bytes_annotation,
+    is_bytes_sequence_annotation,
+    is_uploadfile_or_nonable_uploadfile_annotation,
+)
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
 from pydantic.fields import FieldInfo
@@ -137,4 +141,27 @@ def test_serialize_sequence_value_with_none_first_in_union():
     field = v2.ModelField(name="items", field_info=field_info)
     result = v2.serialize_sequence_value(field=field, value=["x", "y"])
     assert result == ["x", "y"]
+    assert isinstance(result, list)
+
+
+def test_nested_annotated_bytes_and_uploadfile_annotations():
+    assert is_bytes_or_nonable_bytes_annotation(Annotated[bytes, "meta"] | None)
+    assert is_uploadfile_or_nonable_uploadfile_annotation(
+        Annotated[UploadFile, "meta"] | None
+    )
+    assert is_bytes_sequence_annotation(list[Annotated[bytes, "meta"]])
+    assert is_bytes_sequence_annotation(Annotated[list[bytes], "meta"] | None)
+    assert is_uploadfile_sequence_annotation(list[Annotated[UploadFile, "meta"]])
+    assert is_uploadfile_sequence_annotation(
+        Annotated[list[UploadFile], "meta"] | None
+    )
+
+
+def test_serialize_sequence_value_with_annotated_list():
+    from fastapi._compat import v2
+
+    field_info = FieldInfo(annotation=cast(Any, Annotated[list[str], "meta"] | None))
+    field = v2.ModelField(name="items", field_info=field_info)
+    result = v2.serialize_sequence_value(field=field, value=["a", "b"])
+    assert result == ["a", "b"]
     assert isinstance(result, list)

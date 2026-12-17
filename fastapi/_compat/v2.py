@@ -391,10 +391,12 @@ def copy_field_info(*, field_info: FieldInfo, annotation: Any) -> FieldInfo:
 
 
 def serialize_sequence_value(*, field: ModelField, value: Any) -> Sequence[Any]:
-    origin_type = get_origin(field.field_info.annotation) or field.field_info.annotation
+    annotation = shared._unwrap_annotated(field.field_info.annotation)
+    origin_type = get_origin(annotation) or annotation
     if origin_type is Union or origin_type is UnionType:  # Handle optional sequences
-        union_args = get_args(field.field_info.annotation)
+        union_args = get_args(annotation)
         for union_arg in union_args:
+            union_arg = shared._unwrap_annotated(union_arg)
             if union_arg is type(None):
                 continue
             origin_type = get_origin(union_arg) or union_arg
