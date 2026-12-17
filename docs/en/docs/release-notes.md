@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.2 (2026-12-17)
+
 ### Features
 
 * ✨ Include FastAPI Cloud and Pydantic skills when available. PR [#16968](https://github.com/fastapi/fastapi/pull/16968) by [@tiangolo](https://github.com/tiangolo).
