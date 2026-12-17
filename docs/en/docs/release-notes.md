@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix `Depends(max_concurrency=...)` with postponed annotations. PR [#16974](https://github.com/fastapi/fastapi/pull/16974) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * 🔧 Remove MicroAuth from FastAPI sponsors. PR [#16973](https://github.com/fastapi/fastapi/pull/16973) by [@tiangolo](https://github.com/tiangolo).
