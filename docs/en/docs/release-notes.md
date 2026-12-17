@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Docs
+
+* 📝 Update installation and app factory guidance in the FastAPI skill. PR [#16967](https://github.com/fastapi/fastapi/pull/16967) by [@tiangolo](https://github.com/tiangolo).
+
 ### Translations
 
 * 🌐 Update translations for all languages. PR [#16954](https://github.com/fastapi/fastapi/pull/16954) by [@YuriiMotov](https://github.com/YuriiMotov).
