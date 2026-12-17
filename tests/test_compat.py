@@ -152,9 +152,7 @@ def test_nested_annotated_bytes_and_uploadfile_annotations():
     assert is_bytes_sequence_annotation(list[Annotated[bytes, "meta"]])
     assert is_bytes_sequence_annotation(Annotated[list[bytes], "meta"] | None)
     assert is_uploadfile_sequence_annotation(list[Annotated[UploadFile, "meta"]])
-    assert is_uploadfile_sequence_annotation(
-        Annotated[list[UploadFile], "meta"] | None
-    )
+    assert is_uploadfile_sequence_annotation(Annotated[list[UploadFile], "meta"] | None)
 
 
 def test_serialize_sequence_value_with_annotated_list():
