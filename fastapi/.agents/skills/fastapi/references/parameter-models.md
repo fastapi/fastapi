@@ -52,7 +52,7 @@ Shared names or aliases are validated independently by every model that declares
 
 ## Forms and unions
 
-Forms require `python-multipart`. Combine form models with other form models, individual `Form` parameters, and `File` parameters. Use `multipart/form-data` when uploading files.
+Forms require `python-multipart`, which is included in `fastapi[standard]`. Combine form models with other form models, individual `Form` parameters, and `File` parameters. Use `multipart/form-data` when uploading files.
 
 Forms also support optional unions such as `contact: Annotated[Person | Company | None, Form(discriminator="kind")] = None`. Give each model a distinct `Literal` value for `kind`. Unions can coexist with other unions, models, form fields, and files.
 

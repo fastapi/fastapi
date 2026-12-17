@@ -112,7 +112,7 @@ entrypoint = "my_app.main:app"
 
 Preserve the bind address. Uvicorn defaults to loopback and `fastapi run` defaults to `0.0.0.0`. Set `--host 127.0.0.1` for a loopback-only deployment. Keep Uvicorn when a deployment requires a Uvicorn-only option such as `--uds`. See [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/).
 
-Replace `fastapi-slim` with `fastapi` for the base package or `fastapi[standard]` for the CLI and standard extras. For the legacy `tiangolo/uvicorn-gunicorn-fastapi` image, build from an official Python image, install project dependencies, and use `CMD ["fastapi", "run"]`. Carry over the old port, worker settings, and startup steps. See [FastAPI in containers](https://fastapi.tiangolo.com/deployment/docker/#base-docker-image).
+Replace `fastapi-slim` with `fastapi[standard]` by default. Use plain `fastapi` if the user explicitly asks for just the base package. For the legacy `tiangolo/uvicorn-gunicorn-fastapi` image, build from an official Python image, install project dependencies, and use `CMD ["fastapi", "run"]`. Carry over the old port, worker settings, and startup steps. See [FastAPI in containers](https://fastapi.tiangolo.com/deployment/docker/#base-docker-image).
 
 ## Configure the server's `root_path` behind a proxy
 
