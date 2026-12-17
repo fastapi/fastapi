@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.3 (2026-12-17)
+
 ### Fixes
 
 * 🐛 Fix `Depends(max_concurrency=...)` with postponed annotations. PR [#16974](https://github.com/fastapi/fastapi/pull/16974) by [@tiangolo](https://github.com/tiangolo).
