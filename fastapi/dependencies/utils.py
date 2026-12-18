@@ -154,12 +154,21 @@ def ensure_multipart_is_installed() -> None:
 def _get_annotated_info(
     annotation: Any,
 ) -> tuple[Any, FieldInfo | params.Depends | None]:
-    if get_origin(annotation) is Annotated:
-        annotation, *metadata = get_args(annotation)
-        for item in reversed(metadata):
-            if isinstance(item, (params.Param, params.Body, params.Depends)):
-                return annotation, item
-    return annotation, None
+    found_marker: FieldInfo | params.Depends | None = None
+    while True:
+        if is_typealiastype(annotation):
+            annotation = annotation.__value__
+            continue
+        if get_origin(annotation) is Annotated:
+            annotation, *metadata = get_args(annotation)
+            if found_marker is None:
+                for item in reversed(metadata):
+                    if isinstance(item, (params.Param, params.Body, params.Depends)):
+                        found_marker = item
+                        break
+            continue
+        break
+    return annotation, found_marker
 
 
 def _resolve_depends(depends: params.Depends, annotation: Any) -> params.Depends:
