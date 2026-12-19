@@ -87,6 +87,13 @@ def test_encode_dict():
     }
 
 
+@pytest.mark.parametrize(
+    ("include", "expected"), [(None, {"name": "Fido"}), (set(), {})]
+)
+def test_encode_dict_include_none_vs_empty(include, expected):
+    assert jsonable_encoder({"name": "Fido"}, include=include) == expected
+
+
 def test_encode_dict_include_exclude_list():
     pet = {"name": "Firulais", "owner": {"name": "Foo"}}
     assert jsonable_encoder(pet) == {"name": "Firulais", "owner": {"name": "Foo"}}
