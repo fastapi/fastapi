@@ -19,7 +19,7 @@ def test():
         os.remove(log)  # pragma: no cover
     response = client.post("/send-notification/foo@example.com")
     assert response.status_code == 200, response.text
-    assert response.json() == {"message": "Notification sent in the background"}
+    assert response.json() == {"message": "Notification scheduled"}
     with open("./log.txt") as f:
         assert "notification for foo@example.com" in f.read()
 
@@ -35,5 +35,5 @@ def test_a_failing_task_is_logged_and_leaves_the_response_alone(caplog):
             response = client.post("/send-notification/foo@example.com")
 
     assert response.status_code == 200, response.text
-    assert response.json() == {"message": "Notification sent in the background"}
+    assert response.json() == {"message": "Notification scheduled"}
     assert "Could not send the notification to foo@example.com" in caplog.text

@@ -15,11 +15,11 @@ def send_notification(email: str):
 
 
 def write_notification(email: str):
-    with open("log.txt", mode="w") as email_file:
-        email_file.write(f"notification for {email}")
+    with open("log.txt", mode="a", encoding="utf-8") as email_file:
+        email_file.write(f"notification for {email}\n")
 
 
 @app.post("/send-notification/{email}")
 async def send_notification_endpoint(email: str, background_tasks: BackgroundTasks):
     background_tasks.add_task(send_notification, email)
-    return {"message": "Notification sent in the background"}
+    return {"message": "Notification scheduled"}
