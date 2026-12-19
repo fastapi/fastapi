@@ -3,8 +3,6 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/add-to-project.yml':
-        - 'actions/add-to-project@v2.0.1'
     '.github/workflows/build-docs.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
@@ -86,11 +84,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'zizmorcore/zizmor-action@v0.9.2'
 dependencies:
-    'actions/add-to-project@v2.0.1':
-        ref: 'v2.0.1'
-        commit: 'sha1-f2c1f1fa649a891be84948ea89b5dfba1526ef05'
-        owner_id: 44036562
-        repo_id: 454132203
     'actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7':
         ref: 'v5.0.4'
         commit: 'sha1-668228422ae6a00e4ad889ee87cd7109ec5666a7'
