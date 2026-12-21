@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Exclude route caches from `repr()` and equality for included routers. PR [#16990](https://github.com/fastapi/fastapi/pull/16990) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * ✅ Fix telemetry tests with OpenTelemetry 1.46. PR [#16991](https://github.com/fastapi/fastapi/pull/16991) by [@tiangolo](https://github.com/tiangolo).
