@@ -987,6 +987,25 @@ async def test_included_unknown_route_is_ignored_and_can_return_default_404():
     assert messages[0]["status"] == 404
 
 
+def test_included_router_repr_and_equality_ignore_route_caches(tmp_path):
+    child = APIRouter()
+    child.frontend("/", directory=tmp_path)
+    parent = APIRouter()
+    parent.include_router(child)
+    app = FastAPI()
+    app.include_router(parent)
+    app.include_router(parent)
+    first, second = app.routes[-2:]
+    assert isinstance(first, _IncludedRouter)
+    assert first == second
+    before = repr(first)
+
+    assert first.effective_candidates()
+    assert first.effective_low_priority_routes()
+    assert repr(first) == before
+    assert first == second
+
+
 def test_included_router_candidate_cache_is_thread_safe():
     router = APIRouter()
     route_count = 120
