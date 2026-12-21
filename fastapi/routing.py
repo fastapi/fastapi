@@ -1726,13 +1726,17 @@ class _IncludedRouter(BaseRoute):
         default_factory=threading.Lock, repr=False, compare=False
     )
     _effective_candidates: list["_EffectiveRouteContext | _IncludedRouter"] = field(
-        default_factory=list
+        default_factory=list, repr=False, compare=False
     )
-    _effective_candidates_version: int | None = None
+    _effective_candidates_version: int | None = field(
+        default=None, repr=False, compare=False
+    )
     _effective_low_priority_routes: list["_EffectiveRouteContext"] = field(
-        default_factory=list
+        default_factory=list, repr=False, compare=False
     )
-    _effective_low_priority_routes_version: int | None = None
+    _effective_low_priority_routes_version: int | None = field(
+        default=None, repr=False, compare=False
+    )
 
     def effective_candidates(self) -> list["_EffectiveRouteContext | _IncludedRouter"]:
         routes_version = self.original_router._get_routes_version()
