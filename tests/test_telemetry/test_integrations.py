@@ -190,11 +190,6 @@ def test_current_sentry(sampling):
     import sentry_sdk
     from fastapi import FastAPI, HTTPException, WebSocket
     from fastapi.testclient import TestClient
-    from opentelemetry.sdk._logs import LoggerProvider
-    from opentelemetry.sdk._logs.export import (
-        InMemoryLogRecordExporter,
-        SimpleLogRecordProcessor,
-    )
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
@@ -203,6 +198,12 @@ def test_current_sentry(sampling):
     from sentry_sdk.integrations.fastapi import FastApiIntegration
     from sentry_sdk.integrations.starlette import StarletteIntegration
     from sentry_sdk.transport import Transport
+
+    from ._logs import (
+        InMemoryLogRecordExporter,
+        LoggerProvider,
+        SimpleLogRecordProcessor,
+    )
 
     if sentry_sdk.VERSION.startswith("2."):
         trace_item_type = "transaction"

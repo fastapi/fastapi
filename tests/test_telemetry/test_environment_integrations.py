@@ -25,7 +25,7 @@ def test_environment_export_with_existing_integrations(mode):
     from fastapi import FastAPI
     from fastapi.telemetry import TelemetryConfig, _runtime
     from fastapi.testclient import TestClient
-    from opentelemetry import _logs, metrics, trace
+    from opentelemetry import metrics, trace
     from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
         ExportLogsServiceRequest,
     )
@@ -36,17 +36,19 @@ def test_environment_export_with_existing_integrations(mode):
         ExportTraceServiceRequest,
     )
     from opentelemetry.proto.trace.v1.trace_pb2 import Span
-    from opentelemetry.sdk._logs import LoggerProvider
-    from opentelemetry.sdk._logs.export import (
-        InMemoryLogRecordExporter,
-        SimpleLogRecordProcessor,
-    )
     from opentelemetry.sdk.metrics import MeterProvider
     from opentelemetry.sdk.metrics.export import InMemoryMetricReader
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
         InMemorySpanExporter,
+    )
+
+    from ._logs import (
+        InMemoryLogRecordExporter,
+        LoggerProvider,
+        SimpleLogRecordProcessor,
+        api_logs,
     )
 
     with otlp_collector() as (base, received):
@@ -71,7 +73,7 @@ def test_environment_export_with_existing_integrations(mode):
             if mode == "global":
                 trace.set_tracer_provider(tp)
                 metrics.set_meter_provider(mp)
-                _logs.set_logger_provider(lp)
+                api_logs.set_logger_provider(lp)
             else:
                 settings = {
                     "tracer_provider": tp,

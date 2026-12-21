@@ -10,15 +10,17 @@ from fastapi.telemetry import get_telemetry_data
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from opentelemetry import baggage, context
-from opentelemetry._logs import SeverityNumber
-from opentelemetry.sdk._logs import LoggerProvider, LogRecordProcessor
-from opentelemetry.sdk._logs.export import (
-    InMemoryLogRecordExporter,
-    SimpleLogRecordProcessor,
-)
 from pydantic import BaseModel
 from starlette.websockets import WebSocketDisconnect
 
+from ._logs import (
+    InMemoryLogRecordExporter,
+    LoggerProvider,
+    LogRecordProcessor,
+    OTLPLogExporter,
+    SeverityNumber,
+    SimpleLogRecordProcessor,
+)
 from ._otlp import otlp_collector
 from .conftest import metric_points, server_spans
 
@@ -270,7 +272,7 @@ def test_validation_data_without_tracing(invalid_json, logging):
             assert data.body == ("{" if invalid_json else {"amount": "private-input"})
             observed.append(record.context)
 
-        def shutdown(self):
+        def shutdown(self, timeout_millis=30000):
             pass
 
         def force_flush(self, timeout_millis=30000):
@@ -319,7 +321,6 @@ def test_validation_data_without_tracing(invalid_json, logging):
 
 
 def test_request_objects_are_not_exported():
-    from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
         ExportLogsServiceRequest,

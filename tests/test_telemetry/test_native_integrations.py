@@ -12,15 +12,16 @@ def test_logfire_native_spans_and_exception_logs():
     from fastapi.telemetry import get_telemetry_data
     from fastapi.testclient import TestClient
     from opentelemetry import trace
-    from opentelemetry.sdk._logs import LogRecordProcessor
-    from opentelemetry.sdk._logs.export import (
-        InMemoryLogRecordExporter,
-        SimpleLogRecordProcessor,
-    )
     from opentelemetry.sdk.trace import SpanProcessor
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
         InMemorySpanExporter,
+    )
+
+    from ._logs import (
+        InMemoryLogRecordExporter,
+        LogRecordProcessor,
+        SimpleLogRecordProcessor,
     )
 
     original = (
@@ -66,7 +67,7 @@ def test_logfire_native_spans_and_exception_logs():
                 error["type"] for error in data.errors
             )
 
-        def shutdown(self):
+        def shutdown(self, timeout_millis=30000):
             pass
 
         def force_flush(self, timeout_millis=30000):
@@ -183,7 +184,6 @@ def test_sentry_standard_log_processor(sampled):
     from fastapi.telemetry import get_telemetry_data
     from fastapi.testclient import TestClient
     from opentelemetry import trace
-    from opentelemetry.sdk._logs import LoggerProvider, LogRecordProcessor
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
@@ -192,6 +192,8 @@ def test_sentry_standard_log_processor(sampled):
     from opentelemetry.sdk.trace.sampling import ALWAYS_OFF, ALWAYS_ON
     from sentry_sdk.integrations.otlp import OTLPIntegration
     from sentry_sdk.transport import Transport
+
+    from ._logs import LoggerProvider, LogRecordProcessor
 
     original = (
         routing.get_websocket_app,
@@ -233,7 +235,7 @@ def test_sentry_standard_log_processor(sampled):
                     scope.add_event_processor(enrich)
                     sentry_sdk.capture_exception(log_record.log_record.exception)
 
-        def shutdown(self):
+        def shutdown(self, timeout_millis=30000):
             pass
 
         def force_flush(self, timeout_millis=30000):

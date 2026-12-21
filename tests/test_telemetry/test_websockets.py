@@ -3,12 +3,11 @@ from fastapi import APIRouter, Depends, FastAPI, WebSocket, WebSocketException
 from fastapi.telemetry import get_telemetry_data
 from fastapi.testclient import TestClient
 from opentelemetry import context
-from opentelemetry._logs import SeverityNumber
-from opentelemetry.sdk._logs import LogRecordProcessor
 from opentelemetry.sdk.trace.sampling import ALWAYS_OFF
 from opentelemetry.trace import StatusCode
 from starlette.websockets import WebSocketDisconnect
 
+from ._logs import LogRecordProcessor, SeverityNumber
 from .conftest import server_spans
 
 
@@ -177,7 +176,7 @@ def test_validation_data(telemetry, logs, tracing):
             assert data.errors[0]["input"] == "private-invalid-input"
             observed.append(log_record.log_record.context)
 
-        def shutdown(self):
+        def shutdown(self, timeout_millis=30000):
             pass
 
         def force_flush(self, timeout_millis=30000):
