@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.4 (2026-12-21)
+
 ### Fixes
 
 * 🐛 Exclude route caches from `repr()` and equality for included routers. PR [#16990](https://github.com/fastapi/fastapi/pull/16990) by [@tiangolo](https://github.com/tiangolo).
