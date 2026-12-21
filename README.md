@@ -365,7 +365,7 @@ item: Item
     * Forms.
     * Files.
 * <dfn title="also known as: serialization, parsing, marshalling">Conversion</dfn> of output data: converting from Python data and types to network data (as JSON):
-    * Convert Python types (`str`, `int`, `float`, `bool`, `list`, etc).
+    * Convert Python types (`str`, `int`, `float`, `bool`, `list`, etc.).
     * `datetime` objects.
     * `UUID` objects.
     * Database models.
@@ -498,7 +498,7 @@ Used by Starlette:
 
 * [`httpx2`](https://pydantic.dev/docs/httpx2/) (or `httpx`) - Used by the `TestClient`.
 * [`jinja2`](https://jinja.palletsprojects.com) - Required if you want to use the default template configuration.
-* [`python-multipart`](https://github.com/Kludex/python-multipart) - Required if you want to support form <dfn title="converting the string that comes from an HTTP request into Python data">"parsing"</dfn>, with `request.form()`.
+* [`python-multipart`](https://github.com/Kludex/python-multipart) - Required if you want to support form <dfn title="converting the string that comes from an HTTP request into Python data">"parsing"</dfn>, with `request.form()`).
 
 Used by FastAPI:
 
