@@ -3,9 +3,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.testclient import TestClient
 from opentelemetry import trace
-from opentelemetry._logs import NoOpLoggerProvider, SeverityNumber
 from opentelemetry.sdk.trace.sampling import ALWAYS_OFF
 
+from ._logs import NoOpLoggerProvider, SeverityNumber
 from .conftest import metric_points, server_spans
 
 

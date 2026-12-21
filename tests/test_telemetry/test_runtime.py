@@ -33,7 +33,7 @@ def test_real_otlp_export_and_repeated_lifespans(base_path, configuration):
     from fastapi import FastAPI
     from fastapi.telemetry import _runtime
     from fastapi.testclient import TestClient
-    from opentelemetry import _logs, trace
+    from opentelemetry import trace
     from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import (
         ExportLogsServiceRequest,
     )
@@ -44,6 +44,8 @@ def test_real_otlp_export_and_repeated_lifespans(base_path, configuration):
         ExportTraceServiceRequest,
     )
     from opentelemetry.proto.trace.v1.trace_pb2 import Span
+
+    from ._logs import api_logs
 
     with otlp_collector() as (base, received):
         prefix = base_path.rstrip("/")
@@ -71,7 +73,7 @@ def test_real_otlp_export_and_repeated_lifespans(base_path, configuration):
 
         @app.get("/items/{value}")
         def endpoint(value: int):
-            _logs.get_logger("test").emit(body="request processed")
+            api_logs.get_logger("test").emit(body="request processed")
             return value
 
         try:
@@ -364,8 +366,7 @@ def test_external_globals_are_unchanged_when_auto_configuration_is_disabled(
     from fastapi import FastAPI
     from fastapi.telemetry import _runtime
     from fastapi.testclient import TestClient
-    from opentelemetry import _logs, metrics, trace
-    from opentelemetry.sdk._logs import LoggerProvider
+    from opentelemetry import metrics, trace
     from opentelemetry.sdk.metrics import MeterProvider
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import SimpleSpanProcessor
@@ -373,12 +374,14 @@ def test_external_globals_are_unchanged_when_auto_configuration_is_disabled(
         InMemorySpanExporter,
     )
 
+    from ._logs import LoggerProvider, api_logs
+
     exporter = InMemorySpanExporter()
     tp = TracerProvider()
     tp.add_span_processor(SimpleSpanProcessor(exporter))
     mp = MeterProvider()
     lp = LoggerProvider()
-    _logs.set_logger_provider(lp)
+    api_logs.set_logger_provider(lp)
     trace.set_tracer_provider(tp)
     metrics.set_meter_provider(mp)
     for _ in range(2):
@@ -386,7 +389,7 @@ def test_external_globals_are_unchanged_when_auto_configuration_is_disabled(
             client.get("/")
     assert trace.get_tracer_provider() is tp
     assert metrics.get_meter_provider() is mp
-    assert _logs.get_logger_provider() is lp
+    assert api_logs.get_logger_provider() is lp
     assert not _runtime._owned
     assert len(exporter.get_finished_spans()) == 2
 
@@ -477,17 +480,18 @@ def test_registration_provider_prefers_public_metric_reader(monkeypatch):
 
 @pytest.mark.parametrize("wrapped_meter", [False, True])
 def test_concurrent_provider_owner_wins(monkeypatch, wrapped_meter):
-    from opentelemetry import _logs, metrics, trace
-    from opentelemetry.sdk import _logs as sdk_logs
+    from opentelemetry import metrics, trace
     from opentelemetry.sdk import metrics as sdk_metrics
     from opentelemetry.sdk import trace as sdk_trace
+
+    from ._logs import api_logs, sdk_logs
 
     stopped = []
     winners = []
     for name, api, sdk, cls_name in [
         ("tracer", trace, sdk_trace, "TracerProvider"),
         ("meter", metrics, sdk_metrics, "MeterProvider"),
-        ("logger", _logs, sdk_logs, "LoggerProvider"),
+        ("logger", api_logs, sdk_logs, "LoggerProvider"),
     ]:
         original = getattr(sdk, cls_name)
         winner = original(shutdown_on_exit=False)
@@ -635,9 +639,10 @@ def test_real_otlp_exception_export_without_traces_or_metrics():
 def test_unsupported_provider_warns_without_preventing_startup(
     monkeypatch, caplog, name
 ):
-    from opentelemetry._logs import NoOpLoggerProvider
     from opentelemetry.metrics import NoOpMeterProvider
     from opentelemetry.trace import NoOpTracerProvider
+
+    from ._logs import NoOpLoggerProvider
 
     signal, provider = {
         "tracer": ("TRACES", NoOpTracerProvider),
