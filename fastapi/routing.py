@@ -1873,12 +1873,15 @@ class _IncludedRouter(BaseRoute):
     def _match(
         self, scope: Scope
     ) -> tuple[Match, Scope, BaseRoute | None, _EffectiveRouteContext | None]:
-        # Every route in this router is registered under the include prefix, so a
-        # path that does not start with the prefix's literal head cannot match any
-        # of them, and the whole subtree can be skipped. The prefix may contain
-        # path params, so only the part before the first one is literal.
-        literal_prefix = self.include_context.prefix.split("{", 1)[0]
-        if literal_prefix and not get_route_path(scope).startswith(literal_prefix):
+        path = get_route_path(scope)
+        prefix, separator, _ = self.include_context.prefix.partition("{")
+        if prefix and not path.startswith(prefix):
+            return Match.NONE, {}, None, None
+        # Only a fully literal include prefix gives us a fixed offset for the
+        # prefix shared by the router's own paths.
+        if not separator and not path.startswith(
+            self.original_router._get_routes_prefix(), len(prefix)
+        ):
             return Match.NONE, {}, None, None
         partial: tuple[Scope, BaseRoute, _EffectiveRouteContext | None] | None = None
         for candidate in self.effective_candidates():
@@ -1982,6 +1985,31 @@ class _IncludedRouter(BaseRoute):
             except routing.NoMatchFound:
                 pass
         raise routing.NoMatchFound(name, path_params)
+
+
+def _common_route_prefix(routes: Sequence[BaseRoute]) -> str:
+    paths: list[str] = []
+    for route in routes:
+        if isinstance(route, APIRoute) and type(route).matches is not APIRoute.matches:
+            # A custom matcher may accept paths outside its declared path.
+            return ""
+        if isinstance(route, _IncludedRouter):
+            # This prefix stays valid even when the child adds routes.
+            path = route.include_context.prefix
+        else:
+            path = getattr(route, "path", "")
+        if not isinstance(path, str) or not path:
+            return ""
+        paths.append(path)
+
+    # The lexicographically first and last paths share exactly the prefix
+    # common to all paths. Stop at the first path parameter.
+    first = min(paths, default="")
+    last = max(paths, default="")
+    for i, (a, b) in enumerate(zip(first, last, strict=False)):
+        if a == "{" or a != b:
+            return first[:i]
+    return first
 
 
 def _iter_included_route_candidates(routes: Sequence[BaseRoute]) -> Iterator[BaseRoute]:
@@ -2764,6 +2792,7 @@ class APIRouter(routing.Router):
         self.strict_content_type = strict_content_type
         self.max_body_size = max_body_size
         self._routes_version = 0
+        self._routes_prefix: tuple[int, str] | None = None
         self._low_priority_routes: list[BaseRoute] = []
         self._frontend_routes: _FrontendRouteGroup | None = None
 
@@ -2805,6 +2834,17 @@ class APIRouter(routing.Router):
 
     def _mark_routes_changed(self) -> None:
         self._routes_version += 1
+        self._routes_prefix = None
+
+    def _get_routes_prefix(self) -> str:
+        # Starlette's mount() and host() can also append routes directly.
+        count = len(self.routes)
+        cached = self._routes_prefix
+        if cached is not None and cached[0] == count:
+            return cached[1]
+        prefix = _common_route_prefix(self.routes)
+        self._routes_prefix = count, prefix
+        return prefix
 
     def _get_routes_version(self, seen: set[int] | None = None) -> int:
         if seen is None:
