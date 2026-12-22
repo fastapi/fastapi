@@ -122,7 +122,7 @@ Il affichera un JSON commençant par quelque chose comme :
 
 ```JSON
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     "info": {
         "title": "FastAPI",
         "version": "0.1.0"

@@ -146,7 +146,7 @@ L'interface de documents doit également indiquer dans le schéma OpenAPI que ce
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Plus d'éléments ici
     "servers": [
         {
@@ -377,7 +377,7 @@ Générera un schéma OpenAPI comme :
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Plus d'éléments ici
     "servers": [
         {

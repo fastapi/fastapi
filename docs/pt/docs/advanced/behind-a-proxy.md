@@ -146,7 +146,7 @@ A interface de documentação também precisaria do OpenAPI schema para declarar
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Mais coisas aqui
     "servers": [
         {
@@ -377,7 +377,7 @@ Gerará um OpenAPI schema como:
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Mais coisas aqui
     "servers": [
         {

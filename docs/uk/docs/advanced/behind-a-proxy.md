@@ -146,7 +146,7 @@ IP `0.0.0.0` зазвичай означає, що програма слухає
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Ще дещо тут
     "servers": [
         {
@@ -377,7 +377,7 @@ $ uv run fastapi run main.py --forwarded-allow-ips="*" --root-path /api/v1
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Ще дещо тут
     "servers": [
         {

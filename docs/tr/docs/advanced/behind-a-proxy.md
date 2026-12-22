@@ -146,7 +146,7 @@ Docs UI'nin, bu API `server`'ının (proxy arkasında) `/api/v1` altında bulund
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Burada daha fazla şey var
     "servers": [
         {
@@ -377,7 +377,7 @@ Ancak başka alternatif `servers` da sağlayabilirsiniz; örneğin *aynı* docs 
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Burada daha fazla şey var
     "servers": [
         {

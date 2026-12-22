@@ -146,7 +146,7 @@ IP `0.0.0.0`은 보통 해당 머신/서버에서 사용 가능한 모든 IP에�
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // 여기에 다른 내용이 더 있습니다
     "servers": [
         {
@@ -377,7 +377,7 @@ $ uv run fastapi run main.py --forwarded-allow-ips="*" --root-path /api/v1
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // 여기에 다른 내용이 더 있습니다
     "servers": [
         {

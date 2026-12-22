@@ -122,7 +122,7 @@ OpenAPI आपकी API के लिए API schema define करता है�
 
 ```JSON
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     "info": {
         "title": "FastAPI",
         "version": "0.1.0"

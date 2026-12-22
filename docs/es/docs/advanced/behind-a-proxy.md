@@ -146,7 +146,7 @@ La UI de la documentación también necesitaría el esquema de OpenAPI para decl
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Más cosas aquí
     "servers": [
         {
@@ -377,7 +377,7 @@ Generará un esquema de OpenAPI como:
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Más cosas aquí
     "servers": [
         {

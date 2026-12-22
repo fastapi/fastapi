@@ -123,7 +123,7 @@ Bunu doğrudan şuradan görebilirsiniz: [http://127.0.0.1:8000/openapi.json](ht
 
 ```JSON
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     "info": {
         "title": "FastAPI",
         "version": "0.1.0"

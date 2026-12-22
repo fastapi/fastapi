@@ -146,7 +146,7 @@ Die Benutzeroberfläche der Dokumentation würde auch benötigen, dass das OpenA
 
 ```JSON hl_lines="4-8"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Hier mehr Einstellungen
     "servers": [
         {
@@ -377,7 +377,7 @@ Erzeugt ein OpenAPI-Schema, wie:
 
 ```JSON hl_lines="5-7"
 {
-    "openapi": "3.1.0",
+    "openapi": "3.2.0",
     // Hier mehr Einstellungen
     "servers": [
         {
