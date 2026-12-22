@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Refactors
+
+* ⚡️ Skip included routers whose prefix cannot match the request path. PR [#16159](https://github.com/fastapi/fastapi/pull/16159) by [@Kludex](https://github.com/Kludex).
+
 ### Internal
 
 * 👷 Add routing benchmarks. PR [#16999](https://github.com/fastapi/fastapi/pull/16999) by [@tiangolo](https://github.com/tiangolo).
