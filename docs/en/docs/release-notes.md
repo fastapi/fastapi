@@ -14,6 +14,7 @@ hide:
 
 ### Internal
 
+* 👷 Add routing benchmarks for dynamic prefixes. PR [#17001](https://github.com/fastapi/fastapi/pull/17001) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Add routing benchmarks. PR [#16999](https://github.com/fastapi/fastapi/pull/16999) by [@tiangolo](https://github.com/tiangolo).
 
 ## 0.168.4 (2026-12-21)
