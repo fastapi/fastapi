@@ -120,6 +120,7 @@ def test_routing(
         assert benchmark(request) == expected
 
 
+@pytest.mark.timeout(60)
 @pytest.mark.parametrize("layout", PREFIX_LAYOUTS)
 def test_first_request(benchmark, layout: str) -> None:
     # Each round needs fresh route caches. Keep registration outside the measurement.
