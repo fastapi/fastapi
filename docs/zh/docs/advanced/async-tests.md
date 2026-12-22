@@ -32,11 +32,11 @@
 
 文件 `main.py` 将包含:
 
-{* ../../docs_src/async_tests/app_a_py310/main.py *}
+{* ../../docs_src/async_tests/app_a/main.py *}
 
 文件 `test_main.py` 将包含针对 `main.py` 的测试，现在它可能看起来如下：
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py *}
+{* ../../docs_src/async_tests/app_a/test_main.py *}
 
 ## 运行测试 { #run-it }
 
@@ -45,7 +45,7 @@
 <div class="termy">
 
 ```console
-$ pytest
+$ uv run pytest
 
 ---> 100%
 ```
@@ -56,7 +56,7 @@ $ pytest
 
 这个标记 `@pytest.mark.anyio` 会告诉 pytest 该测试函数应该被异步调用：
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py hl[7] *}
+{* ../../docs_src/async_tests/app_a/test_main.py hl[7] *}
 
 /// tip | 提示
 
@@ -66,12 +66,12 @@ $ pytest
 
 我们现在可以使用应用程序创建一个 `AsyncClient` ，并使用 `await` 向其发送异步请求。
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py hl[9:12] *}
+{* ../../docs_src/async_tests/app_a/test_main.py hl[9:12] *}
 
 这相当于：
 
 ```Python
-response = client.get('/')
+response = client.get("/")
 ```
 
 ...我们曾经通过它向 `TestClient` 发出请求。
@@ -84,7 +84,7 @@ response = client.get('/')
 
 /// warning | 警告
 
-如果您的应用程序依赖于生命周期事件， `AsyncClient` 将不会触发这些事件。为了确保它们被触发，请使用 [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage) 中的 `LifespanManager` 。
+如果您的应用程序需要执行启动和关闭逻辑，请在 `AsyncClient` 代码块外层使用 `async with LifespanManager(app) as manager`。将 `ASGITransport(app=manager.app)` 传给客户端，以便请求可以使用启动时创建的资源。请参阅 [asgi-lifespan 测试示例](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing)。
 
 ///
 
@@ -94,6 +94,6 @@ response = client.get('/')
 
 /// tip | 提示
 
-如果您在测试程序中集成异步函数调用的时候遇到一个 `RuntimeError: Task attached to a different loop` 的报错（例如，使用 [MongoDB 的 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 时），请记住，只能在异步函数中实例化需要事件循环的对象，例如在 `@app.on_event("startup")` 回调中初始化。
+如果您在测试程序中集成异步函数调用的时候遇到一个 `RuntimeError: Task attached to a different loop` 的报错（例如，使用 [MongoDB 的 MotorClient](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop) 时），请记住，要在异步函数中实例化需要事件循环的对象。对于跨请求共享的资源，请在异步的[生命周期依赖项](lifespan.md#share-an-http-client-across-requests)中创建它。
 
 ///

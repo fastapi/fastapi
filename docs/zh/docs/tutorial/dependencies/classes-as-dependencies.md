@@ -6,7 +6,7 @@
 
 在前面的例子中, 我们从依赖项 ("可依赖对象") 中返回了一个 `dict`:
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[9] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[9] *}
 
 但是后面我们在路径操作函数的参数 `commons` 中得到了一个 `dict`。
 
@@ -69,15 +69,15 @@ fluffy = Cat(name="Mr Fluffy")
 
 所以，我们可以将上面的依赖项 "可依赖对象" `common_parameters` 更改为类 `CommonQueryParams`:
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[11:15] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[11:15] *}
 
 注意用于创建类实例的 `__init__` 方法：
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[12] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[12] *}
 
 ...它与我们以前的 `common_parameters` 具有相同的参数：
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[8] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[8] *}
 
 这些参数就是 **FastAPI** 用来 "处理" 依赖项的。
 
@@ -93,7 +93,7 @@ fluffy = Cat(name="Mr Fluffy")
 
 现在，你可以使用这个类来声明你的依赖项了。
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[19] *}
 
 **FastAPI** 调用 `CommonQueryParams` 类。这将创建该类的一个 "实例"，该实例将作为参数 `commons` 被传递给你的函数。
 
@@ -101,7 +101,7 @@ fluffy = Cat(name="Mr Fluffy")
 
 注意，我们在上面的代码中编写了两次`CommonQueryParams`：
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -109,7 +109,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -137,7 +137,7 @@ FastAPI 将从依赖项中提取声明的参数，这才是 FastAPI 实际调用
 
 在本例中，第一个 `CommonQueryParams` ：
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, ...
@@ -145,7 +145,7 @@ commons: Annotated[CommonQueryParams, ...
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -163,7 +163,7 @@ commons: CommonQueryParams ...
 
 你实际上可以只这样编写:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[Any, Depends(CommonQueryParams)]
@@ -171,7 +171,7 @@ commons: Annotated[Any, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -185,9 +185,9 @@ commons = Depends(CommonQueryParams)
 
 ////
 
-..就像:
+...就像:
 
-{* ../../docs_src/dependencies/tutorial003_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial003.py hl[19] *}
 
 但是声明类型是被鼓励的，因为那样你的编辑器就会知道将传递什么作为参数 `commons` ，然后它可以帮助你完成代码，类型检查，等等：
 
@@ -197,7 +197,7 @@ commons = Depends(CommonQueryParams)
 
 但是你可以看到，我们在这里有一些代码重复了，编写了`CommonQueryParams`两次：
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -205,7 +205,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -225,7 +225,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 不是写成这样：
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -233,7 +233,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -249,7 +249,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 ...而是这样写:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends()]
@@ -257,7 +257,7 @@ commons: Annotated[CommonQueryParams, Depends()]
 
 ////
 
-//// tab | Python 3.10+ 未使用 Annotated
+//// tab | Python 未使用 Annotated
 
 /// tip | 提示
 
@@ -271,11 +271,11 @@ commons: CommonQueryParams = Depends()
 
 ////
 
-你声明依赖项作为参数的类型，并使用 `Depends()` 作为该函数的参数的 "默认" 值(在 `=` 之后)，而在 `Depends()` 中没有任何参数，而不是在 `Depends(CommonQueryParams)` 中*再次*编写完整的类。
+你声明依赖项作为参数的类型，并使用不带任何参数的 `Depends()`，而不必在 `Depends(CommonQueryParams)` 中*再次*编写完整的类。
 
 同样的例子看起来像这样：
 
-{* ../../docs_src/dependencies/tutorial004_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial004.py hl[19] *}
 
 ... **FastAPI** 会知道怎么处理。
 

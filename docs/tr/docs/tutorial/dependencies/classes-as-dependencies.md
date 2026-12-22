@@ -6,7 +6,7 @@
 
 Önceki örnekte, dependency'mizden ("dependable") bir `dict` döndürüyorduk:
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[9] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[9] *}
 
 Ama sonra *path operation function* içindeki `commons` parametresinde bir `dict` alıyoruz.
 
@@ -69,15 +69,15 @@ Bu, hiç parametresi olmayan callable'lar için de geçerlidir. Tıpkı hiç par
 
 O zaman yukarıdaki `common_parameters` adlı "dependable" dependency'sini `CommonQueryParams` class'ına çevirebiliriz:
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[11:15] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[11:15] *}
 
 Class instance'ını oluşturmak için kullanılan `__init__` metoduna dikkat edin:
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[12] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[12] *}
 
 ...bizim önceki `common_parameters` ile aynı parametrelere sahip:
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[8] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[8] *}
 
 Bu parametreler, dependency'yi "çözmek" için **FastAPI**'nin kullanacağı şeylerdir.
 
@@ -93,7 +93,7 @@ Her iki durumda da veriler dönüştürülecek, doğrulanacak, OpenAPI şemasın
 
 Artık bu class'ı kullanarak dependency'nizi tanımlayabilirsiniz.
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[19] *}
 
 **FastAPI**, `CommonQueryParams` class'ını çağırır. Bu, o class'ın bir "instance"ını oluşturur ve bu instance, sizin function'ınıza `commons` parametresi olarak geçirilir.
 
@@ -101,7 +101,7 @@ Artık bu class'ı kullanarak dependency'nizi tanımlayabilirsiniz.
 
 Yukarıdaki kodda `CommonQueryParams`'ı iki kez yazdığımıza dikkat edin:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -109,7 +109,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -137,7 +137,7 @@ FastAPI tanımlanan parametreleri buradan çıkarır ve aslında çağıracağı
 
 Bu durumda, şuradaki ilk `CommonQueryParams`:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, ...
@@ -145,7 +145,7 @@ commons: Annotated[CommonQueryParams, ...
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -163,7 +163,7 @@ commons: CommonQueryParams ...
 
 Hatta şunu bile yazabilirsiniz:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[Any, Depends(CommonQueryParams)]
@@ -171,7 +171,7 @@ commons: Annotated[Any, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -187,7 +187,7 @@ commons = Depends(CommonQueryParams)
 
 ...şu örnekte olduğu gibi:
 
-{* ../../docs_src/dependencies/tutorial003_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial003.py hl[19] *}
 
 Ancak type'ı belirtmeniz önerilir; böylece editor'ünüz `commons` parametresine ne geçirileceğini bilir ve size code completion, type check'leri vb. konularda yardımcı olur:
 
@@ -197,7 +197,7 @@ Ancak type'ı belirtmeniz önerilir; böylece editor'ünüz `commons` parametres
 
 Ama burada bir miktar kod tekrarımız olduğunu görüyorsunuz; `CommonQueryParams`'ı iki kez yazıyoruz:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -205,7 +205,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -225,7 +225,7 @@ Bu özel durumlarda şunu yapabilirsiniz:
 
 Şunu yazmak yerine:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -233,7 +233,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -249,7 +249,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 ...şunu yazarsınız:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends()]
@@ -257,7 +257,7 @@ commons: Annotated[CommonQueryParams, Depends()]
 
 ////
 
-//// tab | Python 3.10+ Annotated Olmadan
+//// tab | Python Annotated Olmadan
 
 /// tip | İpucu
 
@@ -275,7 +275,7 @@ Dependency'yi parametrenin type'ı olarak tanımlarsınız ve `Depends(CommonQue
 
 Aynı örnek şu hale gelir:
 
-{* ../../docs_src/dependencies/tutorial004_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial004.py hl[19] *}
 
 ...ve **FastAPI** ne yapması gerektiğini bilir.
 

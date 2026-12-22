@@ -10,7 +10,7 @@ Diese können so **tief** verschachtelt sein, wie nötig.
 
 Sie könnten eine erste Abhängigkeit („Dependable“) wie folgt erstellen:
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[8:9] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[8:9] *}
 
 Diese deklariert einen optionalen Query-Parameter `q` vom Typ `str` und gibt ihn dann einfach zurück.
 
@@ -20,11 +20,11 @@ Das ist recht einfach (nicht sehr nützlich), hilft uns aber dabei, uns auf die 
 
 Dann können Sie eine weitere Abhängigkeitsfunktion (ein „Dependable“) erstellen, die gleichzeitig eine eigene Abhängigkeit deklariert (also auch ein „Dependant“ ist):
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[13] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[13] *}
 
 Betrachten wir die deklarierten Parameter:
 
-* Obwohl diese Funktion selbst eine Abhängigkeit ist („Dependable“, etwas hängt von ihr ab), deklariert sie auch eine andere Abhängigkeit („Dependant“, sie hängt von etwas anderem ab).
+* Obwohl diese Funktion selbst eine Abhängigkeit ist („Dependable“), deklariert sie auch eine andere Abhängigkeit (sie „hängt“ von etwas anderem „ab“).
     * Sie hängt von `query_extractor` ab und weist den von diesem zurückgegebenen Wert dem Parameter `q` zu.
 * Sie deklariert außerdem ein optionales `last_query`-Cookie, ein `str`.
     * Wenn der Benutzer keine Query `q` übermittelt hat, verwenden wir die zuletzt übermittelte Query, die wir zuvor in einem Cookie gespeichert haben.
@@ -33,7 +33,7 @@ Betrachten wir die deklarierten Parameter:
 
 Diese Abhängigkeit verwenden wir nun wie folgt:
 
-{* ../../docs_src/dependencies/tutorial005_an_py310.py hl[23] *}
+{* ../../docs_src/dependencies/tutorial005.py hl[23] *}
 
 /// note | Hinweis
 
@@ -62,16 +62,18 @@ Und es speichert den zurückgegebenen Wert in einem <dfn title="Hilfsprogramm/Sy
 
 In einem fortgeschrittenen Szenario, bei dem Sie wissen, dass die Abhängigkeit bei jedem Schritt (möglicherweise mehrmals) in demselben Request aufgerufen werden muss, anstatt den zwischengespeicherten Wert zu verwenden, können Sie den Parameter `use_cache=False` festlegen, wenn Sie `Depends` verwenden:
 
-//// tab | Python 3.10+
+//// tab | Python
 
-```Python hl_lines="1"
-async def needy_dependency(fresh_value: Annotated[str, Depends(get_value, use_cache=False)]):
+```Python hl_lines="2"
+async def needy_dependency(
+    fresh_value: Annotated[str, Depends(get_value, use_cache=False)],
+):
     return {"fresh_value": fresh_value}
 ```
 
 ////
 
-//// tab | Python 3.10+ nicht annotiert
+//// tab | Python nicht annotiert
 
 /// tip | Tipp
 

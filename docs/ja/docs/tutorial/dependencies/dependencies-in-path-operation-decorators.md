@@ -12,11 +12,13 @@
 
 *path operation デコレータ*はオプション引数`dependencies`を受け取ります。
 
-それは`Depends()`の`list`であるべきです:
+この例では、`Depends()`オブジェクトの`list`を使用しています。
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 これらの依存関係は、通常の依存関係と同様に実行・解決されます。しかし、それらの値（何かを返す場合）は*path operation 関数*には渡されません。
+
+すでに`VerifiedKey = Annotated[str, Depends(verify_key)]`を関数パラメータの型として使用している場合は、デコレータに`dependencies=[Depends(verify_token), VerifiedKey]`を渡すことができます。FastAPIが`dependencies=`を受け取る場所ならどこでも、同じエイリアスを再利用できます。
 
 /// tip | 豆知識
 
@@ -44,13 +46,13 @@
 
 これらはリクエストの要件（ヘッダーのようなもの）やその他のサブ依存関係を宣言できます:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[8,13] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 
 ### 例外の発生 { #raise-exceptions }
 
 これらの依存関係は、通常の依存関係と同じように例外を`raise`できます:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[10,15] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[10,15] *}
 
 ### 戻り値 { #return-values }
 
@@ -58,7 +60,7 @@
 
 つまり、すでにどこかで使っている通常の依存関係（値を返すもの）を再利用でき、値は使われなくても依存関係は実行されます:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[11,16] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[11,16] *}
 
 ## *path operation*のグループに対する依存関係 { #dependencies-for-a-group-of-path-operations }
 

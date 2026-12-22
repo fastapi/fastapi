@@ -28,7 +28,7 @@ Django REST Frameworkは、Djangoを下敷きにしてWeb APIを構築する柔�
 
 Mozilla、Red Hat、Eventbrite など多くの企業で利用されています。
 
-これは**自動的なAPIドキュメント生成**の最初の例であり、これは**FastAPI**に向けた「調査」を触発した最初のアイデアの一つでした。
+これは**自動的なAPIドキュメント生成**の初期の例の一つであり、これは**FastAPI**に向けた「調査」を触発した最初のアイデアの一つでした。
 
 /// note | 備考
 
@@ -125,9 +125,9 @@ def read_url():
 そして、標準に基づくユーザーインターフェースツールを統合しています。
 
 * [Swagger UI](https://github.com/swagger-api/swagger-ui)
-* [ReDoc](https://github.com/Rebilly/ReDoc)
+* [ReDoc](https://github.com/Redocly/redoc)
 
-この二つは人気で安定したものとして選択されましたが、少し検索してみると、 (**FastAPI**と同時に使用できる) OpenAPIのための多くの代替となるツールを見つけることができます。
+この二つは人気で安定したものとして選択されましたが、少し検索してみると、 (**FastAPI**と同時に使用できる) OpenAPIのための何十もの代替ユーザーインターフェースを見つけることができます。
 
 ///
 
@@ -171,7 +171,7 @@ Webargsは、Marshmallowと同じ開発者により作られました。
 
 /// tip | **FastAPI**へ与えたインスピレーション
 
-受信したデータに対する自動的なバリデーションを持っている点。
+受信したリクエストデータに対する自動的なバリデーションを持っている点。
 
 ///
 
@@ -237,7 +237,7 @@ Flask-apispecはMarshmallowと同じ開発者により作成されました。
 
 ///
 
-### [NestJS](https://nestjs.com/) (と[Angular](https://angular.io/)) { #nestjs-and-angular }
+### [NestJS](https://nestjs.com/) (と[Angular](https://angular.dev/)) { #nestjs-and-angular }
 
 NestJSはAngularにインスパイアされたJavaScript (TypeScript) NodeJSフレームワークで、Pythonですらありません。
 
@@ -261,13 +261,13 @@ Angular 2にインスピレーションを受けた、統合された依存性�
 
 ### [Sanic](https://sanic.readthedocs.io/en/latest/) { #sanic }
 
-`asyncio`に基づいた、Pythonのフレームワークの中でも非常に高速なものの一つです。Flaskと非常に似た作りになっています。
+`asyncio`に基づいた非常に高速なPythonフレームワークの先駆けの一つでした。Flaskと非常に似た作りになっていました。
 
 /// note | 技術詳細
 
-Pythonの`asyncio`ループの代わりに、[`uvloop`](https://github.com/MagicStack/uvloop)が利用されています。それにより、非常に高速です。
+Pythonのデフォルトの`asyncio`ループの代わりに、[`uvloop`](https://github.com/MagicStack/uvloop)が利用されていました。それにより、非常に高速でした。
 
-`Uvicorn`と`Starlette`に明らかなインスピレーションを与えており、それらは現在オープンなベンチマークにおいてSanicより高速です。
+UvicornとStarletteに明らかなインスピレーションを与えており、それらは現在オープンなベンチマークにおいてSanicより高速です。
 
 ///
 
@@ -293,7 +293,7 @@ Falconはもう一つの高性能Pythonフレームワークで、ミニマム�
 
 Hug (HugはFalconをベースにしています) と一緒に、**FastAPI**が`response`引数を関数に持つことにインスピレーションを与えました。
 
-**FastAPI**では任意ですが、ヘッダーやCookieやステータスコードを設定するために利用されています。
+FastAPIでは任意ですが、主にヘッダーやCookieや代替のステータスコードを設定するために利用されています。
 
 ///
 
@@ -337,7 +337,7 @@ OpenAPIやJSON Schemaのような標準に基づいたものではありませ�
 
 /// note | 備考
 
-HugはTimothy Crosleyにより作成されました。彼は[`isort`](https://github.com/timothycrosley/isort)など、Pythonのファイル内のインポートの並び替えを自動的に行う素晴らしいツールの開発者です。
+HugはTimothy Crosleyにより作成されました。彼は[`isort`](https://github.com/PyCQA/isort)という、Pythonのファイル内のインポートの並び替えを自動的に行う素晴らしいツールの開発者でもあります。
 
 ///
 
@@ -367,7 +367,7 @@ Hugは、**FastAPI**がヘッダーやクッキーを設定するために関数
 
 依存性注入の仕組みを持っていました。上記で説明した他のツールのようにコンポーネントの事前登録が必要でした。しかし、それでも素晴らしい機能でした。
 
-セキュリティの統合がなかったので、Flask-apispecを元にしたフルスタックジェネレータにあるすべての機能を置き換えることはできませんでした。私はその機能を追加するプルリクエストを作成するというプロジェクトのバックログを持っていました。
+セキュリティの統合がなかったので、Flask-apispecを元にしたフルスタックジェネレータにあるすべての機能を置き換えることはできず、プロジェクト全体で使うことは一度もできませんでした。私はその機能を追加するプルリクエストを作成するというプロジェクトのバックログを持っていました。
 
 しかし、その後、プロジェクトの焦点が変わりました。
 
@@ -401,7 +401,7 @@ APIStarはTom Christieにより開発されました。以下の開発者でも�
 
 ## **FastAPI**が利用しているもの { #used-by-fastapi }
 
-### [Pydantic](https://docs.pydantic.dev/) { #pydantic }
+### [Pydantic](https://pydantic.dev/docs/) { #pydantic }
 
 Pydanticは、Pythonの型ヒントを元にデータのバリデーション、シリアライゼーション、 (JSON Schemaを使用した) ドキュメントを定義するライブラリです。
 
@@ -417,9 +417,9 @@ Marshmallowに匹敵しますが、ベンチマークではMarshmallowよりも�
 
 ///
 
-### [Starlette](https://www.starlette.dev/) { #starlette }
+### [Starlette](https://starlette.dev/) { #starlette }
 
-Starletteは、軽量な<dfn title="非同期Python Webアプリケーションを構築するための新しい標準">ASGI</dfn>フレームワーク/ツールキットで、高性能な非同期サービスの構築に最適です。
+Starletteは、軽量な<dfn title="非同期Python Webアプリケーションを構築するための新しい標準">ASGI</dfn>フレームワーク/ツールキットで、高性能なasyncioサービスの構築に最適です。
 
 非常にシンプルで直感的です。簡単に拡張できるように設計されており、モジュール化されたコンポーネントを持っています。
 
@@ -428,7 +428,7 @@ Starletteは、軽量な<dfn title="非同期Python Webアプリケーション�
 * 非常に感動的な性能。
 * WebSocketのサポート。
 * インプロセスのバックグラウンドタスク。
-* 起動およびシャットダウンイベント。
+* アプリケーションの起動とシャットダウンのためのLifespanサポート。
 * HTTPXに基づいて構築されたテストクライアント。
 * CORS、GZip、静的ファイル、ストリーミングレスポンス。
 * セッションとクッキーのサポート。
@@ -462,7 +462,7 @@ webに関するコアな部分を全て扱います。その上に機能を追�
 
 ///
 
-### [Uvicorn](https://www.uvicorn.dev/) { #uvicorn }
+### [Uvicorn](https://uvicorn.dev) { #uvicorn }
 
 Uvicornは非常に高速なASGIサーバーで、uvloopとhttptoolsにより構成されています。
 

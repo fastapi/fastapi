@@ -27,17 +27,17 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 例えば、これを使ってデータベースセッションを作成し、終了後にそれを閉じることができます。
 
-レスポンスを作成する前に、`yield`文より前のコード（および`yield`文を含む）が実行されます:
+レスポンスを作成する前に、`yield`文より前のコード（および`yield`文を含む）だけが実行されます:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[2:4] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[2:4] *}
 
 生成された値は、*path operations*や他の依存関係に注入されるものです:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[4] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[4] *}
 
 `yield`文に続くコードは、レスポンスの後に実行されます:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[5:6] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[5:6] *}
 
 /// tip | 豆知識
 
@@ -46,6 +46,14 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 **FastAPI** は、通常の依存関係と同じように、それぞれで正しいことを行います。
 
 ///
+
+## Lifespan依存関係 { #lifespan-dependencies }
+
+上記のデータベースセッションは、1つのリクエストに属します。一部のリソースは、起動からシャットダウンまで、アプリケーションの**lifespan**全体にわたって開いたままにする必要があります。
+
+例えば、`get_http_client()`がHTTPクライアントを開き、それをyieldするとします。`Depends(get_http_client, scope="lifespan")`を使うと、FastAPIは起動時に依存関係を1回呼び出し、リクエスト間でクライアントを共有し、シャットダウン時に`yield`の後のクリーンアップを実行します。
+
+詳しくは、上級チュートリアルの[Lifespan依存関係](../../advanced/lifespan.md)を参照してください。
 
 ## `yield`と`try`を持つ依存関係 { #a-dependency-with-yield-and-try }
 
@@ -57,7 +65,7 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 同様に、`finally`を用いて例外があったかどうかにかかわらず、終了ステップを確実に実行することができます。
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[3,5] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[3,5] *}
 
 ## `yield`を持つサブ依存関係 { #sub-dependencies-with-yield }
 
@@ -67,7 +75,7 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 例えば、`dependency_c`は`dependency_b`に、そして`dependency_b`は`dependency_a`に依存することができます:
 
-{* ../../docs_src/dependencies/tutorial008_an_py310.py hl[6,14,22] *}
+{* ../../docs_src/dependencies/tutorial008.py hl[6,14,22] *}
 
 そして、それらはすべて`yield`を使用することができます。
 
@@ -75,13 +83,11 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 そして、`dependency_b`は`dependency_a`（ここでは`dep_a`という名前）の値を終了コードで利用できるようにする必要があります。
 
-{* ../../docs_src/dependencies/tutorial008_an_py310.py hl[18:19,26:27] *}
+{* ../../docs_src/dependencies/tutorial008.py hl[18:19,26:27] *}
 
 同様に、`yield`を持つ依存関係と`return`を持つ他の依存関係をいくつか持ち、それらの一部が他の一部に依存するようにもできます。
 
 また、単一の依存関係を持っていて、`yield`を持つ他の依存関係をいくつか必要とすることもできます。
-
-依存関係の組み合わせは自由です。
 
 **FastAPI** は、全てが正しい順序で実行されていることを確認します。
 
@@ -109,7 +115,7 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 ///
 
-{* ../../docs_src/dependencies/tutorial008b_an_py310.py hl[18:22,31] *}
+{* ../../docs_src/dependencies/tutorial008b.py hl[18:22,31] *}
 
 例外をキャッチして、それに基づいてカスタムレスポンスを作成したい場合は、[カスタム例外ハンドラ](../handling-errors.md#install-custom-exception-handlers)を作成してください。
 
@@ -117,7 +123,7 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 `yield`を持つ依存関係で`except`を使って例外をキャッチし、それを再度raiseしない（または新しい例外をraiseしない）場合、通常のPythonと同じように、FastAPIは例外があったことに気づけません:
 
-{* ../../docs_src/dependencies/tutorial008c_an_py310.py hl[15:16] *}
+{* ../../docs_src/dependencies/tutorial008c.py hl[15:16] *}
 
 この場合、（`HTTPException`やそれに類するものをraiseしていないため）クライアントには適切に*HTTP 500 Internal Server Error*レスポンスが返りますが、サーバーには**ログが一切残らず**、何がエラーだったのかを示す他の手がかりもありません。 😱
 
@@ -127,31 +133,32 @@ FastAPIは、いくつかの<dfn title="「終了コード」「クリーンア�
 
 `raise`を使うと同じ例外を再raiseできます:
 
-{* ../../docs_src/dependencies/tutorial008d_an_py310.py hl[17] *}
+{* ../../docs_src/dependencies/tutorial008d.py hl[17] *}
 
 これでクライアントは同じ*HTTP 500 Internal Server Error*レスポンスを受け取りますが、サーバーのログにはカスタムの`InternalError`が残ります。 😎
 
 ## `yield`を持つ依存関係の実行 { #execution-of-dependencies-with-yield }
 
-実行の順序は多かれ少なかれ以下の図のようになります。時間は上から下へと流れていきます。そして、各列はコードを相互作用させたり、実行したりしている部分の一つです。
+この図は、1つのリクエストを上から下へ追ったものです。リクエストの依存関係はデータベースセッションをyieldします。各セッションは、起動時にlifespan依存関係が作成したプールから接続を取得します。
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | 備考
@@ -180,7 +189,7 @@ participant tasks as Background tasks
 
 /// tip | 豆知識
 
-*path operation 関数*のコードで例外をraiseした場合、`HTTPException`を含め、それはyieldを持つ依存関係に渡されます。ほとんどの場合、その例外が正しく処理されるように、`yield`を持つ依存関係から同じ例外、または新しい例外を再raiseしたくなるでしょう。
+*path operation 関数*が`HTTPException`を含む例外をraiseした場合、FastAPIはそのリクエストで開始した`yield`を持つ依存関係に例外を渡します。ほとんどの場合、その例外が正しく処理されるように、`yield`を持つ依存関係から同じ例外、または新しい例外を再raiseしたくなるでしょう。
 
 ///
 
@@ -190,43 +199,49 @@ participant tasks as Background tasks
 
 しかし、*path operation 関数*からreturnした後に依存関係を使う必要がないと分かっている場合は、`Depends(scope="function")`を使って、**レスポンスが送信される前**に、*path operation 関数*のreturn後に依存関係を閉じるべきだとFastAPIに伝えられます。
 
-{* ../../docs_src/dependencies/tutorial008e_an_py310.py hl[12,16] *}
+{* ../../docs_src/dependencies/tutorial008e.py hl[12,16] *}
 
 `Depends()`は、以下のいずれかを取る`scope`パラメータを受け取ります:
 
 * `"function"`: リクエストを処理する*path operation 関数*の前に依存関係を開始し、*path operation 関数*の終了後に依存関係を終了しますが、クライアントにレスポンスが返される**前**に終了します。つまり、依存関係関数は*path operation 関数*の**周囲**で実行されます。
 * `"request"`: リクエストを処理する*path operation 関数*の前に依存関係を開始し（`"function"`を使用する場合と同様）、クライアントにレスポンスが返された**後**に終了します。つまり、依存関係関数は**リクエスト**とレスポンスのサイクルの**周囲**で実行されます。
+* `"lifespan"`: [Lifespan依存関係](#lifespan-dependencies)の節で説明したように、起動からシャットダウンまでリクエスト間で値を共有できます。
 
 指定されておらず、依存関係に`yield`がある場合、デフォルトで`scope`は`"request"`になります。
 
 ### サブ依存関係の`scope` { #scope-for-sub-dependencies }
 
-`scope="request"`（デフォルト）を持つ依存関係を宣言する場合、どのサブ依存関係も`"request"`の`scope`を持つ必要があります。
+`yield`を持つ依存関係では、クリーンアップが完了するまでサブ依存関係が利用可能である必要があります。
 
-しかし、`"function"`の`scope`を持つ依存関係は、`"function"`と`"request"`の`scope`を持つ依存関係を持てます。
+* `"lifespan"`の依存関係は、他の`"lifespan"`の依存関係のみ使用できます。FastAPIはシャットダウン時にそれらのクリーンアップを逆順で実行します。
+* `yield`を持つ`"request"`の依存関係は、`"request"`または`"lifespan"`の依存関係を使用できます。
+* `"function"`の依存関係は、3つすべてのスコープを使用できます。
 
-これは、いずれの依存関係も、サブ依存関係より前に終了コードを実行できる必要があるためです（終了コードの実行中にサブ依存関係をまだ使う必要がある可能性があるためです）。
+例えば、リクエストスコープの依存関係は、共有データベース接続プールを使ってセッションを作成できます。その後、関数スコープの依存関係は、リクエストスコープの依存関係がyieldした値を使用できます。
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## `yield`、`HTTPException`、`except`、バックグラウンドタスクを持つ依存関係 { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -249,11 +264,23 @@ with open("./somefile.txt") as f:
     print(contents)
 ```
 
-その後の`open("./somefile.txt")`は「コンテキストマネージャ」と呼ばれるオブジェクトを作成します。
+内部では、`open("./somefile.txt")`は「コンテキストマネージャ」と呼ばれるオブジェクトを作成します。
 
 `with`ブロックが終了すると、例外があったとしてもファイルを確かに閉じます。
 
 `yield`を持つ依存関係を作成すると、**FastAPI** は内部的にそれをコンテキストマネージャに変換し、他の関連ツールと組み合わせます。
+
+### デコレートされた関数を依存関係として使用 { #use-a-decorated-function-as-a-dependency }
+
+`yield`を使用し、`@contextlib.contextmanager`または`@contextlib.asynccontextmanager`でデコレートされた依存関係がある場合、関数自体を`Depends()`に渡すことができます。FastAPIはコンテキストマネージャを開始し、関数がyieldする値を注入し、依存関係のスコープが終了したときにクリーンアップを実行します。
+
+例えば、lifespan依存関係を使って、リクエスト間でHTTPクライアントを共有できます。
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+ここでは、FastAPIは起動時に1つのクライアントを開き、シャットダウン時に閉じます。デフォルトのリクエストスコープでは、依存関係を使用する各リクエストが新しいクライアントを取得します。
+
+FastAPI専用の依存関係を書く場合は、デコレータを省略できます。同じ関数を`with`または`async with`ブロックでも呼び出したい場合は、デコレータを使用してください。
 
 ### `yield`を持つ依存関係でのコンテキストマネージャの使用 { #using-context-managers-in-dependencies-with-yield }
 
@@ -269,21 +296,4 @@ Pythonでは、[以下の２つのメソッドを持つクラスを作成する:
 
 また、依存関数の中で`with`や`async with`文を使用することによって`yield`を持つ **FastAPI** の依存関係の中でそれらを使用することができます:
 
-{* ../../docs_src/dependencies/tutorial010_py310.py hl[1:9,13] *}
-
-/// tip | 豆知識
-
-コンテキストマネージャを作成するもう一つの方法は次の方法です:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) または
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-これらを使って、関数を単一の`yield`でデコレートすることができます。
-
-これは **FastAPI** が内部的に`yield`を持つ依存関係のために使用しているものです。
-
-しかし、FastAPIの依存関係にデコレータを使う必要はありません（そして使うべきではありません）。
-
-FastAPIが内部的にやってくれます。
-
-///
+{* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}

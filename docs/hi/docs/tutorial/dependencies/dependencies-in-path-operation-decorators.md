@@ -12,11 +12,13 @@
 
 *path operation decorator* एक optional argument `dependencies` प्राप्त करता है।
 
-यह `Depends()` की एक `list` होनी चाहिए:
+यह example `Depends()` objects की एक `list` का उपयोग करता है।
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 ये dependencies normal dependencies की तरह ही execute/solve होंगी। लेकिन उनकी value (यदि वे कोई return करती हैं) आपकी *path operation function* को pass नहीं की जाएगी।
+
+यदि आप पहले से `VerifiedKey = Annotated[str, Depends(verify_key)]` का उपयोग function parameter के type के रूप में करते हैं, तो आप decorator को `dependencies=[Depends(verify_token), VerifiedKey]` pass कर सकते हैं। जहाँ भी FastAPI `dependencies=` स्वीकार करता है, वहाँ आप उसी alias का फिर से उपयोग कर सकते हैं।
 
 /// tip | सुझाव
 
@@ -44,13 +46,13 @@
 
 वे request requirements (जैसे headers) या अन्य sub-dependencies declare कर सकती हैं:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[8,13] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 
 ### Exceptions raise करें { #raise-exceptions }
 
 ये dependencies normal dependencies की तरह ही exceptions `raise` कर सकती हैं:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[10,15] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[10,15] *}
 
 ### Return values { #return-values }
 
@@ -58,7 +60,7 @@
 
 इसलिए, आप एक normal dependency (जो value return करती है) को फिर से उपयोग कर सकते हैं जिसे आप पहले से कहीं और उपयोग करते हैं, और भले ही value का उपयोग न हो, dependency execute होगी:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[11,16] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[11,16] *}
 
 ## *path operations* के समूह के लिए Dependencies { #dependencies-for-a-group-of-path-operations }
 

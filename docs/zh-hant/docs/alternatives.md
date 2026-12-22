@@ -1,6 +1,6 @@
 # 替代方案、靈感與比較 { #alternatives-inspiration-and-comparisons }
 
-啟發 FastAPI 的來源、與其他方案的比較，以及從中學到的內容。
+啟發 **FastAPI** 的來源、與其他方案的比較，以及從中學到的內容。
 
 ## 介紹 { #intro }
 
@@ -24,11 +24,11 @@
 
 ### [Django REST Framework](https://www.django-rest-framework.org/) { #django-rest-framework }
 
-Django REST framework 的目標是成為一套在 Django 之上構建 Web API 的彈性工具組，以強化其 API 能力。
+Django REST Framework 被創建為一套在 Django 之上構建 Web API 的彈性工具組，以強化其 API 能力。
 
 它被 Mozilla、Red Hat、Eventbrite 等眾多公司使用。
 
-它是「自動 API 文件」的早期典範之一，而這正是啟發我「尋找」**FastAPI** 的第一個想法。
+它是「**自動 API 文件**」的早期典範之一，而這正是啟發我「尋找」**FastAPI** 的第一個想法。
 
 /// note
 
@@ -125,7 +125,7 @@ def read_url():
 並整合基於標準的使用者介面工具：
 
 * [Swagger UI](https://github.com/swagger-api/swagger-ui)
-* [ReDoc](https://github.com/Rebilly/ReDoc)
+* [ReDoc](https://github.com/Redocly/redoc)
 
 選擇這兩個是因為它們相當受歡迎且穩定，但稍加搜尋，你會發現有數十種 OpenAPI 的替代使用者介面（都能與 **FastAPI** 一起使用）。
 
@@ -237,7 +237,7 @@ Flask-apispec 由與 Marshmallow 相同的開發者創建。
 
 ///
 
-### [NestJS](https://nestjs.com/)（與 [Angular](https://angular.io/)） { #nestjs-and-angular }
+### [NestJS](https://nestjs.com/)（與 [Angular](https://angular.dev/)） { #nestjs-and-angular }
 
 這甚至不是 Python。NestJS 是受 Angular 啟發的 JavaScript（TypeScript）NodeJS 框架。
 
@@ -283,9 +283,9 @@ Flask-apispec 由與 Marshmallow 相同的開發者創建。
 
 Falcon 是另一個高效能 Python 框架，設計上極簡，並作為其他框架（如 Hug）的基礎。
 
-它設計為函式接收兩個參數，一個是「request」，一個是「response」。然後你從 request「讀取」資料、往 response「寫入」資料。由於這種設計，無法使用標準的 Python 型別提示，直接以函式參數宣告請求參數與主體。
+它設計為函式接收兩個參數，一個是「request」，一個是「response」。然後你從請求「讀取」資料、往回應「寫入」資料。由於這種設計，無法使用標準的 Python 型別提示，直接以函式參數宣告請求參數與主體。
 
-因此，資料驗證、序列化與文件必須以程式碼手動完成，無法自動化。或者需在 Falcon 之上實作另一層框架（如 Hug）。其他受 Falcon 設計啟發的框架也有同樣的區別：將 request 與 response 物件作為參數。
+因此，資料驗證、序列化與文件必須以程式碼手動完成，無法自動化。或者需在 Falcon 之上實作另一層框架（如 Hug）。其他受 Falcon 設計啟發的框架也有同樣的區別：將請求與回應物件作為參數。
 
 /// tip | 啟發 **FastAPI**
 
@@ -337,7 +337,7 @@ Hug 是最早使用 Python 型別提示來宣告 API 參數型別的框架之一
 
 /// note
 
-Hug 由 Timothy Crosley 創建，他同時也是 [`isort`](https://github.com/timothycrosley/isort) 的作者，一個自動排序 Python 匯入的好工具。
+Hug 由 Timothy Crosley 創建，他同時也是 [`isort`](https://github.com/PyCQA/isort) 的作者，一個能自動排序 Python 檔案中 import 的好工具。
 
 ///
 
@@ -355,7 +355,7 @@ Hug 啟發 **FastAPI** 在函式中宣告 `response` 參數以設定標頭與 Co
 
 在決定打造 **FastAPI** 之前，我找到了 **APIStar** 伺服器。它幾乎具備我所尋找的一切，而且設計很出色。
 
-它是我見過最早使用 Python 型別提示來宣告參數與請求的框架實作之一（早於 NestJS 與 Molten）。我與 Hug 幾乎在同時間發現它。不過 APIStar 使用的是 OpenAPI 標準。
+它是我見過最早使用 Python 型別提示來宣告參數與請求的框架實作之一（早於 NestJS 與 Molten）。我幾乎在同時間發現它與 Hug。不過 APIStar 使用的是 OpenAPI 標準。
 
 它基於相同的型別提示，在多處自動進行資料驗證、資料序列化與 OpenAPI 結構產生。
 
@@ -401,7 +401,7 @@ APIStar 由 Tom Christie 創建。他也創建了：
 
 ## **FastAPI** 所採用的工具 { #used-by-fastapi }
 
-### [Pydantic](https://docs.pydantic.dev/) { #pydantic }
+### [Pydantic](https://pydantic.dev/docs/) { #pydantic }
 
 Pydantic 是基於 Python 型別提示，定義資料驗證、序列化與文件（使用 JSON Schema）的函式庫。
 
@@ -417,7 +417,7 @@ Pydantic 是基於 Python 型別提示，定義資料驗證、序列化與文件
 
 ///
 
-### [Starlette](https://www.starlette.dev/) { #starlette }
+### [Starlette](https://starlette.dev/) { #starlette }
 
 Starlette 是一個輕量的 <dfn title="用於構建非同步 Python 網頁應用的新標準">ASGI</dfn> 框架／工具集，非常適合用來建構高效能的 asyncio 服務。
 
@@ -428,7 +428,7 @@ Starlette 是一個輕量的 <dfn title="用於構建非同步 Python 網頁應�
 * 令人印象深刻的效能。
 * WebSocket 支援。
 * 行程內（in-process）背景任務。
-* 啟動與關閉事件。
+* 支援應用程式啟動與關閉的生命週期（lifespan）。
 * 建立在 HTTPX 上的測試用戶端。
 * CORS、GZip、靜態檔案、串流回應。
 * Session 與 Cookie 支援。
@@ -462,7 +462,7 @@ ASGI 是由 Django 核心團隊成員正在開發的新「標準」。它尚未�
 
 ///
 
-### [Uvicorn](https://www.uvicorn.dev/) { #uvicorn }
+### [Uvicorn](https://uvicorn.dev) { #uvicorn }
 
 Uvicorn 是基於 uvloop 與 httptools 的極速 ASGI 伺服器。
 

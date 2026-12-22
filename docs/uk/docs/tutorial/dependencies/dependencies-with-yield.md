@@ -29,15 +29,15 @@ FastAPI підтримує залежності, які виконують де�
 
 Перед створенням відповіді виконується лише код до і включно з оператором `yield`:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[2:4] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[2:4] *}
 
 Значення, передане `yield`, впроваджується в *операції шляху* та інші залежності:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[4] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[4] *}
 
 Код після оператора `yield` виконується після відповіді:
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[5:6] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[5:6] *}
 
 /// tip | Порада
 
@@ -46,6 +46,14 @@ FastAPI підтримує залежності, які виконують де�
 **FastAPI** зробить усе правильно з кожною з них, так само як і зі звичайними залежностями.
 
 ///
+
+## Залежності тривалості життя { #lifespan-dependencies }
+
+Сесія бази даних вище належить одному запиту. Деякі ресурси мають залишатися відкритими протягом усієї **тривалості життя** застосунку, від запуску до вимкнення.
+
+Наприклад, припустімо, що `get_http_client()` відкриває HTTP-клієнт і передає його через `yield`. З `Depends(get_http_client, scope="lifespan")` FastAPI викликає залежність один раз під час запуску, надає спільний клієнт для всіх запитів і виконує очищення після `yield` під час вимкнення.
+
+Докладніше ви можете прочитати в просунутому навчальному посібнику про [Залежності тривалості життя](../../advanced/lifespan.md).
 
 ## Залежність з `yield` та `try` { #a-dependency-with-yield-and-try }
 
@@ -57,7 +65,7 @@ FastAPI підтримує залежності, які виконують де�
 
 Так само ви можете використовувати `finally`, щоб гарантувати виконання завершальних кроків незалежно від того, був виняток чи ні.
 
-{* ../../docs_src/dependencies/tutorial007_py310.py hl[3,5] *}
+{* ../../docs_src/dependencies/tutorial007.py hl[3,5] *}
 
 ## Підзалежності з `yield` { #sub-dependencies-with-yield }
 
@@ -67,7 +75,7 @@ FastAPI підтримує залежності, які виконують де�
 
 Наприклад, `dependency_c` може залежати від `dependency_b`, а `dependency_b` - від `dependency_a`:
 
-{* ../../docs_src/dependencies/tutorial008_an_py310.py hl[6,14,22] *}
+{* ../../docs_src/dependencies/tutorial008.py hl[6,14,22] *}
 
 І всі вони можуть використовувати `yield`.
 
@@ -75,13 +83,11 @@ FastAPI підтримує залежності, які виконують де�
 
 І, у свою чергу, `dependency_b` потребує, щоб значення з `dependency_a` (тут `dep_a`) було доступним для свого завершального коду.
 
-{* ../../docs_src/dependencies/tutorial008_an_py310.py hl[18:19,26:27] *}
+{* ../../docs_src/dependencies/tutorial008.py hl[18:19,26:27] *}
 
 Так само ви можете мати деякі залежності з `yield`, а інші - з `return`, і частина з них може залежати від інших.
 
 І ви можете мати одну залежність, яка вимагає кілька інших залежностей з `yield` тощо.
-
-Ви можете мати будь-які комбінації залежностей, які вам потрібні.
 
 **FastAPI** подбає, щоб усе виконувалося в правильному порядку.
 
@@ -109,7 +115,7 @@ FastAPI підтримує залежності, які виконують де�
 
 ///
 
-{* ../../docs_src/dependencies/tutorial008b_an_py310.py hl[18:22,31] *}
+{* ../../docs_src/dependencies/tutorial008b.py hl[18:22,31] *}
 
 Якщо ви хочете перехоплювати винятки та створювати на їх основі користувацьку відповідь, створіть [Користувацький обробник винятків](../handling-errors.md#install-custom-exception-handlers).
 
@@ -117,7 +123,7 @@ FastAPI підтримує залежності, які виконують де�
 
 Якщо ви перехоплюєте виняток за допомогою `except` у залежності з `yield` і не піднімаєте його знову (або не піднімаєте новий виняток), FastAPI не зможе помітити, що стався виняток, так само як це було б у звичайному Python:
 
-{* ../../docs_src/dependencies/tutorial008c_an_py310.py hl[15:16] *}
+{* ../../docs_src/dependencies/tutorial008c.py hl[15:16] *}
 
 У цьому випадку клієнт побачить відповідь *HTTP 500 Internal Server Error*, як і має бути, з огляду на те, що ми не піднімаємо `HTTPException` або подібний виняток, але на сервері **не буде жодних логів** чи інших ознак того, що це була за помилка. 😱
 
@@ -127,31 +133,32 @@ FastAPI підтримує залежності, які виконують де�
 
 Ви можете повторно підняти той самий виняток, використовуючи `raise`:
 
-{* ../../docs_src/dependencies/tutorial008d_an_py310.py hl[17] *}
+{* ../../docs_src/dependencies/tutorial008d.py hl[17] *}
 
 Тепер клієнт отримає ту саму відповідь *HTTP 500 Internal Server Error*, але сервер матиме наш користувацький `InternalError` у логах. 😎
 
 ## Виконання залежностей з `yield` { #execution-of-dependencies-with-yield }
 
-Послідовність виконання приблизно така, як на цій діаграмі. Час тече зверху вниз. І кожна колонка - це одна з частин, що взаємодіють або виконують код.
+Ця діаграма показує обробку одного запиту зверху вниз. Залежність запиту передає сесію бази даних через `yield`. Кожна сесія отримує з'єднання з пулу, який залежність тривалості життя створила під час запуску.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
 participant handler as Exception handler
-participant dep as Dep with yield
+participant dep as Dependency with yield
 participant operation as Path Operation
 participant tasks as Background tasks
 
+    Note over client,tasks: At startup, a lifespan dependency creates and yields the shared connection pool
     Note over client,operation: Can raise exceptions, including HTTPException
     client ->> dep: Start request
-    Note over dep: Run code up to yield
+    Note over dep: Get a connection from the pool
     opt raise Exception
         dep -->> handler: Raise Exception
         handler -->> client: HTTP error response
     end
-    dep ->> operation: Run dependency, e.g. DB session
+    dep ->> operation: Yield the session
     opt raise
         operation -->> dep: Raise Exception (e.g. HTTPException)
         opt handle
@@ -168,6 +175,8 @@ participant tasks as Background tasks
     opt Raise other exception
         tasks -->> tasks: Handle exceptions in the background task code
     end
+    Note over dep: Return the connection to the pool
+    Note over client,tasks: At shutdown, the lifespan dependency closes the pool
 ```
 
 /// note | Примітка
@@ -180,7 +189,7 @@ participant tasks as Background tasks
 
 /// tip | Порада
 
-Якщо ви піднімаєте будь-який виняток у коді з *функції операції шляху*, він буде переданий у залежності з `yield`, включно з `HTTPException`. У більшості випадків ви захочете повторно підняти той самий виняток або новий із залежності з `yield`, щоб переконатися, що його коректно оброблено.
+Якщо *функція операції шляху* піднімає виняток, включно з `HTTPException`, FastAPI передає його назад у залежності з `yield`, у які він увійшов для цього запиту. У більшості випадків ви захочете повторно підняти той самий виняток або новий із залежності з `yield`, щоб переконатися, що його коректно оброблено.
 
 ///
 
@@ -190,43 +199,49 @@ participant tasks as Background tasks
 
 Але якщо ви знаєте, що вам не потрібно використовувати залежність після повернення з *функції операції шляху*, ви можете використати `Depends(scope="function")`, щоб сказати FastAPI, що слід закрити залежність після повернення з *функції операції шляху*, але **до** надсилання **відповіді**.
 
-{* ../../docs_src/dependencies/tutorial008e_an_py310.py hl[12,16] *}
+{* ../../docs_src/dependencies/tutorial008e.py hl[12,16] *}
 
 `Depends()` приймає параметр `scope`, який може бути:
 
 * `"function"`: запустити залежність перед *функцією операції шляху*, що обробляє запит, завершити залежність після завершення *функції операції шляху*, але **до** того, як відповідь буде відправлена клієнту. Тобто функція залежності буде виконуватися **навколо** ***функції** операції шляху*.
 * `"request"`: запустити залежність перед *функцією операції шляху*, що обробляє запит (подібно до `"function"`), але завершити **після** того, як відповідь буде відправлена клієнту. Тобто функція залежності буде виконуватися **навколо** циклу **запиту** та відповіді.
+* `"lifespan"` дозволяє запитам використовувати спільне значення від запуску до вимкнення, як у розділі про [Залежності тривалості життя](#lifespan-dependencies).
 
 Якщо не вказано, і залежність має `yield`, за замовчуванням `scope` дорівнює `"request"`.
 
 ### `scope` для підзалежностей { #scope-for-sub-dependencies }
 
-Коли ви оголошуєте залежність із `scope="request"` (за замовчуванням), будь-яка підзалежність також має мати `scope` рівний `"request"`.
+Залежність з `yield` потребує, щоб її підзалежності залишалися доступними до завершення її очищення.
 
-Але залежність з `scope` рівним `"function"` може мати залежності з `scope` `"function"` і `scope` `"request"`.
+* Залежність `"lifespan"` може використовувати лише інші залежності `"lifespan"`. FastAPI виконує їх очищення у зворотному порядку під час вимкнення.
+* Залежність `"request"` з `yield` може використовувати залежності `"request"` або `"lifespan"`.
+* Залежність `"function"` може використовувати всі три області дії.
 
-Це тому, що будь-яка залежність має бути здатною виконати свій завершальний код раніше за підзалежності, оскільки вона може все ще потребувати їх під час свого завершального коду.
+Наприклад, залежність з областю дії запиту може створити сесію, використовуючи спільний пул з'єднань з базою даних. Потім залежність з областю дії функції може використовувати значення, передане через `yield` залежністю з областю дії запиту.
 
 ```mermaid
 sequenceDiagram
 
 participant client as Client
-participant dep_req as Dep scope="request"
-participant dep_func as Dep scope="function"
-participant operation as Path Operation
+participant app as FastAPI
+participant life as scope="lifespan"
+participant dep_req as scope="request"
+participant dep_func as scope="function"
 
-    client ->> dep_req: Start request
-    Note over dep_req: Run code up to yield
-    dep_req ->> dep_func: Pass dependency
-    Note over dep_func: Run code up to yield
-    dep_func ->> operation: Run path operation with dependency
-    operation ->> dep_func: Return from path operation
-    Note over dep_func: Run code after yield
-    Note over dep_func: ✅ Dependency closed
-    dep_func ->> client: Send response to client
-    Note over client: Response sent
-    Note over dep_req: Run code after yield
-    Note over dep_req: ✅ Dependency closed
+    app ->> life: Create connection pool at startup
+    life -->> app: Yield connection pool
+    loop Each request
+        client ->> app: Send request
+        app ->> dep_req: Pass shared connection pool
+        dep_req -->> app: Yield request-scoped value
+        app ->> dep_func: Pass request-scoped value
+        dep_func -->> app: Yield function-scoped value
+        app ->> app: Run path operation
+        app ->> dep_func: Run cleanup after yield
+        app -->> client: Send response
+        app ->> dep_req: Run cleanup after yield
+    end
+    app ->> life: Close connection pool at shutdown
 ```
 
 ## Залежності з `yield`, `HTTPException`, `except` і фоновими задачами { #dependencies-with-yield-httpexception-except-and-background-tasks }
@@ -255,6 +270,18 @@ with open("./somefile.txt") as f:
 
 Коли ви створюєте залежність з `yield`, **FastAPI** внутрішньо створить для неї менеджер контексту й поєднає його з іншими пов'язаними інструментами.
 
+### Використовуйте декоровану функцію як залежність { #use-a-decorated-function-as-a-dependency }
+
+Якщо у вас є залежність, яка використовує `yield` і декорована за допомогою `@contextlib.contextmanager` або `@contextlib.asynccontextmanager`, ви можете передати саму функцію в `Depends()`. FastAPI входить у менеджер контексту, впроваджує значення, яке функція передає через `yield`, і виконує очищення, коли завершується область дії залежності.
+
+Наприклад, ви можете використовувати спільний HTTP-клієнт для всіх запитів за допомогою залежності тривалості життя.
+
+{* ../../docs_src/dependencies/tutorial010b.py hl[10:13,16] *}
+
+Тут FastAPI відкриває один клієнт під час запуску й закриває його під час вимкнення. З типовою областю дії запиту кожен запит, який використовує залежність, отримує новий клієнт.
+
+Ви можете не використовувати декоратор, коли пишете залежність лише для FastAPI. Використовуйте декоратор, якщо також хочете викликати ту саму функцію в блоці `with` або `async with`.
+
 ### Використання менеджерів контексту в залежностях з `yield` { #using-context-managers-in-dependencies-with-yield }
 
 /// warning | Попередження
@@ -270,21 +297,4 @@ with open("./somefile.txt") as f:
 Ви також можете використовувати їх усередині залежностей **FastAPI** з `yield`, використовуючи
 `with` або `async with` у середині функції залежності:
 
-{* ../../docs_src/dependencies/tutorial010_py310.py hl[1:9,13] *}
-
-/// tip | Порада
-
-Інший спосіб створити менеджер контексту:
-
-* [`@contextlib.contextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager) або
-* [`@contextlib.asynccontextmanager`](https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager)
-
-використовуючи їх для декорування функції з одним `yield`.
-
-Саме це **FastAPI** використовує внутрішньо для залежностей з `yield`.
-
-Але вам не потрібно використовувати ці декоратори для залежностей FastAPI (і не варто).
-
-FastAPI зробить це за вас внутрішньо.
-
-///
+{* ../../docs_src/dependencies/tutorial010.py hl[1:9,13] *}

@@ -24,7 +24,7 @@
 
 ### [Django REST Framework](https://www.django-rest-framework.org/) { #django-rest-framework }
 
-Django REST framework 作为一个灵活工具箱而创建，用于在底层使用 Django 构建 Web API，从而增强其 API 能力。
+Django REST Framework 作为一个灵活工具箱而创建，用于在底层使用 Django 构建 Web API，从而增强其 API 能力。
 
 它被包括 Mozilla、Red Hat、Eventbrite 在内的许多公司使用。
 
@@ -108,7 +108,7 @@ def read_url():
 
 ### [Swagger](https://swagger.io/) / [OpenAPI](https://github.com/OAI/OpenAPI-Specification/) { #swagger-openapi }
 
-我想从 Django REST Framework 得到的主要特性之一是自动 API 文档。
+我想从 Django REST Framework 得到的主要特性是自动 API 文档。
 
 随后我发现有一个用于用 JSON（或 YAML，JSON 的扩展）来描述 API 的标准，称为 Swagger。
 
@@ -125,7 +125,7 @@ def read_url():
 并集成基于标准的用户界面工具：
 
 * [Swagger UI](https://github.com/swagger-api/swagger-ui)
-* [ReDoc](https://github.com/Rebilly/ReDoc)
+* [ReDoc](https://github.com/Redocly/redoc)
 
 选择这两者是因为它们相当流行且稳定；但稍作搜索，你就能找到数十种 OpenAPI 的替代用户界面（都可以与 **FastAPI** 搭配使用）。
 
@@ -181,7 +181,7 @@ Marshmallow 与 Webargs 通过插件提供了校验、解析与序列化。
 
 但文档仍然缺失，于是出现了 APISpec。
 
-它为许多框架提供插件（Starlette 也有插件）。
+它是适用于许多框架的插件（Starlette 也有插件）。
 
 它的工作方式是：你在处理路由的每个函数的文档字符串里，用 YAML 格式编写模式定义。
 
@@ -237,7 +237,7 @@ Flask-apispec 由与 Marshmallow 相同的开发者创建。
 
 ///
 
-### [NestJS](https://nestjs.com/)（以及 [Angular](https://angular.io/)） { #nestjs-and-angular }
+### [NestJS](https://nestjs.com/)（以及 [Angular](https://angular.dev/)） { #nestjs-and-angular }
 
 这甚至不是 Python。NestJS 是一个 JavaScript（TypeScript）的 NodeJS 框架，受 Angular 启发。
 
@@ -291,7 +291,9 @@ Falcon 是另一个高性能 Python 框架，它被设计为精简且可作为 H
 
 寻找获得卓越性能的方法。
 
-与 Hug（Hug 基于 Falcon）一起，启发 **FastAPI** 在函数中声明一个 `response` 参数。尽管在 FastAPI 中它是可选的，主要用于设置 headers、cookies 和可选的状态码。
+与 Hug（Hug 基于 Falcon）一起，启发 **FastAPI** 在函数中声明一个 `response` 参数。
+
+尽管在 FastAPI 中它是可选的，主要用于设置 headers、cookies 和其他状态码。
 
 ///
 
@@ -335,7 +337,7 @@ Hug 是最早使用 Python 类型提示来声明 API 参数类型的框架之一
 
 /// note | 注意
 
-Hug 由 Timothy Crosley 创建，他也是 [`isort`](https://github.com/timothycrosley/isort) 的作者，这是一个能自动排序 Python 文件中导入的优秀工具。
+Hug 由 Timothy Crosley 创建，他也是 [`isort`](https://github.com/PyCQA/isort) 的作者，这是一个能自动排序 Python 文件中导入的优秀工具。
 
 ///
 
@@ -399,7 +401,7 @@ APIStar 由 Tom Christie 创建。他还创建了：
 
 ## **FastAPI** 所使用的组件 { #used-by-fastapi }
 
-### [Pydantic](https://docs.pydantic.dev/) { #pydantic }
+### [Pydantic](https://pydantic.dev/docs/) { #pydantic }
 
 Pydantic 是一个基于 Python 类型提示来定义数据校验、序列化与文档（使用 JSON Schema）的库。
 
@@ -415,7 +417,7 @@ Pydantic 是一个基于 Python 类型提示来定义数据校验、序列化与
 
 ///
 
-### [Starlette](https://www.starlette.dev/) { #starlette }
+### [Starlette](https://starlette.dev/) { #starlette }
 
 Starlette 是一个轻量级的 <dfn title="构建异步 Python Web 应用的新标准">ASGI</dfn> 框架/工具集，非常适合构建高性能的 asyncio 服务。
 
@@ -426,7 +428,7 @@ Starlette 是一个轻量级的 <dfn title="构建异步 Python Web 应用的新
 * 性能极其出色。
 * 支持 WebSocket。
 * 进程内后台任务。
-* 启动与停止事件。
+* 支持应用启动与关闭的生命周期管理。
 * 基于 HTTPX 的测试客户端。
 * CORS、GZip、静态文件、流式响应。
 * 会话与 Cookie 支持。
@@ -460,7 +462,7 @@ ASGI 是由 Django 核心团队成员推动的新“标准”。它尚不是正�
 
 ///
 
-### [Uvicorn](https://www.uvicorn.dev/) { #uvicorn }
+### [Uvicorn](https://uvicorn.dev) { #uvicorn }
 
 Uvicorn 是一个基于 uvloop 与 httptools 构建的极速 ASGI 服务器。
 

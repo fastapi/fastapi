@@ -4,9 +4,9 @@
 
 ## 前の例の`dict` { #a-dict-from-the-previous-example }
 
-前の例では、依存関係（"dependable"）から`dict`を返していました:
+前の例では、依存関係（「dependable」）から`dict`を返していました:
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[9] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[9] *}
 
 しかし、*path operation関数*のパラメータ`commons`に`dict`が含まれています。
 
@@ -67,17 +67,17 @@ FastAPIが実際にチェックしているのは、それが「呼び出し可�
 
 それは、パラメータが全くない呼び出し可能なものにも適用されます。パラメータのない*path operation関数*と同じように。
 
-そこで、上で紹介した依存関係の"dependable" `common_parameters`を`CommonQueryParams`クラスに変更します:
+そこで、上で紹介した依存関係の「dependable」`common_parameters`を`CommonQueryParams`クラスに変更します:
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[11:15] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[11:15] *}
 
 クラスのインスタンスを作成するために使用される`__init__`メソッドに注目してください:
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[12] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[12] *}
 
 ...以前の`common_parameters`と同じパラメータを持っています:
 
-{* ../../docs_src/dependencies/tutorial001_an_py310.py hl[8] *}
+{* ../../docs_src/dependencies/tutorial001.py hl[8] *}
 
 これらのパラメータは **FastAPI** が依存関係を「解決」するために使用するものです。
 
@@ -93,7 +93,7 @@ FastAPIが実際にチェックしているのは、それが「呼び出し可�
 
 これで、このクラスを使用して依存関係を宣言することができます。
 
-{* ../../docs_src/dependencies/tutorial002_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial002.py hl[19] *}
 
 **FastAPI** は`CommonQueryParams`クラスを呼び出します。これにより、そのクラスの「インスタンス」が作成され、インスタンスはパラメータ`commons`として関数に渡されます。
 
@@ -101,7 +101,7 @@ FastAPIが実際にチェックしているのは、それが「呼び出し可�
 
 上のコードでは`CommonQueryParams`を２回書いていることに注目してください:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -109,7 +109,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -137,7 +137,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 この場合、以下にある最初の`CommonQueryParams`:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, ...
@@ -145,7 +145,7 @@ commons: Annotated[CommonQueryParams, ...
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -163,7 +163,7 @@ commons: CommonQueryParams ...
 
 実際には以下のように書けばいいだけです:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[Any, Depends(CommonQueryParams)]
@@ -171,7 +171,7 @@ commons: Annotated[Any, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -187,7 +187,7 @@ commons = Depends(CommonQueryParams)
 
 以下にあるように:
 
-{* ../../docs_src/dependencies/tutorial003_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial003.py hl[19] *}
 
 しかし、型を宣言することは推奨されています。そうすれば、エディタは`commons`のパラメータとして何が渡されるかを知ることができ、コードの補完や型チェックなどを行うのに役立ちます:
 
@@ -197,7 +197,7 @@ commons = Depends(CommonQueryParams)
 
 しかし、ここでは`CommonQueryParams`を２回書くというコードの繰り返しが発生していることがわかります:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -205,7 +205,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -225,7 +225,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 以下のように書く代わりに:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
@@ -233,7 +233,7 @@ commons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -249,7 +249,7 @@ commons: CommonQueryParams = Depends(CommonQueryParams)
 
 ...以下のように書きます:
 
-//// tab | Python 3.10+
+//// tab | Python
 
 ```Python
 commons: Annotated[CommonQueryParams, Depends()]
@@ -257,7 +257,7 @@ commons: Annotated[CommonQueryParams, Depends()]
 
 ////
 
-//// tab | Python 3.10+ 注釈なし
+//// tab | Python 注釈なし
 
 /// tip | 豆知識
 
@@ -271,11 +271,11 @@ commons: CommonQueryParams = Depends()
 
 ////
 
-パラメータの型として依存関係を宣言し、`Depends()`の中でパラメータを指定せず、`Depends()`をその関数のパラメータの「デフォルト」値（`=`のあとの値）として使用することで、`Depends(CommonQueryParams)`の中でクラス全体を*もう一度*書かなくてもよくなります。
+パラメータの型として依存関係を宣言し、パラメータを指定せずに`Depends()`を使用することで、`Depends(CommonQueryParams)`の中でクラス全体を*もう一度*書かなくてもよくなります。
 
 同じ例では以下のようになります:
 
-{* ../../docs_src/dependencies/tutorial004_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial004.py hl[19] *}
 
 ...そして **FastAPI** は何をすべきか知っています。
 

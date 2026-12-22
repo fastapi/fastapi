@@ -8,15 +8,17 @@ Pero aún necesitas que sea ejecutada/resuelta.
 
 Para esos casos, en lugar de declarar un parámetro de *path operation function* con `Depends`, puedes añadir una `list` de `dependencies` al decorador de *path operation*.
 
-## Agregar `dependencies` al decorador de *path operation* { #add-dependencies-to-the-path-operation-decorator }
+## Agrega `dependencies` al decorador de *path operation* { #add-dependencies-to-the-path-operation-decorator }
 
 El decorador de *path operation* recibe un argumento opcional `dependencies`.
 
-Debe ser una `list` de `Depends()`:
+Este ejemplo usa una `list` de objetos `Depends()`.
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[19] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[19] *}
 
 Estas dependencias serán ejecutadas/resueltas de la misma manera que las dependencias normales. Pero su valor (si devuelven alguno) no será pasado a tu *path operation function*.
+
+Si ya usas `VerifiedKey = Annotated[str, Depends(verify_key)]` como tipo de un parámetro de función, puedes pasar `dependencies=[Depends(verify_token), VerifiedKey]` al decorador. Puedes reutilizar el mismo alias en cualquier lugar donde FastAPI acepte `dependencies=`.
 
 /// tip | Consejo
 
@@ -44,13 +46,13 @@ Puedes usar las mismas *funciones* de dependencia que usas normalmente.
 
 Pueden declarar requisitos de request (como headers) u otras sub-dependencias:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[8,13] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[8,13] *}
 
-### Lanzar excepciones { #raise-exceptions }
+### Lanza excepciones { #raise-exceptions }
 
 Estas dependencias pueden `raise` excepciones, igual que las dependencias normales:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[10,15] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[10,15] *}
 
 ### Valores de retorno { #return-values }
 
@@ -58,7 +60,7 @@ Y pueden devolver valores o no, los valores no serán usados.
 
 Así que, puedes reutilizar una dependencia normal (que devuelve un valor) que ya uses en otro lugar, y aunque el valor no se use, la dependencia será ejecutada:
 
-{* ../../docs_src/dependencies/tutorial006_an_py310.py hl[11,16] *}
+{* ../../docs_src/dependencies/tutorial006.py hl[11,16] *}
 
 ## Dependencias para un grupo de *path operations* { #dependencies-for-a-group-of-path-operations }
 

@@ -11,7 +11,7 @@ Linux containers का उपयोग करने के कई लाभ ह
 ///
 
 <details>
-<summary>Dockerfile Preview 👀</summary>
+<summary>Dockerfile की झलक 👀</summary>
 
 ```Dockerfile
 FROM python:3.14
@@ -105,36 +105,32 @@ Container में सामान्यतः **single process** होता 
 
 ### Package Requirements { #package-requirements }
 
-आपकी application के लिए **package requirements** सामान्यतः किसी file में होंगे।
+जब आप अपना project `uv` से manage करते हैं, तो इसकी direct dependencies `pyproject.toml` में declared होती हैं और exact resolved versions `uv.lock` में stored होते हैं।
 
-यह मुख्य रूप से उस tool पर निर्भर करेगा जिसका उपयोग आप उन requirements को **install** करने के लिए करते हैं।
-
-इसे करने का सबसे आम तरीका है `requirements.txt` file रखना, जिसमें package names और उनके versions हों, प्रति line एक।
-
-आप versions की ranges set करने के लिए निश्चित रूप से वही ideas उपयोग करेंगे जो आपने [FastAPI versions के बारे में](versions.md) में पढ़े हैं।
-
-उदाहरण के लिए, आपका `requirements.txt` ऐसा दिख सकता है:
-
-```
-fastapi[standard]>=0.113.0,<0.114.0
-pydantic>=2.7.0,<3.0.0
-```
-
-और आप सामान्यतः उन package dependencies को `pip` से install करेंगे, उदाहरण के लिए:
+आप अपनी application के लिए required packages इस तरह जोड़ सकते हैं:
 
 <div class="termy">
 
 ```console
-$ pip install -r requirements.txt
+$ uv add "fastapi[standard]" pydantic
 ---> 100%
-Successfully installed fastapi pydantic
 ```
 
 </div>
 
 /// note | नोट
 
-Package dependencies define और install करने के लिए अन्य formats और tools भी हैं।
+नीचे दिया गया Dockerfile container के अंदर `pip` उपयोग करता है। आप अपने uv project से locked dependencies को उसके expected `requirements.txt` format में export कर सकते हैं:
+
+<div class="termy">
+
+```console
+$ uv export --format requirements-txt --no-dev --no-emit-project --output-file requirements.txt
+```
+
+</div>
+
+Generated `requirements.txt` container build के लिए एक export है। Dependencies को `uv add` से manage करना जारी रखें और जब `uv.lock` change हो तो इसे regenerate करें।
 
 ///
 
@@ -254,7 +250,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80"]
 CMD fastapi run app/main.py --port 80
 ```
 
-यह सुनिश्चित करने के लिए कि FastAPI gracefully shutdown कर सके और [lifespan events](../advanced/events.md) trigger हों, हमेशा **exec** form use करें।
+**exec** form use करें ताकि FastAPI gracefully shutdown कर सके और आपकी [lifespan dependencies](../advanced/lifespan.md) में cleanup code चला सके।
 
 आप इसके बारे में [shell और exec form के लिए Docker docs](https://docs.docker.com/reference/dockerfile/#shell-and-exec-form) में और पढ़ सकते हैं।
 
@@ -368,11 +364,11 @@ $ docker run -d --name mycontainer -p 80:80 myimage
 
 ![Swagger UI](https://fastapi.tiangolo.com/img/index/index-01-swagger-ui-simple.png)
 
-## Alternative API docs { #alternative-api-docs }
+## वैकल्पिक API docs { #alternative-api-docs }
 
 और आप [http://192.168.99.100/redoc](http://192.168.99.100/redoc) या [http://127.0.0.1/redoc](http://127.0.0.1/redoc) (या equivalent, अपने Docker host का उपयोग करके) पर भी जा सकते हैं।
 
-आप alternative automatic documentation देखेंगे ([ReDoc](https://github.com/Rebilly/ReDoc) द्वारा provided):
+आप alternative automatic documentation देखेंगे ([ReDoc](https://github.com/Redocly/redoc) द्वारा provided):
 
 ![ReDoc](https://fastapi.tiangolo.com/img/index/index-02-redoc-simple.png)
 
@@ -411,7 +407,7 @@ CMD ["fastapi", "run", "main.py", "--port", "80"]
 
 जब आप file को `fastapi run` में pass करते हैं, तो यह automatically detect करेगा कि यह single file है और किसी package का हिस्सा नहीं है, और यह जान जाएगा कि इसे कैसे import करना है और आपकी FastAPI app को serve करना है। 😎
 
-## Deployment Concepts { #deployment-concepts }
+## Deployment की अवधारणाएँ { #deployment-concepts }
 
 आइए containers के संदर्भ में फिर से उन्हीं कुछ [Deployment Concepts](concepts.md) के बारे में बात करें।
 
@@ -474,7 +470,7 @@ HTTPS के लिए उपयोग किया गया वही **TLS Te
 
 और containers के साथ काम करते समय, उन्हें start और manage करने के लिए आप जो system use करते हैं, उसमें उस **load balancer** (जो **TLS Termination Proxy** भी हो सकता है) से आपकी app वाले container(s) तक **network communication** (जैसे HTTP requests) transmit करने के internal tools पहले से होंगे।
 
-### One Load Balancer - Multiple Worker Containers { #one-load-balancer-multiple-worker-containers }
+### एक Load Balancer - कई Worker Containers { #one-load-balancer-multiple-worker-containers }
 
 **Kubernetes** या similar distributed container management systems के साथ काम करते समय, उनके internal networking mechanisms का उपयोग main **port** पर listening करने वाले single **load balancer** को communication (requests) आपकी app चला रहे संभवतः **multiple containers** तक transmit करने देगा।
 
@@ -492,7 +488,7 @@ HTTPS के लिए उपयोग किया गया वही **TLS Te
 
 Container के अंदर एक और process manager रखना (जैसा multiple workers के साथ होगा) केवल **unnecessary complexity** जोड़ेगा, जिसे आप बहुत संभव है कि अपने cluster system के साथ पहले से संभाल रहे हैं।
 
-### Multiple Processes वाले Containers और Special Cases { #containers-with-multiple-processes-and-special-cases }
+### कई Processes वाले Containers और विशेष मामले { #containers-with-multiple-processes-and-special-cases }
 
 बेशक, ऐसे **special cases** हैं जहाँ आप अंदर कई **Uvicorn worker processes** वाला **container** रखना चाह सकते हैं।
 
@@ -517,7 +513,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80", "--workers", "4"]
 
 यहाँ कुछ examples हैं कि यह कब meaningful हो सकता है:
 
-#### एक Simple App { #a-simple-app }
+#### एक सरल App { #a-simple-app }
 
 यदि आपकी application **इतनी simple** है कि आप इसे **single server** पर run कर सकते हैं, cluster पर नहीं, तो आप container में process manager चाह सकते हैं।
 
@@ -548,11 +544,11 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80", "--workers", "4"]
 
 यदि आप **प्रति container multiple processes** run करते हैं, तो आपको सुनिश्चित करना होगा कि start किए गए processes की संख्या available memory से **अधिक memory consume** न करे।
 
-## Start करने से पहले Previous Steps और Containers { #previous-steps-before-starting-and-containers }
+## Start करने से पहले के चरण और Containers { #previous-steps-before-starting-and-containers }
 
 यदि आप containers (जैसे Docker, Kubernetes) उपयोग कर रहे हैं, तो दो मुख्य approaches हैं जिनका आप उपयोग कर सकते हैं।
 
-### Multiple Containers { #multiple-containers }
+### कई Containers { #multiple-containers }
 
 यदि आपके पास **multiple containers** हैं, शायद प्रत्येक **single process** run कर रहा है (उदाहरण के लिए, **Kubernetes** cluster में), तो आप replicated worker containers run करने से **पहले**, single container में, single process चलाते हुए, **previous steps** का काम करने वाला **separate container** रखना चाहेंगे।
 
@@ -564,7 +560,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80", "--workers", "4"]
 
 यदि आपके use case में उन previous steps को **parallel में multiple times** run करने में कोई problem नहीं है (उदाहरण के लिए यदि आप database migrations नहीं चला रहे, बल्कि बस check कर रहे हैं कि database अभी ready है या नहीं), तो आप उन्हें हर container में main process start करने से ठीक पहले भी रख सकते हैं।
 
-### Single Container { #single-container }
+### एक Container { #single-container }
 
 यदि आपका setup simple है, जिसमें **single container** है जो फिर multiple **worker processes** start करता है (या सिर्फ एक process), तो आप app के साथ process start करने से ठीक पहले, उन previous steps को उसी container में run कर सकते हैं।
 
@@ -578,7 +574,7 @@ CMD ["fastapi", "run", "app/main.py", "--port", "80", "--workers", "4"]
 
 और यदि आपको multiple workers की आवश्यकता है, तो आप बस `--workers` command line option उपयोग कर सकते हैं।
 
-/// note | Technical Details
+/// note | तकनीकी विवरण
 
 Docker image तब बनाई गई थी जब Uvicorn dead workers को manage और restart करने का support नहीं करता था, इसलिए Uvicorn के साथ Gunicorn का उपयोग करना required था, जिससे काफी complexity जुड़ती थी, सिर्फ इसलिए कि Gunicorn Uvicorn worker processes को manage और restart कर सके।
 

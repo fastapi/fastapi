@@ -32,20 +32,20 @@ Pour un exemple simple, considérons une structure de fichiers similaire à cell
 
 Le fichier `main.py` contiendrait :
 
-{* ../../docs_src/async_tests/app_a_py310/main.py *}
+{* ../../docs_src/async_tests/app_a/main.py *}
 
 Le fichier `test_main.py` contiendrait les tests pour `main.py`, il pourrait maintenant ressembler à ceci :
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py *}
+{* ../../docs_src/async_tests/app_a/test_main.py *}
 
-## Exécuter { #run-it }
+## Exécutez-le { #run-it }
 
 Vous pouvez lancer vos tests comme d'habitude via :
 
 <div class="termy">
 
 ```console
-$ pytest
+$ uv run pytest
 
 ---> 100%
 ```
@@ -56,7 +56,7 @@ $ pytest
 
 Le marqueur `@pytest.mark.anyio` indique à pytest que cette fonction de test doit être appelée de manière asynchrone :
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py hl[7] *}
+{* ../../docs_src/async_tests/app_a/test_main.py hl[7] *}
 
 /// tip | Astuce
 
@@ -66,12 +66,12 @@ Notez que la fonction de test est maintenant `async def` au lieu de simplement `
 
 Nous pouvons ensuite créer un `AsyncClient` avec l'application et lui envoyer des requêtes asynchrones en utilisant `await`.
 
-{* ../../docs_src/async_tests/app_a_py310/test_main.py hl[9:12] *}
+{* ../../docs_src/async_tests/app_a/test_main.py hl[9:12] *}
 
 C'est l'équivalent de :
 
 ```Python
-response = client.get('/')
+response = client.get("/")
 ```
 
 ... que nous utilisions pour faire nos requêtes avec le `TestClient`.
@@ -84,7 +84,7 @@ Notez que nous utilisons async/await avec le nouveau `AsyncClient` — la requê
 
 /// warning | Alertes
 
-Si votre application s'appuie sur des événements de cycle de vie, l'`AsyncClient` ne déclenchera pas ces événements. Pour vous assurer qu'ils sont déclenchés, utilisez `LifespanManager` depuis [florimondmanca/asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#usage).
+Si votre application a besoin que les étapes de démarrage et d'arrêt soient exécutées, utilisez `async with LifespanManager(app) as manager` autour du bloc `AsyncClient`. Passez `ASGITransport(app=manager.app)` au client pour que les requêtes puissent utiliser les ressources créées au démarrage. Consultez l'[exemple de test d'asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan#sending-lifespan-events-for-testing).
 
 ///
 
@@ -94,6 +94,6 @@ Comme la fonction de test est désormais asynchrone, vous pouvez également appe
 
 /// tip | Astuce
 
-Si vous rencontrez une erreur `RuntimeError: Task attached to a different loop` lors de l'intégration d'appels de fonctions asynchrones dans vos tests (par exemple en utilisant [MotorClient de MongoDB](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), n'oubliez pas d'instancier les objets qui ont besoin d'une boucle d'événements uniquement dans des fonctions async, par exemple dans un callback `@app.on_event("startup")`.
+Si vous rencontrez une erreur `RuntimeError: Task attached to a different loop` lors de l'intégration d'appels de fonctions asynchrones dans vos tests (par exemple en utilisant [MotorClient de MongoDB](https://stackoverflow.com/questions/41584243/runtimeerror-task-attached-to-a-different-loop)), n'oubliez pas d'instancier les objets qui ont besoin d'une boucle d'événements dans une fonction async. Pour une ressource partagée entre les requêtes, créez-la dans une [dépendance lifespan](lifespan.md#share-an-http-client-across-requests) asynchrone.
 
 ///

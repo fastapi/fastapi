@@ -34,12 +34,12 @@
 
 ## Встановіть `SQLModel` { #install-sqlmodel }
 
-Спочатку переконайтеся, що ви створили [віртуальне оточення](../virtual-environments.md), активували його та встановили `sqlmodel`:
+Додайте `sqlmodel` до вашого проєкту:
 
 <div class="termy">
 
 ```console
-$ pip install sqlmodel
+$ uv add sqlmodel
 ---> 100%
 ```
 
@@ -49,13 +49,13 @@ $ pip install sqlmodel
 
 Спершу створимо найпростішу версію застосунку з однією моделлю **SQLModel**.
 
-Потім нижче покращимо безпеку і гнучкість за допомогою кількох моделей. 🤓
+Потім нижче покращимо безпеку і гнучкість за допомогою **кількох моделей**. 🤓
 
 ### Створіть моделі { #create-models }
 
 Імпортуйте `SQLModel` і створіть модель бази даних:
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[1:11] hl[7:11] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[1:11] hl[7:11] *}
 
 Клас `Hero` дуже схожий на модель Pydantic (фактично, під капотом це і є модель Pydantic).
 
@@ -77,7 +77,7 @@ $ pip install sqlmodel
 
 У вас має бути **єдиний об’єкт `engine`** для всього коду, що під’єднується до тієї самої бази.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[14:18] hl[14:15,17:18] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[14:18] hl[14:15,17:18] *}
 
 Використання `check_same_thread=False` дозволяє FastAPI використовувати ту саму базу SQLite у різних потоках. Це необхідно, адже **один запит** може використати **понад один потік** (наприклад, у залежностях).
 
@@ -87,7 +87,7 @@ $ pip install sqlmodel
 
 Додамо функцію, яка використовує `SQLModel.metadata.create_all(engine)`, щоб **створити таблиці** для всіх «табличних моделей».
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[21:22] hl[21:22] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[21:22] hl[21:22] *}
 
 ### Створіть залежність сесії { #create-a-session-dependency }
 
@@ -97,15 +97,13 @@ $ pip install sqlmodel
 
 Далі створимо залежність `Annotated` - `SessionDep`, щоб спростити решту коду, який її використовуватиме.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[25:30]  hl[25:27,30] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[25:30]  hl[25:27,30] *}
 
 ### Створюйте таблиці під час запуску { #create-database-tables-on-startup }
 
-Ми створимо таблиці бази під час запуску застосунку.
+Зареєструйте `create_db_and_tables` як [залежність тривалості життя](../advanced/lifespan.md#run-a-dependency-for-the-whole-application) у застосунку. FastAPI викликає її один раз під час запуску, перед обробкою запитів.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[32:37] hl[35:37] *}
-
-Тут ми створюємо таблиці на події запуску застосунку.
+{* ../../docs_src/sql_databases/tutorial001.py ln[32] hl[32] *}
 
 У продакшні ви, ймовірно, використаєте міграційний скрипт, який виконується перед стартом застосунку. 🤓
 
@@ -123,27 +121,27 @@ SQLModel матиме утиліти міграцій-обгортки над Al
 
 Так само ви можете оголосити її як **тип, що повертається** функції, і форма даних з’явиться в автоматичному UI документації API.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[40:45] hl[40:45] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[35:40] hl[35:40] *}
 
-Тут ми використовуємо залежність `SessionDep` (`Session`), щоб додати нового `Hero` до екземпляра `Session`, закомітити зміни до бази, оновити дані в `hero`, а потім повернути його.
+Тут ми використовуємо залежність `SessionDep` (`Session`), щоб додати нового `Hero` до екземпляра `Session`, зафіксувати зміни в базі, оновити дані в `hero`, а потім повернути його.
 
 ### Читання героїв { #read-heroes }
 
 Ми можемо **читати** `Hero` з бази даних, використовуючи `select()`. Ми можемо додати `limit` і `offset` для пагінації результатів.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[48:55] hl[51:52,54] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[43:50] hl[46:47,49] *}
 
 ### Читання одного героя { #read-one-hero }
 
 Ми можемо **прочитати** одного `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[58:63] hl[60] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[53:58] hl[55] *}
 
 ### Видалення героя { #delete-a-hero }
 
 Ми також можемо **видалити** `Hero`.
 
-{* ../../docs_src/sql_databases/tutorial001_an_py310.py ln[66:73] hl[71] *}
+{* ../../docs_src/sql_databases/tutorial001.py ln[61:68] hl[66] *}
 
 ### Запуск застосунку { #run-the-app }
 
@@ -152,7 +150,7 @@ SQLModel матиме утиліти міграцій-обгортки над Al
 <div class="termy">
 
 ```console
-$ fastapi dev
+$ uv run fastapi dev
 
 <span style="color: green;">INFO</span>:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 ```
@@ -192,7 +190,7 @@ $ fastapi dev
 * `name`
 * `age`
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[7:9] hl[7:9] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[7:9] hl[7:9] *}
 
 #### `Hero` - «таблична модель» { #hero-the-table-model }
 
@@ -208,7 +206,7 @@ $ fastapi dev
 * `age`
 * `secret_name`
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[7:14] hl[12:14] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[7:14] hl[12:14] *}
 
 #### `HeroPublic` - публічна «модель даних» { #heropublic-the-public-data-model }
 
@@ -234,7 +232,7 @@ $ fastapi dev
 * `name`
 * `age`
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[7:18] hl[17:18] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[7:18] hl[17:18] *}
 
 #### `HeroCreate` - «модель даних» для створення героя { #herocreate-the-data-model-to-create-a-hero }
 
@@ -258,7 +256,7 @@ $ fastapi dev
 * `age`
 * `secret_name`
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[7:22] hl[21:22] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[7:22] hl[21:22] *}
 
 #### `HeroUpdate` - «модель даних» для оновлення героя { #heroupdate-the-data-model-to-update-a-hero }
 
@@ -276,7 +274,7 @@ $ fastapi dev
 * `age`
 * `secret_name`
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[7:28] hl[25:28] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[7:28] hl[25:28] *}
 
 ### Створення з `HeroCreate` і повернення `HeroPublic` { #create-with-herocreate-and-return-a-heropublic }
 
@@ -288,7 +286,7 @@ $ fastapi dev
 
 Далі ми повертаємо з функції цю ж «табличну модель» `Hero`. Але оскільки ми оголошуємо `response_model` як «модель даних» `HeroPublic`, **FastAPI** використає `HeroPublic` для валідації та серіалізації даних.
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[56:62] hl[56:58] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[51:57] hl[51:53] *}
 
 /// tip | Порада
 
@@ -304,13 +302,13 @@ $ fastapi dev
 
 Можемо зробити те саме, що й раніше, щоб **читати** `Hero`, знову використовуємо `response_model=list[HeroPublic]`, щоб гарантувати коректну валідацію та серіалізацію даних.
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[65:72] hl[65] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[60:67] hl[60] *}
 
 ### Читання одного героя з `HeroPublic` { #read-one-hero-with-heropublic }
 
 Ми можемо **прочитати** одного героя:
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[75:80] hl[77] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[70:75] hl[72] *}
 
 ### Оновлення героя з `HeroUpdate` { #update-a-hero-with-heroupdate }
 
@@ -320,7 +318,7 @@ $ fastapi dev
 
 Потім використовуємо `hero_db.sqlmodel_update(hero_data)`, щоб оновити `hero_db` даними з `hero_data`.
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[83:93] hl[83:84,88:89] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[78:88] hl[78:79,83:84] *}
 
 ### Знову видалення героя { #delete-a-hero-again }
 
@@ -328,7 +326,7 @@ $ fastapi dev
 
 Ми не задовольнимо бажання відрефакторити все в цьому місці. 😅
 
-{* ../../docs_src/sql_databases/tutorial002_an_py310.py ln[96:103] hl[101] *}
+{* ../../docs_src/sql_databases/tutorial002.py ln[91:98] hl[96] *}
 
 ### Знову запустіть застосунок { #run-the-app-again }
 
@@ -337,14 +335,14 @@ $ fastapi dev
 <div class="termy">
 
 ```console
-$ fastapi dev
+$ uv run fastapi dev
 
 <span style="color: green;">INFO</span>:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 ```
 
 </div>
 
-Якщо ви перейдете до UI `/docs`, побачите, що він оновився і більше не очікуватиме отримати `id` від клієнта під час створення героя тощо.
+Якщо ви перейдете до UI API `/docs`, побачите, що він оновився і більше не очікуватиме отримати `id` від клієнта під час створення героя тощо.
 
 <div class="screenshot">
 <img src="/img/tutorial/sql-databases/image02.png">

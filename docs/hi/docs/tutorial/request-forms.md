@@ -6,10 +6,10 @@
 
 forms का उपयोग करने के लिए, पहले [`python-multipart`](https://github.com/Kludex/python-multipart) install करें।
 
-सुनिश्चित करें कि आप एक [virtual environment](../virtual-environments.md) बनाते हैं, उसे activate करते हैं, और फिर इसे install करते हैं, उदाहरण के लिए:
+इसे अपने project में जोड़ें:
 
 ```console
-$ pip install python-multipart
+$ uv add python-multipart
 ```
 
 ///
@@ -18,13 +18,13 @@ $ pip install python-multipart
 
 `fastapi` से `Form` import करें:
 
-{* ../../docs_src/request_forms/tutorial001_an_py310.py hl[3] *}
+{* ../../docs_src/request_forms/tutorial001.py hl[3] *}
 
 ## `Form` parameters परिभाषित करें { #define-form-parameters }
 
 form parameters उसी तरह बनाएं जैसे आप `Body` या `Query` के लिए बनाते:
 
-{* ../../docs_src/request_forms/tutorial001_an_py310.py hl[9] *}
+{* ../../docs_src/request_forms/tutorial001.py hl[9] *}
 
 उदाहरण के लिए, OAuth2 specification का उपयोग जिन तरीकों से किया जा सकता है उनमें से एक में (जिसे "password flow" कहा जाता है) `username` और `password` को form fields के रूप में भेजना required है।
 
@@ -44,17 +44,35 @@ form bodies declare करने के लिए, आपको स्पष्�
 
 ///
 
+## Boolean Form Fields { #boolean-form-fields }
+
+HTML forms submit करते समय browsers unchecked checkboxes को छोड़ देते हैं। unchecked होने पर `False` प्राप्त करने के लिए `False` default वाला boolean form parameter declare करें:
+
+{* ../../docs_src/request_forms/tutorial002.py hl[9] *}
+
+एक checked checkbox अपनी value भेजता है, जो default रूप से `"on"` होती है। **FastAPI** `"on"` को `True` के रूप में स्वीकार करता है।
+
 ## "Form Fields" के बारे में { #about-form-fields }
 
 HTML forms (`<form></form>`) आमतौर पर data को server पर भेजने के लिए उस data के लिए एक "special" encoding का उपयोग करते हैं, यह JSON से अलग होता है।
 
 **FastAPI** यह सुनिश्चित करेगा कि उस data को JSON के बजाय सही जगह से पढ़ा जाए।
 
+/// warning | form field में `Json`
+
+JSON वाला form field भी form data ही होता है। यदि आप Pydantic के `Json[Item]` के साथ field declare करते हैं, तो **FastAPI** के form पढ़ने के बाद Pydantic उस field के text की parsing करता है। कोई browser CORS preflight के बिना दूसरे origin से form submit कर सकता है।
+
+form field में Pydantic के `Json` की ज़रूरत बहुत कम पड़ती है, और हम यहाँ इसका उपयोग न करने की सलाह देते हैं। यदि form submit करने से data बदलता है, तो विचार करें कि आपका app cross-site request forgery (CSRF) को कैसे रोकता है।
+
+///
+
 /// note | तकनीकी विवरण
 
 forms से आने वाला data आमतौर पर "media type" `application/x-www-form-urlencoded` का उपयोग करके encoded होता है।
 
 लेकिन जब form में files शामिल होती हैं, तो इसे `multipart/form-data` के रूप में encoded किया जाता है। files को handle करने के बारे में आप अगले chapter में पढ़ेंगे।
+
+OpenAPI में multipart form का वर्णन करने के लिए आप `Form(media_type="multipart/form-data")` का उपयोग कर सकते हैं। form parameters या models को मिलाते समय इसे एक parameter पर सेट करना पर्याप्त है।
 
 अगर आप इन encodings और form fields के बारे में अधिक पढ़ना चाहते हैं, तो [`POST` के लिए <abbr title="Mozilla Developer Network - मोज़िला डेवलपर नेटवर्क">MDN</abbr> web docs](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/POST) देखें।
 
