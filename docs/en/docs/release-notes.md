@@ -9,6 +9,7 @@ hide:
 
 ### Refactors
 
+* ⚡️ Skip unrelated routers with dynamic path prefixes. PR [#17002](https://github.com/fastapi/fastapi/pull/17002) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Use common path prefixes to skip unrelated routers. PR [#17000](https://github.com/fastapi/fastapi/pull/17000) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Skip included routers whose prefix cannot match the request path. PR [#16159](https://github.com/fastapi/fastapi/pull/16159) by [@Kludex](https://github.com/Kludex).
 
