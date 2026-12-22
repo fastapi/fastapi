@@ -13,6 +13,14 @@ if "--codspeed" not in sys.argv:
 
 GROUP_COUNT = 30
 ROUTES_PER_GROUP = 20
+PREFIX_LAYOUTS = [
+    "include-prefix",
+    "router-prefix",
+    "path-prefix",
+    "dynamic-prefix",
+    "dynamic-router-prefix",
+    "dynamic-path-prefix",
+]
 FIRST_PATH = "/api/v1/groups/00/items/00/42"
 LAST_PATH = f"/api/v1/groups/{GROUP_COUNT - 1:02}/items/{ROUTES_PER_GROUP - 1:02}/42"
 
@@ -29,50 +37,40 @@ def _add_routes(router: FastAPI | APIRouter, prefix: str = "") -> None:
 def _create_app(layout: str) -> FastAPI:
     app = FastAPI(openapi_url=None)
     parent = APIRouter()
+    base_path = "/api/{version}" if layout.startswith("dynamic-") else "/api/v1"
     for group in range(GROUP_COUNT):
         group_path = f"/groups/{group:02}"
-        prefix = f"/api/v1{group_path}"
+        prefix = base_path + group_path
         if layout == "flat":
             _add_routes(app, prefix)
         elif layout == "single-router":
             _add_routes(parent, prefix)
-        elif layout == "router-prefix":
+        elif layout in ("router-prefix", "dynamic-router-prefix"):
             router = APIRouter(prefix=prefix)
             _add_routes(router)
             app.include_router(router)
-        elif layout == "path-prefix":
+        elif layout in ("path-prefix", "dynamic-path-prefix"):
             router = APIRouter()
             _add_routes(router, prefix)
             app.include_router(router)
         else:
             router = APIRouter()
             _add_routes(router)
-            if layout == "include-prefix":
+            if layout in ("include-prefix", "dynamic-prefix"):
                 app.include_router(router, prefix=prefix)
             elif layout == "nested":
                 parent.include_router(router, prefix=group_path)
-            elif layout == "dynamic-prefix":
-                app.include_router(router, prefix="/api/{version}" + group_path)
             else:
                 raise ValueError(layout)
     if layout == "nested":
-        app.include_router(parent, prefix="/api/v1")
+        app.include_router(parent, prefix=base_path)
     elif layout == "single-router":
         app.include_router(parent)
     return app
 
 
 @pytest.fixture(
-    scope="module",
-    params=[
-        "flat",
-        "include-prefix",
-        "router-prefix",
-        "path-prefix",
-        "nested",
-        "single-router",
-        "dynamic-prefix",
-    ],
+    scope="module", params=["flat", *PREFIX_LAYOUTS, "nested", "single-router"]
 )
 def app(request: pytest.FixtureRequest) -> FastAPI:
     return _create_app(request.param)
@@ -122,7 +120,7 @@ def test_routing(
         assert benchmark(request) == expected
 
 
-@pytest.mark.parametrize("layout", ["include-prefix", "router-prefix", "path-prefix"])
+@pytest.mark.parametrize("layout", PREFIX_LAYOUTS)
 def test_first_request(benchmark, layout: str) -> None:
     # Each round needs fresh route caches. Keep registration outside the measurement.
     def setup():
