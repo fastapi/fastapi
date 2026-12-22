@@ -284,6 +284,51 @@ def test_router_include_context_matches_flattened_include_metadata():
     }
 
 
+@pytest.mark.parametrize(
+    ("router_prefix", "path_prefix"),
+    [("/users", ""), ("", "/users")],
+)
+def test_included_router_skips_unrelated_paths(router_prefix, path_prefix):
+    router = APIRouter(prefix=router_prefix)
+
+    @router.get(f"{path_prefix}/{{user_id}}")
+    def read_user(user_id: str):
+        return user_id
+
+    @router.get(f"{path_prefix}/{{user_id}}/items")
+    def read_items(user_id: str):
+        return [user_id]
+
+    app = FastAPI()
+    app.include_router(router)
+    included = cast(_IncludedRouter, app.routes[-1])
+    client = TestClient(app)
+
+    assert client.get("/other").status_code == 404
+    assert not included._effective_candidates
+    assert client.get("/users/42").json() == "42"
+    assert client.get("/users/42/items").json() == ["42"]
+
+
+def test_included_router_updates_common_prefix_after_route_addition():
+    router = APIRouter()
+
+    @router.get("/users")
+    def read_users():
+        return []
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api")
+    client = TestClient(app)
+    assert client.get("/api/users").json() == []
+
+    @router.get("/health")
+    def health():
+        return "ok"
+
+    assert client.get("/api/health").json() == "ok"
+
+
 def test_live_route_addition_uses_include_metadata_for_runtime_and_openapi():
     calls: list[str] = []
 
@@ -942,6 +987,8 @@ def test_included_starlette_host_without_prefix_keeps_original_app():
 
 
 class UnknownRoute(BaseRoute):
+    path = None
+
     def matches(self, scope):  # pragma: no cover
         return Match.NONE, {}
 
