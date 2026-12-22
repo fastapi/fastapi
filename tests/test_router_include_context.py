@@ -1,6 +1,7 @@
 import threading
 from collections.abc import Sequence
 from typing import Annotated, cast
+from unittest.mock import patch
 
 import pytest
 from fastapi import APIRouter, Body, Depends, FastAPI, Request, Security
@@ -304,13 +305,70 @@ def test_included_router_skips_unrelated_paths(router_prefix, path_prefix):
     included = cast(_IncludedRouter, app.routes[-1])
     client = TestClient(app)
 
-    assert client.get("/other").status_code == 404
+    with patch("fastapi.routing._compile_route_prefix") as compile_prefix:
+        assert client.get("/other").status_code == 404
+        compile_prefix.assert_not_called()
     assert not included._effective_candidates
     assert client.get("/users/42").json() == "42"
     assert client.get("/users/42/items").json() == ["42"]
 
 
-def test_included_router_updates_common_prefix_after_route_addition():
+@pytest.mark.parametrize(
+    ("include_prefix", "router_prefix", "path_prefix"),
+    [
+        ("/api/{version:int}/users", "", ""),
+        ("", "/api/{version:int}/users", ""),
+        ("", "", "/api/{version:int}/users"),
+        ("/api/{version:int}", "/users", ""),
+    ],
+)
+def test_included_router_skips_unrelated_dynamic_paths(
+    include_prefix, router_prefix, path_prefix
+):
+    router = APIRouter(prefix=router_prefix)
+
+    @router.get(f"{path_prefix}/{{user_id:int}}")
+    def read_user(version: int, user_id: int):
+        return [version, user_id]
+
+    @router.get(f"{path_prefix}/{{username}}")
+    def read_user_by_name(version: int, username: str):
+        return [version, username]
+
+    app = FastAPI()
+    app.include_router(router, prefix=include_prefix)
+    included = cast(_IncludedRouter, app.routes[-1])
+    client = TestClient(app)
+
+    assert client.get("/api/1/other/42").status_code == 404
+    assert client.get("/api/invalid/users/42").status_code == 404
+    assert not included._effective_candidates
+    assert client.get("/api/1/users/42").json() == [1, 42]
+    assert client.get("/api/2/users/alice").json() == [2, "alice"]
+
+
+def test_nested_dynamic_prefix_accepts_path_parameters_with_slashes():
+    router = APIRouter()
+
+    @router.get("")
+    def read_metadata(file_path: str):
+        return file_path
+
+    parent = APIRouter()
+    parent.include_router(router, prefix="/files/{file_path:path}/metadata")
+    app = FastAPI()
+    app.include_router(parent, prefix="/api")
+    client = TestClient(app)
+
+    path = "/api/files/images/cover.jpg/metadata"
+    assert client.get(path).json() == "images/cover.jpg"
+    assert client.post(path).status_code == 405
+
+
+@pytest.mark.parametrize(
+    ("prefix", "path"), [("/api", "/api"), ("/api/{version}", "/api/v1")]
+)
+def test_included_router_updates_common_prefix_after_route_addition(prefix, path):
     router = APIRouter()
 
     @router.get("/users")
@@ -318,15 +376,15 @@ def test_included_router_updates_common_prefix_after_route_addition():
         return []
 
     app = FastAPI()
-    app.include_router(router, prefix="/api")
+    app.include_router(router, prefix=prefix)
     client = TestClient(app)
-    assert client.get("/api/users").json() == []
+    assert client.get(f"{path}/users").json() == []
 
     @router.get("/health")
     def health():
         return "ok"
 
-    assert client.get("/api/health").json() == "ok"
+    assert client.get(f"{path}/health").json() == "ok"
 
 
 def test_live_route_addition_uses_include_metadata_for_runtime_and_openapi():
@@ -1047,6 +1105,7 @@ def test_included_router_repr_and_equality_ignore_route_caches(tmp_path):
     assert first == second
     before = repr(first)
 
+    first.matches({"type": "http", "path": "/"})
     assert first.effective_candidates()
     assert first.effective_low_priority_routes()
     assert repr(first) == before
