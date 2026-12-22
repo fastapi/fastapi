@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Internal
+
+* 👷 Add routing benchmarks. PR [#16999](https://github.com/fastapi/fastapi/pull/16999) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.168.4 (2026-12-21)
 
 ### Fixes
