@@ -35,6 +35,31 @@ Language code: zh-hant.
 - response (HTTP): 回應
 - path operation: 路徑操作
 - path operation function: 路徑操作函式
+- path parameter: 路徑參數
+- query parameter: 查詢參數
+- request body: 請求主體
+- response model: 回應模型
+- header (HTTP): 標頭
+- status code: 狀態碼
+- dependency: 相依性
+- dependency injection: 相依性注入
+- sub-dependency: 子相依性
+- middleware: 中介軟體
+- background task: 背景任務
+- router: 路由器
+- validation: 驗證 (data validation: 資料驗證)
+- serialization: 序列化
+- authentication: 驗證
+- authorization: 授權
+- security: 安全性
+- deprecation / deprecated: 棄用
+- performance: 效能
+- asynchronous: 非同步
+- synchronous: 同步
+- concurrency: 並行
+- virtual environment: 虛擬環境
+- deployment: 部署
+- test client: 測試用戶端
 
 The translation can optionally include the original English text only in the first occurrence of each page (e.g. "路徑操作 (path operation)") if the translation is hard to be comprehended by most of the Chinese readers.
 
