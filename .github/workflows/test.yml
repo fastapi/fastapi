@@ -208,6 +208,43 @@ jobs:
           mode: memory
           run: uv run --no-sync pytest tests/memory_benchmarks --codspeed
 
+  benchmark-walltime:
+    needs:
+      - changes
+    # Keep the self-hosted runner limited to the main repository and its own branches.
+    if: >-
+      github.repository == 'fastapi/fastapi' &&
+      (github.ref == 'refs/heads/master' ||
+       (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.src == 'true'))
+    runs-on: codspeed-macro-x64-ryzen-9950x-ubuntu-24-04
+    timeout-minutes: 10
+    env:
+      UV_PYTHON: "3.13"
+      UV_RESOLUTION: highest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "latest-known"
+          enable-cache: true
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
+      - name: Install Dependencies
+        run: uv sync --no-dev --group tests --extra all
+      - name: CodSpeed Walltime benchmarks
+        uses: CodSpeedHQ/action@v5.8.0
+        with:
+          mode: walltime
+          run: uv run --no-sync pytest tests/benchmarks --codspeed
+
   regression-test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
