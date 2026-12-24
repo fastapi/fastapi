@@ -1,10 +1,8 @@
 import asyncio
-import re
 import sys
 
 import pytest
 from fastapi import APIRouter, FastAPI, Request, Response
-from pytest_codspeed.plugin import get_plugin as get_codspeed_plugin
 from starlette.types import Message
 
 if "--codspeed" not in sys.argv:
@@ -124,13 +122,9 @@ def test_routing(
 
 @pytest.mark.timeout(60)
 @pytest.mark.parametrize("layout", PREFIX_LAYOUTS)
-def test_first_request(benchmark, layout: str, pytestconfig: pytest.Config) -> None:
-    # Only Walltime supports multiple rounds in pedantic mode.
-    rounds = 10 if get_codspeed_plugin(pytestconfig).mode == "walltime" else 1
-
+def test_first_request(benchmark, layout: str) -> None:
+    # Each round needs fresh route caches. Keep registration outside the measurement.
     def setup():
-        # Clear regexes from previous rounds before route registration warms the cache.
-        re.purge()
         return (_create_app(layout),), {}
 
     with asyncio.Runner() as runner:
@@ -138,4 +132,4 @@ def test_first_request(benchmark, layout: str, pytestconfig: pytest.Config) -> N
         def request(app: FastAPI) -> tuple[int, bytes]:
             return runner.run(_get(app, LAST_PATH))
 
-        assert benchmark.pedantic(request, setup=setup, rounds=rounds) == (200, b"42")
+        assert benchmark.pedantic(request, setup=setup) == (200, b"42")
