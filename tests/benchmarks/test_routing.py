@@ -1,8 +1,10 @@
 import asyncio
+import re
 import sys
 
 import pytest
 from fastapi import APIRouter, FastAPI, Request, Response
+from pytest_codspeed.plugin import get_plugin as get_codspeed_plugin
 from starlette.types import Message
 
 if "--codspeed" not in sys.argv:
@@ -13,13 +15,16 @@ if "--codspeed" not in sys.argv:
 
 GROUP_COUNT = 30
 ROUTES_PER_GROUP = 20
-PREFIX_LAYOUTS = [
+LAYOUTS = [
+    "flat",
     "include-prefix",
     "router-prefix",
     "path-prefix",
     "dynamic-prefix",
     "dynamic-router-prefix",
     "dynamic-path-prefix",
+    "nested",
+    "single-router",
 ]
 FIRST_PATH = "/api/v1/groups/00/items/00/42"
 LAST_PATH = f"/api/v1/groups/{GROUP_COUNT - 1:02}/items/{ROUTES_PER_GROUP - 1:02}/42"
@@ -69,9 +74,7 @@ def _create_app(layout: str) -> FastAPI:
     return app
 
 
-@pytest.fixture(
-    scope="module", params=["flat", *PREFIX_LAYOUTS, "nested", "single-router"]
-)
+@pytest.fixture(scope="module", params=LAYOUTS)
 def app(request: pytest.FixtureRequest) -> FastAPI:
     return _create_app(request.param)
 
@@ -122,10 +125,14 @@ def test_routing(
 
 
 @pytest.mark.timeout(60)
-@pytest.mark.parametrize("layout", PREFIX_LAYOUTS)
-def test_first_request(benchmark, layout: str) -> None:
-    # Each round needs fresh route caches. Keep registration outside the measurement.
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_first_request(benchmark, layout: str, pytestconfig: pytest.Config) -> None:
+    # Only Walltime supports multiple rounds in pedantic mode.
+    rounds = 10 if get_codspeed_plugin(pytestconfig).mode == "walltime" else 1
+
     def setup():
+        # Let only this app's route registration warm the regex cache.
+        re.purge()
         return (_create_app(layout),), {}
 
     with asyncio.Runner() as runner:
@@ -133,4 +140,7 @@ def test_first_request(benchmark, layout: str) -> None:
         def request(app: FastAPI) -> tuple[int, bytes]:
             return runner.run(_get(app, LAST_PATH))
 
-        assert benchmark.pedantic(request, setup=setup) == (200, b"42")
+        result = benchmark.pedantic(
+            request, setup=setup, rounds=rounds, warmup_rounds=1
+        )
+        assert result == (200, b"42")
