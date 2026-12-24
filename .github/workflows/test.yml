@@ -243,17 +243,7 @@ jobs:
         uses: CodSpeedHQ/action@v5.8.0
         with:
           mode: walltime
-          run: |
-            uv run --no-sync pytest tests/benchmarks --codspeed &&
-            python - "$CODSPEED_PROFILE_FOLDER"/results/*.json <<'PY'
-            import json
-            import sys
-
-            for path in sys.argv[1:]:
-                with open(path) as file:
-                    for benchmark in json.load(file)["benchmarks"]:
-                        print(benchmark["name"], json.dumps(benchmark["stats"]))
-            PY
+          run: uv run --no-sync pytest tests/benchmarks --codspeed
 
   regression-test:
     runs-on: ubuntu-latest
