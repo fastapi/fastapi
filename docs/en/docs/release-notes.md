@@ -9,6 +9,7 @@ hide:
 
 ### Refactors
 
+* ⚡️ Reuse the selected route in included routers. PR [#17009](https://github.com/fastapi/fastapi/pull/17009) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Skip routes whose regex does not match the request path. PR [#17008](https://github.com/fastapi/fastapi/pull/17008) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Skip unrelated routers with dynamic path prefixes. PR [#17002](https://github.com/fastapi/fastapi/pull/17002) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Use common path prefixes to skip unrelated routers. PR [#17000](https://github.com/fastapi/fastapi/pull/17000) by [@tiangolo](https://github.com/tiangolo).
