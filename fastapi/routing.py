@@ -1905,12 +1905,17 @@ class _IncludedRouter(BaseRoute):
             return Match.NONE, {}, None, None
         if not self._matches_prefix(path):
             return Match.NONE, {}, None, None
+        is_http = scope["type"] == "http"
         partial: tuple[Scope, BaseRoute, _EffectiveRouteContext | None] | None = None
         for candidate in self.effective_candidates():
             if isinstance(candidate, _IncludedRouter):
                 match, child_scope = candidate.matches(scope)
                 route: BaseRoute = candidate
                 route_context = None
+            elif type(candidate.original_route) is APIRoute and (
+                not is_http or not candidate.path_regex.match(path)
+            ):
+                continue
             elif isinstance(candidate.original_route, APIRoute):
                 route_context = candidate
                 fastapi_scope = _get_fastapi_scope(scope)
@@ -3026,8 +3031,15 @@ class APIRouter(routing.Router):
             await self.lifespan(scope, receive, send)
             return
 
+        is_http = scope["type"] == "http"
+        route_path = get_route_path(scope)
         partial: tuple[BaseRoute, Scope] | None = None
         for route in self.routes:
+            # Custom matchers may accept paths outside their declared pattern.
+            if type(route) is APIRoute and (
+                not is_http or not route.path_regex.match(route_path)
+            ):
+                continue
             match, child_scope = route.matches(scope)
             if match == Match.FULL:
                 _update_scope(scope, child_scope)
@@ -3052,15 +3064,17 @@ class APIRouter(routing.Router):
             await route.handle(scope, receive, send)
             return
 
-        route_path = get_route_path(scope)
-        if scope["type"] == "http" and self.redirect_slashes and route_path != "/":
+        if is_http and self.redirect_slashes and route_path != "/":
             redirect_scope = dict(scope)
             if route_path.endswith("/"):
                 redirect_scope["path"] = redirect_scope["path"].rstrip("/")
             else:
                 redirect_scope["path"] = redirect_scope["path"] + "/"
 
+            route_path = get_route_path(redirect_scope)
             for route in self.routes:
+                if type(route) is APIRoute and not route.path_regex.match(route_path):
+                    continue
                 match, _ = route.matches(redirect_scope)
                 if match != Match.NONE:
                     if scope.get("fastapi.telemetry") is not None:
