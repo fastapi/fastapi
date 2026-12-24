@@ -15,6 +15,7 @@ hide:
 
 ### Internal
 
+* 👷 Add CodSpeed Walltime benchmarks on Ryzen runners. PR [#17005](https://github.com/fastapi/fastapi/pull/17005) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Add routing benchmarks for dynamic prefixes. PR [#17001](https://github.com/fastapi/fastapi/pull/17001) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Add routing benchmarks. PR [#16999](https://github.com/fastapi/fastapi/pull/16999) by [@tiangolo](https://github.com/tiangolo).
 
