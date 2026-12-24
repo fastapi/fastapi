@@ -285,6 +285,51 @@ def test_router_include_context_matches_flattened_include_metadata():
     }
 
 
+@pytest.mark.parametrize("included", [False, True])
+def test_unrelated_paths_skip_api_route_matching(included):
+    app = FastAPI()
+    router = APIRouter() if included else app.router
+
+    @router.get("/items/{item_id:int}/")
+    def read_item(item_id: int):
+        return item_id
+
+    if included:
+        app.include_router(router, prefix="/api")
+    client = TestClient(app, root_path="/proxy")
+    path = "/proxy/api/items/42" if included else "/proxy/items/42"
+
+    # The router prefix matches, but neither slash variant matches the route.
+    with patch.object(APIRoute, "matches", return_value=(Match.NONE, {})) as matches:
+        assert client.get(f"{path}/extra").status_code == 404
+        matches.assert_not_called()
+
+    response = client.get(path)
+    assert response.history[0].status_code == 307
+    assert response.json() == 42
+
+
+@pytest.mark.parametrize("included", [False, True])
+def test_custom_route_matches_outside_declared_path(included):
+    class CaseInsensitiveRoute(APIRoute):
+        def matches(self, scope):
+            return super().matches({**scope, "path": scope["path"].lower()})
+
+    app = FastAPI()
+    router = APIRouter() if included else app.router
+    router.route_class = CaseInsensitiveRoute
+
+    @router.get("/items/")
+    def read_items():
+        return []
+
+    if included:
+        app.include_router(router)
+    response = TestClient(app).get("/ITEMS")
+    assert response.history[0].status_code == 307
+    assert response.json() == []
+
+
 @pytest.mark.parametrize(
     ("router_prefix", "path_prefix"),
     [("/users", ""), ("", "/users")],
