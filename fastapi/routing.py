@@ -1649,16 +1649,7 @@ class _EffectiveRouteContext:
         match = self.path_regex.match(route_path)
         if not match:
             return Match.NONE, {}
-        matched_params = match.groupdict()
-        for key, value in matched_params.items():
-            matched_params[key] = self.param_convertors[key].convert(value)
-        path_params = dict(scope.get("path_params", {}))
-        path_params.update(matched_params)
-        child_scope = {"endpoint": self.endpoint, "path_params": path_params}
-        methods = self.methods
-        if methods and scope["method"] not in methods:
-            return Match.PARTIAL, child_scope
-        return Match.FULL, child_scope
+        return _match_api_route(self, scope, match)
 
     def url_path_for(self, name: str, /, **path_params: Any) -> Any:
         if not isinstance(self.original_route, APIRoute):
@@ -1674,6 +1665,21 @@ class _EffectiveRouteContext:
         )
         assert not remaining_params
         return URLPath(path=path, protocol="http")
+
+
+def _match_api_route(
+    route: APIRoute | _EffectiveRouteContext, scope: Scope, path_match: re.Match[str]
+) -> tuple[Match, Scope]:
+    matched_params = path_match.groupdict()
+    for key, value in matched_params.items():
+        matched_params[key] = route.param_convertors[key].convert(value)
+    path_params = dict(scope.get("path_params", {}))
+    path_params.update(matched_params)
+    child_scope = {"endpoint": route.endpoint, "path_params": path_params}
+    methods = route.methods
+    if methods and scope["method"] not in methods:
+        return Match.PARTIAL, child_scope
+    return Match.FULL, child_scope
 
 
 @dataclass(frozen=True)
@@ -1912,10 +1918,13 @@ class _IncludedRouter(BaseRoute):
                 match, child_scope = candidate.matches(scope)
                 route: BaseRoute = candidate
                 route_context = None
-            elif type(candidate.original_route) is APIRoute and (
-                not is_http or not candidate.path_regex.match(path)
-            ):
-                continue
+            elif type(candidate.original_route) is APIRoute:
+                if not is_http or not (path_match := candidate.path_regex.match(path)):
+                    continue
+                route = candidate.original_route
+                route_context = candidate
+                match, child_scope = _match_api_route(candidate, scope, path_match)
+                child_scope["route"] = route
             elif isinstance(candidate.original_route, APIRoute):
                 route_context = candidate
                 fastapi_scope = _get_fastapi_scope(scope)
@@ -3036,11 +3045,15 @@ class APIRouter(routing.Router):
         partial: tuple[BaseRoute, Scope] | None = None
         for route in self.routes:
             # Custom matchers may accept paths outside their declared pattern.
-            if type(route) is APIRoute and (
-                not is_http or not route.path_regex.match(route_path)
-            ):
-                continue
-            match, child_scope = route.matches(scope)
+            if type(route) is APIRoute:
+                if not is_http or not (
+                    path_match := route.path_regex.match(route_path)
+                ):
+                    continue
+                match, child_scope = _match_api_route(route, scope, path_match)
+                child_scope["route"] = route
+            else:
+                match, child_scope = route.matches(scope)
             if match == Match.FULL:
                 _update_scope(scope, child_scope)
                 _route_selected(
