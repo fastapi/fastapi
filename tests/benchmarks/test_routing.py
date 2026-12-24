@@ -100,6 +100,7 @@ async def _get(app: FastAPI, path: str) -> tuple[int, bytes]:
     return messages[0]["status"], messages[1]["body"]
 
 
+@pytest.mark.benchmark(min_time=3, max_rounds=1)
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
