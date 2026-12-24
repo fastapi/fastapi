@@ -662,6 +662,31 @@ def test_original_api_route_matches_is_called_after_inclusion():
     assert original_route.calls >= 2
 
 
+def test_nested_included_router_matches_route_once_per_request():
+    calls = []
+
+    class TrackingRoute(APIRoute):
+        def matches(self, scope):
+            calls.append(scope["method"])
+            return super().matches(scope)
+
+    router = APIRouter(route_class=TrackingRoute)
+
+    @router.get("/items/{item_id:int}")
+    def read_item(version: str, item_id: int):
+        return [version, item_id]
+
+    parent = APIRouter()
+    parent.include_router(router)
+    app = FastAPI()
+    app.include_router(parent, prefix="/{version}")
+    client = TestClient(app)
+
+    assert client.get("/v1/items/42").json() == ["v1", 42]
+    assert client.post("/v2/items/7").status_code == 405
+    assert calls == ["GET", "POST"]
+
+
 def test_effective_route_context_is_available_in_scope_during_request():
     router = APIRouter()
 
@@ -844,13 +869,19 @@ def test_later_full_match_wins_over_earlier_included_partial_match():
 
 def test_included_partial_match_returns_405_when_no_later_full_match_exists():
     router = APIRouter()
+    other_router = APIRouter()
 
     @router.get("/items")
     def read_items():  # pragma: no cover
         return []
 
+    @other_router.put("/items")
+    def update_items():  # pragma: no cover
+        return []
+
     app = FastAPI()
     app.include_router(router, prefix="/api")
+    app.include_router(other_router, prefix="/api")
 
     response = TestClient(app).post("/api/items")
 

@@ -920,6 +920,7 @@ _FASTAPI_FORM_LIMITS_KEY = "form_limits"
 _FASTAPI_FRONTEND_PATH_KEY = "frontend_path"
 _FASTAPI_FRONTEND_SPECIFICITY_KEY = "frontend_specificity"
 _FASTAPI_INCLUDED_ROUTER_KEY = "included_router"
+_FASTAPI_INCLUDED_MATCH_KEY = "included_match"
 _effective_route_context_var: ContextVar[Any | None] = ContextVar(
     "fastapi_effective_route_context", default=None
 )
@@ -1725,6 +1726,16 @@ class RouteContext:
         return getattr(self._effective_route, name)
 
 
+_IncludedMatch = tuple[Match, Scope, BaseRoute | None, _EffectiveRouteContext | None]
+
+
+def _pop_included_match(scope: Scope) -> _IncludedMatch | None:
+    result: _IncludedMatch | None = scope.get(_FASTAPI_SCOPE_KEY, {}).pop(
+        _FASTAPI_INCLUDED_MATCH_KEY, None
+    )
+    return result
+
+
 @dataclass
 class _IncludedRouter(BaseRoute):
     original_router: "APIRouter"
@@ -1901,9 +1912,7 @@ class _IncludedRouter(BaseRoute):
             self._prefix_cache = version, count, matcher
         return matcher.match(path) is not None
 
-    def _match(
-        self, scope: Scope
-    ) -> tuple[Match, Scope, BaseRoute | None, _EffectiveRouteContext | None]:
+    def _match(self, scope: Scope) -> _IncludedMatch:
         path = get_route_path(scope)
         # Reject unrelated include prefixes before inspecting the router's routes.
         prefix = self.include_context.prefix
@@ -1959,6 +1968,16 @@ class _IncludedRouter(BaseRoute):
         )
         fastapi_scope[_FASTAPI_INCLUDED_ROUTER_KEY] = self
         try:
+            if type(self.original_router) is APIRouter:
+                result = self._match(scope)
+                match = result[0]
+                if match == Match.NONE:
+                    return match, {}
+                # Only the winning route's child scope is applied to the request.
+                return match, {
+                    _FASTAPI_SCOPE_KEY: {_FASTAPI_INCLUDED_MATCH_KEY: result}
+                }
+            # Custom routers can change the selection in matches() or handle().
             match, _ = self.original_router.matches(scope)
             return match, {}
         finally:
@@ -1974,7 +1993,9 @@ class _IncludedRouter(BaseRoute):
     async def _handle_selected(
         self, scope: Scope, receive: Receive, send: Send
     ) -> None:
-        match, child_scope, route, effective_context = self._match(scope)
+        match, child_scope, route, effective_context = _pop_included_match(
+            scope
+        ) or self._match(scope)
         if match == Match.NONE or route is None:
             default = wrap_app_with_body_limit(
                 self.original_router.default, self.include_context.max_body_size
@@ -3088,15 +3109,16 @@ class APIRouter(routing.Router):
             for route in self.routes:
                 if type(route) is APIRoute and not route.path_regex.match(route_path):
                     continue
-                match, _ = route.matches(redirect_scope)
+                match, child_scope = route.matches(redirect_scope)
                 if match != Match.NONE:
                     if scope.get("fastapi.telemetry") is not None:
                         telemetry_route: BaseRoute | _EffectiveRouteContext | None = (
                             route
                         )
                         while isinstance(telemetry_route, _IncludedRouter):
-                            _, _, matched_route, matched_context = (
-                                telemetry_route._match(redirect_scope)
+                            _, child_scope, matched_route, matched_context = (
+                                _pop_included_match(child_scope)
+                                or telemetry_route._match(redirect_scope)
                             )
                             telemetry_route = (
                                 matched_context.starlette_route or matched_context
