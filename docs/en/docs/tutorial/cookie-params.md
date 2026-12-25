@@ -36,7 +36,9 @@ Have in mind that, as **browsers handle cookies** in special ways and behind the
 
 If you go to the **API docs UI** at `/docs` you will be able to see the **documentation** for cookies for your *path operations*.
 
-But even if you **fill the data** and click "Execute", because the docs UI works with **JavaScript**, the cookies won't be sent, and you will see an **error** message as if you didn't write any values.
+But even if you **fill the data** and click "Execute", because the docs UI works with **JavaScript**, the cookies won't be sent, and you will see the response display the value of `ads_id` as `null` as if you didn't write any values.
+
+However, if you copy the Curl example in `/docs`, then paste it into a terminal session and run it, you'll see the expected value of `ads_id` instead of `null`.
 
 ///
 
