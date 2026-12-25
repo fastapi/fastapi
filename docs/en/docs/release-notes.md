@@ -17,6 +17,10 @@ hide:
 * ⚡️ Use common path prefixes to skip unrelated routers. PR [#17000](https://github.com/fastapi/fastapi/pull/17000) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Skip included routers whose prefix cannot match the request path. PR [#16159](https://github.com/fastapi/fastapi/pull/16159) by [@Kludex](https://github.com/Kludex).
 
+### Docs
+
+* 📝 Add `rel="sponsored"` to paid links in the docs. PR [#17020](https://github.com/fastapi/fastapi/pull/17020) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * 👷 Run routing benchmarks in CodSpeed memory mode. PR [#17019](https://github.com/fastapi/fastapi/pull/17019) by [@tiangolo](https://github.com/tiangolo).
