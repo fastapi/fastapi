@@ -7,6 +7,18 @@ hide:
 
 ## Latest Changes
 
+## 0.168.5 (2026-12-25)
+
+This release includes significant **performance improvements** for applications with many routes. ⚡
+
+In our local benchmarks with 600 routes, FastAPI handled warm requests **2x to 9x faster** than version 0.168.4, depending on how the routers were organized.
+
+And in some cases, the first request after creating the app was up to **100x faster**. 🚀
+
+These benchmarks use minimal path operation functions. The improvement in your application will depend on how much time it spends routing requests compared to running your own code, accessing databases, etc.
+
+You don't need to change anything in your code to benefit from these improvements.
+
 ### Refactors
 
 * ⚡️ Speed up route cache invalidation for included routers. PR [#17015](https://github.com/fastapi/fastapi/pull/17015) by [@tiangolo](https://github.com/tiangolo).
