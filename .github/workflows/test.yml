@@ -203,11 +203,11 @@ jobs:
           mode: simulation
           exclude-allocations: true
           run: uv run --no-sync pytest tests/benchmarks --codspeed
-      - name: CodSpeed memory benchmark
+      - name: CodSpeed memory benchmarks
         uses: CodSpeedHQ/action@v5.8.0
         with:
           mode: memory
-          run: uv run --no-sync pytest tests/memory_benchmarks --codspeed
+          run: uv run --no-sync pytest tests/memory_benchmarks tests/benchmarks/test_routing.py --codspeed
 
   benchmark-walltime:
     needs:
