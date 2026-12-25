@@ -190,7 +190,7 @@ function openLinksInNewTab() {
                 && url.search === window.location.search) return;
             if (!a.hasAttribute("target")) {
                 a.setAttribute("target", "_blank");
-                a.setAttribute("rel", "noopener");
+                a.relList.add("noopener");
             }
             if (url.origin !== siteOrigin) {
                 a.dataset.externalLink = "";
