@@ -27,7 +27,10 @@ LAYOUTS = [
     "single-router",
 ]
 FIRST_PATH = "/api/v1/groups/00/items/00/42"
-LAST_PATH = f"/api/v1/groups/{GROUP_COUNT - 1:02}/items/{ROUTES_PER_GROUP - 1:02}/42"
+LAST_GROUP_PATH = f"/api/v1/groups/{GROUP_COUNT - 1:02}"
+LAST_PATH = f"{LAST_GROUP_PATH}/items/{ROUTES_PER_GROUP - 1:02}/42"
+MISSING_PATH = f"{LAST_GROUP_PATH}/items/{ROUTES_PER_GROUP:02}/42"
+NOT_FOUND = (404, b'{"detail":"Not Found"}')
 
 
 async def read_item(request: Request) -> Response:
@@ -109,7 +112,8 @@ async def _get(app: FastAPI, path: str) -> tuple[int, bytes]:
     [
         pytest.param(FIRST_PATH, (200, b"42"), id="first-route"),
         pytest.param(LAST_PATH, (200, b"42"), id="last-route"),
-        pytest.param("/api/v1/missing", (404, b'{"detail":"Not Found"}'), id="404"),
+        pytest.param("/api/v1/missing", NOT_FOUND, id="404"),
+        pytest.param(MISSING_PATH, NOT_FOUND, id="404-in-prefix"),
     ],
 )
 def test_routing(
