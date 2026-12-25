@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.168.5 (2026-12-25)
+
 ### Refactors
 
 * ⚡️ Speed up route cache invalidation for included routers. PR [#17015](https://github.com/fastapi/fastapi/pull/17015) by [@tiangolo](https://github.com/tiangolo).
