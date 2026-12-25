@@ -67,11 +67,3 @@ Notes:
 ```
 /// details | 關於 `requirements.txt`
 ```
-
-### Consistency check
-
-Before returning the translation, verify:
-
-- No simplified Chinese characters remain in the output.
-- Every glossary term above is used exactly as listed.
-- `模式` appears only where the English source uses "mode".
