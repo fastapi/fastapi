@@ -14,6 +14,12 @@ But first, let's check some small concepts.
 
 If you don't care about any of these terms and you just need to add security with authentication based on username and password *right now*, skip to the next chapters.
 
+/// tip
+
+If you already have a Bearer token and only need to validate it in a request, check the How-to guide: [Bearer Tokens](../../how-to/security-bearer-tokens.md).
+
+///
+
 ## OAuth2 { #oauth2 }
 
 OAuth2 is a specification that defines several ways to handle authentication and authorization.

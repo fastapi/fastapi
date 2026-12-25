@@ -203,6 +203,7 @@ nav:
     - how-to/configure-swagger-ui.md
     - how-to/testing-database.md
     - how-to/authentication-error-status-code.md
+    - how-to/security-bearer-tokens.md
 - "":
   - reference/index.md
   - reference/fastapi.md
