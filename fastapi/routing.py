@@ -2911,6 +2911,7 @@ class APIRouter(routing.Router):
         self.strict_content_type = strict_content_type
         self.max_body_size = max_body_size
         self._routes_version = 0
+        self._child_router_indices: tuple[list[BaseRoute], list[int]] | None = None
         self._low_priority_routes: list[BaseRoute] = []
         self._frontend_routes: _FrontendRouteGroup | None = None
 
@@ -2954,6 +2955,22 @@ class APIRouter(routing.Router):
         self._routes_version += 1
 
     def _get_routes_version(self, seen: set[int] | None = None) -> int:
+        # Only included routers can change independently. Cache their positions
+        # because a replacement router can compare equal to the original.
+        routes = self.routes
+        cached = self._child_router_indices
+        if cached is None or cached[0] != routes:
+            routes = list(routes)
+            indices = [
+                index
+                for index, route in enumerate(routes)
+                if isinstance(route, _IncludedRouter)
+            ]
+            self._child_router_indices = routes, indices
+        else:
+            indices = cached[1]
+        if not indices:
+            return self._routes_version
         if seen is None:
             seen = set()
         router_id = id(self)
@@ -2961,9 +2978,9 @@ class APIRouter(routing.Router):
             return self._routes_version
         seen.add(router_id)
         version = self._routes_version
-        for route in self.routes:
-            if isinstance(route, _IncludedRouter):
-                version += route.original_router._get_routes_version(seen)
+        for index in indices:
+            route = cast(_IncludedRouter, routes[index])
+            version += route.original_router._get_routes_version(seen)
         return version
 
     def _contains_router(

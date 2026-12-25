@@ -935,6 +935,27 @@ def test_nested_apirouter_frontend_uses_all_include_prefixes(tmp_path: Path):
     assert response.text == "admin"
 
 
+def test_frontend_added_to_replacement_router_is_served(tmp_path: Path):
+    write_file(tmp_path / "index.html", "new site")
+    parent = APIRouter()
+    parent.include_router(APIRouter(), prefix="/ui")
+    app = FastAPI()
+    app.include_router(parent, prefix="/api")
+    client = TestClient(app)
+    assert client.get("/api/ui/index.html").status_code == 404
+
+    replacement = APIRouter()
+    updated = APIRouter()
+    updated.include_router(replacement, prefix="/ui")
+    # The two inclusions compare equal, but only the new router will change.
+    parent.routes[0] = updated.routes[0]
+    replacement.frontend("/", directory=tmp_path)
+
+    response = client.get("/api/ui/index.html")
+    assert response.status_code == 200
+    assert response.text == "new site"
+
+
 def test_low_priority_cache_updates_after_route_added_to_included_router(
     tmp_path: Path,
 ):

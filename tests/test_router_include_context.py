@@ -485,19 +485,50 @@ def test_nested_router_added_after_parent_inclusion_is_live():
     child_router = APIRouter()
     app = FastAPI()
     app.include_router(parent_router, prefix="/api")
+    client = TestClient(app)
+    assert client.get("/api/child/items").status_code == 404
+    assert app.openapi()["paths"] == {}
+
     parent_router.include_router(child_router, prefix="/child", tags=["child"])
+    assert client.get("/api/child/items").status_code == 404
+    assert app.openapi()["paths"] == {}
 
     @child_router.get("/items")
     def read_items():
         return ["item"]
 
-    client = TestClient(app)
     response = client.get("/api/child/items")
 
     assert response.status_code == 200
     assert response.json() == ["item"]
     operation = client.get("/openapi.json").json()["paths"]["/api/child/items"]["get"]
     assert operation["tags"] == ["child"]
+
+
+@pytest.mark.parametrize("registration", ["constructor", "extend", "replace"])
+def test_included_router_in_routes_list_tracks_live_additions(registration):
+    child = APIRouter()
+    parent = APIRouter()
+    parent.include_router(child, prefix="/child")
+    if registration == "constructor":
+        app = FastAPI(routes=parent.routes)
+        assert app.openapi()["paths"] == {}
+    elif registration == "extend":
+        app = FastAPI()
+        assert app.openapi()["paths"] == {}
+        app.router.routes.extend(parent.routes)
+    else:
+        app = FastAPI()
+        app.add_api_route("/old", dependency_a)
+        assert "/old" in app.openapi()["paths"]
+        app.router.routes[-1] = parent.routes[0]
+
+    @child.get("/items")
+    def read_items():
+        return ["item"]
+
+    assert TestClient(app).get("/child/items").json() == ["item"]
+    assert set(app.openapi()["paths"]) == {"/child/items"}
 
 
 def test_repeated_deep_inclusions_handle_all_concrete_paths():
