@@ -19,6 +19,7 @@ hide:
 
 ### Internal
 
+* 👷 Run routing benchmarks in CodSpeed memory mode. PR [#17019](https://github.com/fastapi/fastapi/pull/17019) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Exclude allocation time from CodSpeed CPU Simulation. PR [#17017](https://github.com/fastapi/fastapi/pull/17017) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Add routing benchmarks for 404s within matching prefixes. PR [#17016](https://github.com/fastapi/fastapi/pull/17016) by [@tiangolo](https://github.com/tiangolo).
 * 👷 Expand first-request routing benchmarks and isolate the regex cache. PR [#17010](https://github.com/fastapi/fastapi/pull/17010) by [@tiangolo](https://github.com/tiangolo).
