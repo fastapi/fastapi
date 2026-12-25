@@ -33,8 +33,17 @@ Language code: zh-hant.
 
 - request (HTTP): 請求
 - response (HTTP): 回應
+- request body: 請求本文
+- response body: 回應本文
 - path operation: 路徑操作
 - path operation function: 路徑操作函式
+- client (HTTP/API): 用戶端
+- user: 使用者
+- schema (OpenAPI/JSON Schema): 結構描述
+- file: 檔案
+- documentation: 文件
+
+Keep `schema` consistently as 結構描述. Do not use 模式 or 綱要 for it: reserve 模式 for the English word "mode" (e.g. 開發模式, 深色模式), and do not use 綱要 for the OpenAPI schema.
 
 The translation can optionally include the original English text only in the first occurrence of each page (e.g. "路徑操作 (path operation)") if the translation is hard to be comprehended by most of the Chinese readers.
 
