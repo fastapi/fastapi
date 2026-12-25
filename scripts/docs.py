@@ -537,7 +537,7 @@ def get_updated_config_content() -> dict[str, Any]:
 
 banner_sponsors_template = """{% for sponsor in banner_sponsors -%}
 <div class="item">
-  <a title="{{ sponsor.title }}" style="display: block; position: relative;" href="{{ sponsor.url }}" target="_blank">
+  <a title="{{ sponsor.title }}" style="display: block; position: relative;" href="{{ sponsor.url }}" rel="sponsored" target="_blank">
     <span class="sponsor-badge">sponsor</span>
     <img class="sponsor-image" src="{{ sponsor.img }}" alt="{{ sponsor.title }}" />
   </a>
