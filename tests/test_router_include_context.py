@@ -632,6 +632,43 @@ def test_original_api_route_get_route_handler_is_called_after_inclusion():
     assert original_route.calls == 1
 
 
+@pytest.mark.parametrize(
+    ("prefix", "path"), [("", ""), ("/api", "/api"), ("/{version}", "/v1")]
+)
+def test_included_api_routes_build_handlers_on_demand(prefix, path):
+    router = APIRouter()
+
+    @router.get("/items/other")
+    def other():
+        return "other"
+
+    @router.get("/items/{item_id:int}")
+    def read_item(item_id: int):
+        return item_id
+
+    app = FastAPI()
+    app.include_router(router, prefix=prefix)
+    client = TestClient(app)
+    with patch.object(
+        APIRoute,
+        "get_route_handler",
+        autospec=True,
+        side_effect=APIRoute.get_route_handler,
+    ) as build_handler:
+        assert client.get(f"{path}/items/missing").status_code == 404
+        build_handler.assert_not_called()
+        assert client.get(f"{path}/items/42").json() == 42
+        assert client.get(f"{path}/items/7").json() == 7
+        build_handler.assert_called_once_with(router.routes[1])
+
+        assert set(app.openapi()["paths"]) == {
+            f"{prefix}/items/other",
+            f"{prefix}/items/{{item_id}}",
+        }
+        assert client.get(f"{path}/items/other").json() == "other"
+        assert build_handler.call_count == 2
+
+
 def test_original_api_route_matches_is_called_after_inclusion():
     class HeaderRoute(APIRoute):
         calls = 0
@@ -1203,10 +1240,15 @@ def test_included_router_candidate_cache_is_thread_safe():
     included_router = cast(_IncludedRouter, app.router.routes[-1])
     barrier = threading.Barrier(thread_count)
     results: list[Sequence[object]] = []
+    contexts = []
 
     def build_candidates() -> None:
         barrier.wait()
         results.append(included_router.effective_candidates())
+        _, _, _, context = included_router._match(
+            {"type": "http", "method": "GET", "path": "/items/0"}
+        )
+        contexts.append(context)
 
     threads = [threading.Thread(target=build_candidates) for _ in range(thread_count)]
     for thread in threads:
@@ -1217,35 +1259,30 @@ def test_included_router_candidate_cache_is_thread_safe():
     assert len(results) == thread_count
     assert all(result is results[0] for result in results)
     assert len(results[0]) == route_count
+    assert len(contexts) == thread_count
+    assert contexts[0] is not None
+    assert all(context is contexts[0] for context in contexts)
     assert TestClient(app).get("/items/0").json() == {"index": 0}
 
 
-def test_included_router_low_priority_cache_rechecks_version_after_lock(monkeypatch):
+@pytest.mark.parametrize("low_priority", [False, True])
+def test_included_router_cache_rechecks_version_after_lock(low_priority):
     router = APIRouter()
     app = FastAPI()
     app.include_router(router)
     included_router = cast(_IncludedRouter, app.router.routes[-1])
-    routes_version = router._get_routes_version()
-    version_checked = threading.Event()
-
-    def get_routes_version() -> int:
-        version_checked.set()
-        return routes_version
-
-    monkeypatch.setattr(router, "_get_routes_version", get_routes_version)
-    result: list[Sequence[object]] = []
-
-    def build_low_priority_routes() -> None:
-        result.append(included_router.effective_low_priority_routes())
-
-    with included_router._effective_routes_lock:
-        thread = threading.Thread(target=build_low_priority_routes)
-        thread.start()
-        assert version_checked.wait(timeout=1)
-        included_router._effective_low_priority_routes_version = routes_version
-    thread.join()
-
-    assert result == [[]]
+    get_routes = (
+        included_router.effective_low_priority_routes
+        if low_priority
+        else included_router.effective_candidates
+    )
+    cached = get_routes()
+    version = router._get_routes_version()
+    # Another thread populated the cache between the first version check and the lock.
+    with patch.object(
+        router, "_get_routes_version", side_effect=[version - 1, version]
+    ):
+        assert get_routes() is cached
 
 
 def test_no_prefix_include_validation_sees_effective_starlette_route_candidates():
