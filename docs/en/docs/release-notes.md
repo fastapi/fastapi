@@ -9,6 +9,7 @@ hide:
 
 ### Refactors
 
+* ⚡️ Speed up route cache invalidation for included routers. PR [#17015](https://github.com/fastapi/fastapi/pull/17015) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Build included route handlers on demand. PR [#17011](https://github.com/fastapi/fastapi/pull/17011) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Reuse the selected route in included routers. PR [#17009](https://github.com/fastapi/fastapi/pull/17009) by [@tiangolo](https://github.com/tiangolo).
 * ⚡️ Skip routes whose regex does not match the request path. PR [#17008](https://github.com/fastapi/fastapi/pull/17008) by [@tiangolo](https://github.com/tiangolo).
