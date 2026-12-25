@@ -391,6 +391,8 @@ def get_openapi_path(
                             separate_input_output_schemas=separate_input_output_schemas,
                         )
                         callbacks[callback.name] = {callback.path: cb_path}
+                        security_schemes.update(cb_security_schemes)
+                        definitions.update(cb_definitions)
                 operation["callbacks"] = callbacks
             if route.status_code is not None:
                 status_code = str(route.status_code)
