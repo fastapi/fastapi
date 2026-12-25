@@ -2338,13 +2338,14 @@ def _iter_accept_media_types(accept: str) -> Iterator[tuple[str, float]]:
     for raw_value in accept.split(","):
         message = email.message.Message()
         message["content-type"] = raw_value.strip()
-        q = message.get_param("q")
         quality = 1.0
-        if isinstance(q, str):
-            try:
+        try:
+            # get_param() itself can raise on malformed RFC 2231 parameters
+            q = message.get_param("q")
+            if isinstance(q, str):
                 quality = float(q)
-            except ValueError:
-                pass
+        except (TypeError, ValueError):
+            pass
         yield (
             f"{message.get_content_maintype()}/{message.get_content_subtype()}",
             quality,

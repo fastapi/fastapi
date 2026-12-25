@@ -84,6 +84,29 @@ def test_index_fallback_ignores_invalid_q_value(tmp_path: Path):
     assert response.text == "app shell"
 
 
+@pytest.mark.parametrize(
+    "accept",
+    [
+        "text/html;q*=1;q*0=1",
+        "text/html;a*=1;a*0=1",
+        "text/html;q*" + "9" * 5000 + "=1",
+    ],
+    ids=["mixed-q-continuation", "mixed-other-continuation", "huge-continuation"],
+)
+def test_index_fallback_ignores_malformed_accept_parameters(
+    tmp_path: Path, accept: str
+):
+    dist = tmp_path / "dist"
+    write_file(dist / "index.html", "app")
+    app = FastAPI()
+    app.frontend("/", directory=dist)
+
+    response = TestClient(app).get("/dashboard/settings", headers={"accept": accept})
+
+    assert response.status_code == 200
+    assert response.text == "app"
+
+
 def test_frontend_static_files_lookup_errors(monkeypatch, tmp_path: Path):
     dist = tmp_path / "dist"
     write_file(dist / "index.html", "app")
