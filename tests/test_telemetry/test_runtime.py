@@ -156,6 +156,14 @@ def test_real_otlp_export_and_repeated_lifespans(base_path, configuration):
             "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "",
             "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT": "",
         },
+        {
+            "OTEL_TRACES_EXPORTER": "   ",
+            "OTEL_METRICS_EXPORTER": "   ",
+            "OTEL_LOGS_EXPORTER": "   ",
+            "OTEL_EXPORTER_OTLP_PROTOCOL": "   ",
+            "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": " HTTP/PROTOBUF ",
+            "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "   ",
+        },
     ],
 )
 def test_empty_environment_uses_defaults(monkeypatch, env):

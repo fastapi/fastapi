@@ -44,10 +44,10 @@ atexit.register(_shutdown)
 
 
 def _export_endpoint(signal: str) -> str | None:
-    exporter = (os.getenv(f"OTEL_{signal}_EXPORTER") or "otlp").strip().lower()
-    endpoint = os.getenv(f"OTEL_EXPORTER_OTLP_{signal}_ENDPOINT")
+    exporter = (os.getenv(f"OTEL_{signal}_EXPORTER") or "").strip().lower() or "otlp"
+    endpoint = (os.getenv(f"OTEL_EXPORTER_OTLP_{signal}_ENDPOINT") or "").strip()
     if not endpoint:
-        endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+        endpoint = (os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip()
         if endpoint:
             endpoint = f"{endpoint.removesuffix('/')}/v1/{signal.lower()}"
     if not endpoint or exporter == "none":
@@ -58,8 +58,8 @@ def _export_endpoint(signal: str) -> str | None:
             "Configure other exporters explicitly and pass telemetry={'auto_configure': False} to FastAPI()."
         )
     protocol = (
-        os.getenv(f"OTEL_EXPORTER_OTLP_{signal}_PROTOCOL")
-        or os.getenv("OTEL_EXPORTER_OTLP_PROTOCOL")
+        (os.getenv(f"OTEL_EXPORTER_OTLP_{signal}_PROTOCOL") or "").strip().lower()
+        or (os.getenv("OTEL_EXPORTER_OTLP_PROTOCOL") or "").strip().lower()
         or "http/protobuf"
     )
     if protocol != "http/protobuf":
@@ -97,7 +97,7 @@ def _configure_from_environment(config: TelemetryConfig) -> None:
     """
     if (
         not config["auto_configure"]
-        or os.getenv("OTEL_SDK_DISABLED", "").lower() == "true"
+        or os.getenv("OTEL_SDK_DISABLED", "").strip().lower() == "true"
     ):
         return
     with _lock:
