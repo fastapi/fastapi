@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 pytest.importorskip("httpx2")
 pytest.importorskip("pydantic", minversion="2.12")
+pytest.importorskip("fastmcp")
 
 from docs_src.mcp_ import tutorial001, tutorial002, tutorial003  # noqa: E402
 

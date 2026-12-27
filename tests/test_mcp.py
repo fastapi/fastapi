@@ -5,9 +5,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-# The test matrix also runs without HTTPX2 and with Pydantic 2.9.
+# The test matrix also runs without HTTPX2, with Pydantic 2.9, and without FastMCP.
 pytest.importorskip("httpx2")
 pytest.importorskip("pydantic", minversion="2.12")
+pytest.importorskip("fastmcp")
 
 
 def test_missing_fastmcp(monkeypatch):
