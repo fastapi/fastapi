@@ -52,6 +52,17 @@ async def d():
     return "d"
 
 
+@router.get(
+    "/e",
+    responses={
+        "5xx": {"model": ResponseModel},
+        "DEFAULT": {"model": ResponseModel},
+    },
+)
+async def e():
+    return "e"
+
+
 app.include_router(router)
 
 
@@ -80,6 +91,12 @@ def test_d():
     response = client.get("/d")
     assert response.status_code == 200, response.text
     assert response.json() == "d"
+
+
+def test_e():
+    response = client.get("/e")
+    assert response.status_code == 200, response.text
+    assert response.json() == "e"
 
 
 def test_openapi_schema():
@@ -163,6 +180,38 @@ def test_openapi_schema():
                         },
                         "summary": "D",
                         "operationId": "d_d_get",
+                    }
+                },
+                "/e": {
+                    "get": {
+                        "responses": {
+                            "5XX": {
+                                "description": "Server Error",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "$ref": "#/components/schemas/ResponseModel"
+                                        }
+                                    }
+                                },
+                            },
+                            "200": {
+                                "description": "Successful Response",
+                                "content": {"application/json": {"schema": {}}},
+                            },
+                            "default": {
+                                "description": "Default Response",
+                                "content": {
+                                    "application/json": {
+                                        "schema": {
+                                            "$ref": "#/components/schemas/ResponseModel"
+                                        }
+                                    }
+                                },
+                            },
+                        },
+                        "summary": "E",
+                        "operationId": "e_e_get",
                     }
                 },
             },

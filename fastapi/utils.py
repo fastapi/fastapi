@@ -27,8 +27,10 @@ def is_body_allowed_for_status_code(status_code: int | str | None) -> bool:
     if status_code is None:
         return True
     # Ref: https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.1.0.md#patterned-fields-1
-    if status_code in {
-        "default",
+    # Accept any casing here, the same way fastapi/openapi/utils.py normalizes
+    # these keys with .upper() when building the OpenAPI schema.
+    if isinstance(status_code, str) and status_code.upper() in {
+        "DEFAULT",
         "1XX",
         "2XX",
         "3XX",
