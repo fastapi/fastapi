@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.169.1 (2026-12-27)
+
 ### Fixes
 
 * 🐛 Validate individual request parameters using Pydantic's string mode. PR [#17043](https://github.com/fastapi/fastapi/pull/17043) by [@tiangolo](https://github.com/tiangolo).
