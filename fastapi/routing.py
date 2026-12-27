@@ -2094,7 +2094,7 @@ _RouteCandidate = _APIRouteCandidate | _EffectiveRouteContext | _IncludedRouter
 
 
 def _compile_route_prefix(prefix: str) -> re.Pattern[str]:
-    # Keep Starlette's path convertors but remove the end anchor so that
+    # Keep Starlette's path converters but remove the end anchor so that
     # the request path can continue beyond the common prefix.
     regex, _, _ = compile_path(prefix)
     anchor = r"\Z" if regex.pattern.endswith(r"\Z") else "$"

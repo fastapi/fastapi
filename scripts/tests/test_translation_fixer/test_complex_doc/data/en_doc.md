@@ -167,7 +167,7 @@ def hello_world():
 {* ../../docs_src/dependencies/tutorial015_an_py310.py ln[10:15] hl[12:14] *}
 
 
-## Code includes qith title { #code-includes-with-title }
+## Code includes with title { #code-includes-with-title }
 
 {* ../../docs_src/bigger_applications/app_an_py310/routers/users.py hl[1,3] title["app/routers/users.py"] *}
 
