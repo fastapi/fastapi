@@ -1330,6 +1330,10 @@ class FastAPI(Starlette):
             Install `fastapi[mcp]`. Additional arguments go to `FastMCP()`.
             The server uses the app's title and version by default.
 
+            FastAPI registers the server's HTTP routes when you call `app.mcp()`.
+            It won't pick up routes added later with `@mcp.custom_route()`.
+            Use FastAPI decorators like `@app.get()` for additional HTTP routes.
+
             Pass `auth` here to protect the server. FastAPI dependencies, including
             global dependencies, don't apply to MCP requests. Use FastMCP's own
             dependencies in tools.

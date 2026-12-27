@@ -105,8 +105,6 @@ You can read it as a header parameter and use it to resume the stream from where
 
 SSE works with **any HTTP method**, not just `GET`.
 
-This is useful for protocols like [MCP](https://modelcontextprotocol.io) that stream SSE over `POST`:
-
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
 ## Technical Details { #technical-details }
