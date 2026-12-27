@@ -2012,7 +2012,11 @@ class _IncludedRouter(BaseRoute):
         )
         fastapi_scope[_FASTAPI_INCLUDED_ROUTER_KEY] = self
         try:
-            if type(self.original_router) is APIRouter:
+            router_type = type(self.original_router)
+            if router_type is APIRouter or (
+                router_type.matches is APIRouter.matches
+                and router_type.handle is APIRouter.handle
+            ):
                 result = self._match(scope)
                 match = result[0]
                 if match == Match.NONE:
