@@ -2,7 +2,7 @@ import os
 import warnings
 from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from enum import Enum
-from typing import Annotated, Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeVar
 
 from annotated_doc import Doc
 from fastapi import routing
@@ -49,6 +49,10 @@ from starlette.types import ASGIApp, ExceptionHandler, Lifespan, Receive, Scope,
 from typing_extensions import deprecated
 
 AppType = TypeVar("AppType", bound="FastAPI")
+
+if TYPE_CHECKING:
+    from fastapi._mcp import _MCP
+    from fastmcp import FastMCP
 
 
 class FastAPI(Starlette):
@@ -1314,6 +1318,28 @@ class FastAPI(Starlette):
             max_body_size=max_body_size,
             form_limits=form_limits,
         )
+
+    if TYPE_CHECKING:
+        mcp = _MCP(FastMCP)
+    else:
+
+        def mcp(self, path: str = "/mcp", *args: Any, **kwargs: Any) -> "FastMCP":
+            """
+            Create a FastMCP server at `path` using stateless Streamable HTTP.
+
+            Install `fastapi[mcp]`. Additional arguments go to `FastMCP()`.
+            The server uses the app's title and version by default.
+
+            Pass `auth` here to protect the server. FastAPI dependencies, including
+            global dependencies, don't apply to MCP requests. Use FastMCP's own
+            dependencies in tools.
+
+            For public hosts, set `FASTAPI_PUBLIC_URL` or configure
+            `FASTMCP_HTTP_ALLOWED_HOSTS`.
+            """
+            from fastapi._mcp import create_mcp
+
+            return create_mcp(self, path, *args, **kwargs)
 
     def frontend(
         self,
