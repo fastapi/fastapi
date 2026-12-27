@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.169.0 (2026-12-27)
+
 ### Features
 
 * ✨ Add MCP support with `app.mcp()` and FastMCP. PR [#17036](https://github.com/fastapi/fastapi/pull/17036) by [@tiangolo](https://github.com/tiangolo).
