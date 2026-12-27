@@ -1,5 +1,6 @@
 import re
 from typing import Annotated
+from uuid import UUID
 
 import pytest
 from fastapi import Body, Cookie, FastAPI, File, Form, Header, Path, Query, UploadFile
@@ -9,31 +10,36 @@ from pydantic import Field
 
 
 @pytest.mark.parametrize("parameter", [Path, Query, Header, Cookie, Body, Form])
-@pytest.mark.parametrize(
-    "mode,expected", [(None, "123"), ("smart", "123"), ("left_to_right", 123)]
-)
-def test_union_mode(parameter, mode, expected):
+@pytest.mark.parametrize("mode", [None, "smart", "left_to_right"])
+def test_union_mode(parameter, mode):
     app = FastAPI()
 
     @app.post("/{value}" if parameter is Path else "/")
-    def read_value(value: Annotated[int | str, parameter(union_mode=mode)]):
-        return value
+    def read_value(value: Annotated[int | UUID | str, parameter(union_mode=mode)]):
+        return type(value).__name__
 
     client = TestClient(app)
+    # A 32-digit string is valid as both an integer and a UUID.
+    raw_value = "1" * 32
     if parameter is Path:
-        response = client.post("/123")
+        response = client.post(f"/{raw_value}")
     elif parameter is Query:
-        response = client.post("/", params={"value": "123"})
+        response = client.post("/", params={"value": raw_value})
     elif parameter is Header:
-        response = client.post("/", headers={"value": "123"})
+        response = client.post("/", headers={"value": raw_value})
     elif parameter is Cookie:
-        response = client.post("/", headers={"cookie": "value=123"})
+        response = client.post("/", headers={"cookie": f"value={raw_value}"})
     elif parameter is Body:
-        response = client.post("/", json="123")
+        response = client.post("/", json=raw_value)
     else:
-        response = client.post("/", data={"value": "123"})
+        response = client.post("/", data={"value": raw_value})
     assert response.status_code == 200
-    assert response.json() == expected
+    if mode == "left_to_right":
+        assert response.json() == "int"
+    elif parameter is Body:
+        assert response.json() == "str"
+    else:
+        assert response.json() == "UUID"
 
 
 @pytest.mark.parametrize("parameter", [Query, Header, Body, Form])
@@ -78,17 +84,18 @@ def test_omitted_options_preserve_pydantic_validation_metadata():
 
     @app.post("/")
     def read_values(
-        number: Annotated[int | str, Field(union_mode="left_to_right"), Query()],
+        key: Annotated[str | UUID, Field(union_mode="left_to_right"), Query()],
         values: Annotated[list[int], Field(fail_fast=True), Body()],
     ):
-        return {"number": number, "values": values}
+        return {"type": type(key).__name__, "values": values}
 
     client = TestClient(app)
-    response = client.post("/?number=123", json=[1, 2])
+    url = "/?key=12345678-1234-5678-1234-567812345678"
+    response = client.post(url, json=[1, 2])
     assert response.status_code == 200
-    assert response.json() == {"number": 123, "values": [1, 2]}
+    assert response.json() == {"type": "str", "values": [1, 2]}
 
-    response = client.post("/?number=123", json=["invalid", "also-invalid"])
+    response = client.post(url, json=["invalid", "also-invalid"])
     assert response.status_code == 422
     assert len(response.json()["detail"]) == 1
 
@@ -98,19 +105,20 @@ def test_explicit_options_override_pydantic_validation_metadata():
 
     @app.post("/")
     def read_values(
-        number: Annotated[
-            int | str, Field(union_mode="left_to_right"), Query(union_mode="smart")
+        key: Annotated[
+            str | UUID, Field(union_mode="left_to_right"), Query(union_mode="smart")
         ],
         values: Annotated[list[int], Field(fail_fast=True), Body(fail_fast=False)],
     ):
-        return {"number": number, "values": values}
+        return {"type": type(key).__name__, "values": values}
 
     client = TestClient(app)
-    response = client.post("/?number=123", json=[1, 2])
+    url = "/?key=12345678-1234-5678-1234-567812345678"
+    response = client.post(url, json=[1, 2])
     assert response.status_code == 200
-    assert response.json() == {"number": "123", "values": [1, 2]}
+    assert response.json() == {"type": "UUID", "values": [1, 2]}
 
-    response = client.post("/?number=123", json=["invalid", "also-invalid"])
+    response = client.post(url, json=["invalid", "also-invalid"])
     assert response.status_code == 422
     assert [error["loc"] for error in response.json()["detail"]] == [
         ["body", 0],
