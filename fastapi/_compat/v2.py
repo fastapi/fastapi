@@ -176,8 +176,11 @@ class ModelField:
         values: dict[str, Any] = {},  # noqa: B006
         *,
         loc: tuple[int | str, ...] = (),
+        as_string: bool = False,
     ) -> tuple[Any, list[dict[str, Any]]]:
         try:
+            if as_string:
+                return self._type_adapter.validate_strings(value), []
             return (
                 self._type_adapter.validate_python(value, from_attributes=True),
                 [],

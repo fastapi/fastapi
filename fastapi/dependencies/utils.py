@@ -925,13 +925,16 @@ async def solve_dependencies(
 def _validate_value_with_model_field(
     *, field: ModelField, value: Any, values: dict[str, Any], loc: tuple[str, ...]
 ) -> tuple[Any, list[Any]]:
+    as_string = isinstance(value, str) and isinstance(
+        field.field_info, (params.Param, params.Form)
+    )
     if value is Undefined:
         if field.field_info.is_required():
             return None, [get_missing_field_error(loc=loc)]
         value = deepcopy(field.default)
         if not field.field_info.validate_default:
             return value, []
-    return field.validate(value, values, loc=loc)
+    return field.validate(value, values, loc=loc, as_string=as_string)
 
 
 def _is_json_field(field: ModelField) -> bool:
