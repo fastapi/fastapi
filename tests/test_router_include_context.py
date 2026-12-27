@@ -1429,3 +1429,67 @@ async def test_apirouter_handle_fallback_without_include_context():
     assert messages[0]["type"] == "http.response.start"
     assert messages[0]["status"] == 200
     assert messages[1]["body"] == b"items"
+
+
+def test_apirouter_subclass_reuses_included_router_match_when_not_overriding_dispatch():
+    class BaseCustomAPIRouter(APIRouter):
+        def add_api_route(self, path, endpoint, **kwargs):
+            return super().add_api_route(path, endpoint, **kwargs)
+
+    class ChildCustomAPIRouter(BaseCustomAPIRouter):
+        pass
+
+    child = ChildCustomAPIRouter()
+
+    @child.get("/items")
+    def read_items():
+        return {"ok": True}
+
+    parent = BaseCustomAPIRouter()
+    parent.include_router(child, prefix="/child")
+
+    app = FastAPI()
+    app.include_router(parent, prefix="/api")
+
+    parent_included = cast(_IncludedRouter, app.router.routes[-1])
+    child_included = cast(_IncludedRouter, parent_included.effective_candidates()[0])
+
+    with (
+        patch.object(
+            parent_included, "_match", wraps=parent_included._match
+        ) as parent_match,
+        patch.object(
+            child_included, "_match", wraps=child_included._match
+        ) as child_match,
+    ):
+        response = TestClient(app).get("/api/child/items")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
+    assert parent_match.call_count == 1
+    assert child_match.call_count == 1
+
+
+def test_apirouter_subclass_overriding_handle_can_reroute_without_cached_match():
+    class ReroutingRouter(APIRouter):
+        async def handle(self, scope, receive, send):
+            scope["path"] = "/api/target"
+            await super().handle(scope, receive, send)
+
+    router = ReroutingRouter()
+
+    @router.get("/source")
+    def source():  # pragma: no cover
+        return {"route": "source"}
+
+    @router.get("/target")
+    def target():
+        return {"route": "target"}
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api")
+
+    response = TestClient(app).get("/api/source")
+
+    assert response.status_code == 200
+    assert response.json() == {"route": "target"}
