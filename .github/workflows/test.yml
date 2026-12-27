@@ -134,7 +134,10 @@ jobs:
             pyproject.toml
             uv.lock
       - name: Install Dependencies
-        run: uv sync --no-dev --group tests --extra all
+        # MCP requires pywin32, which has no free-threaded Windows wheels.
+        run: >-
+          uv sync --no-dev --extra all
+          --group ${{ matrix.os == 'windows-latest' && matrix.python-version == '3.15t' && 'tests-no-mcp' || 'tests' }}
       - name: Ensure that we have the lowest supported Pydantic version
         if: matrix.uv-resolution == 'lowest-direct'
         run: uv pip install "pydantic==2.9.0"

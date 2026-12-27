@@ -133,6 +133,7 @@ nav:
     - tutorial/bigger-applications.md
     - tutorial/stream-json-lines.md
     - tutorial/server-sent-events.md
+    - tutorial/mcp.md
     - tutorial/background-tasks.md
     - tutorial/metadata.md
     - tutorial/frontend.md

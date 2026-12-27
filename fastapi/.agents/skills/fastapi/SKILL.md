@@ -1,6 +1,6 @@
 ---
 name: fastapi
-description: Official FastAPI guidance for writing or upgrading applications, including path operations, dependencies, Pydantic models, streaming, and serving frontends.
+description: Official FastAPI guidance for writing or upgrading applications, including path operations, dependencies, Pydantic models, streaming, MCP servers, and serving frontends.
 ---
 
 # FastAPI
@@ -17,6 +17,7 @@ When upgrading existing code, use the [upgrade guide](references/upgrading.md) t
 * Put shared logic and resource acquisition in dependencies. Define a reusable alias such as `CurrentUserDep = Annotated[User, Depends(get_current_user)]`. Use `user: CurrentUserDep` to receive its value or `dependencies=[CurrentUserDep]` to run it without receiving the value. For resources shared across requests, use `scope="lifespan"`. See [dependencies](references/dependencies.md) for cleanup, scopes, class dependencies, and concurrency limits.
 * Use regular `def` for path operations and dependencies that call blocking code or when unsure. FastAPI runs them in a thread pool. Use `async def` for nonblocking code that awaits async calls.
 * Give each HTTP operation its own function. Declare shared prefixes, tags, and dependencies on the `APIRouter`. See [path operations and routing](references/path-operations.md).
+* To add an MCP server, install `fastapi[standard,mcp]`, use `mcp = app.mcp()`, and register tools with `@mcp.tool`. FastAPI dependencies, including authentication dependencies, don't apply to MCP tools. See [MCP servers](references/mcp.md).
 
 ## Responses and frontends
 
