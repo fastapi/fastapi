@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from fastapi.routing import _merge_lifespan_context, iter_route_contexts
 from starlette.routing import Route
+from starlette.types import Receive, Scope, Send
 
 if TYPE_CHECKING:
     from fastapi.applications import FastAPI
@@ -20,6 +21,12 @@ if TYPE_CHECKING:
         def __call__(
             self, path: str = "/mcp", *args: P.args, **kwargs: P.kwargs
         ) -> FastMCP: ...
+
+
+class _MCPRoute(Route):
+    async def handle(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # FastMCP sets scope["app"]. Keep request.app intact for FastAPI middleware.
+        await super().handle(dict(scope), receive, send)
 
 
 def create_mcp(app: "FastAPI", path: str, *args: Any, **kwargs: Any) -> "FastMCP":
@@ -62,7 +69,7 @@ def create_mcp(app: "FastAPI", path: str, *args: Any, **kwargs: Any) -> "FastMCP
         ):
             raise ValueError(f"MCP route {route.path!r} is already registered")
         routes.append(
-            Route(
+            _MCPRoute(
                 route.path,
                 http_app,
                 methods=route.methods,

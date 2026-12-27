@@ -20,13 +20,9 @@ def test_missing_fastmcp(monkeypatch):
 @pytest.mark.anyio
 @pytest.mark.parametrize("anyio_backend", ["asyncio"])
 async def test_mcp_tools(anyio_backend):
-    import httpx2
-    from fastmcp import Client, FastMCP
-    from fastmcp.client.transports import StreamableHttpTransport
-    from fastmcp.utilities.asgi_transport import (
-        StreamingASGITransport,
-        run_asgi_lifespan,
-    )
+    from fastmcp import FastMCP
+    from fastmcp.utilities.asgi_transport import run_asgi_lifespan
+    from fastmcp.utilities.tests import ASGIServer
 
     app = FastAPI(title="Calculator", version="1.2.3")
     mcp = app.mcp()
@@ -44,17 +40,9 @@ async def test_mcp_tools(anyio_backend):
     async def fail() -> None:
         raise ValueError("private detail")
 
-    def client_factory(*args, **kwargs):
-        return httpx2.AsyncClient(
-            *args, transport=StreamingASGITransport(app), **kwargs
-        )
-
     def mcp_client(path):
-        return Client(
-            StreamableHttpTransport(
-                f"http://localhost{path}", httpx_client_factory=client_factory
-            )
-        )
+        url = f"http://localhost{path}"
+        return ASGIServer(url=url, app=app, transport_type="http").client()
 
     async with (
         run_asgi_lifespan(app),
@@ -67,6 +55,22 @@ async def test_mcp_tools(anyio_backend):
         result = await assistant_client.call_tool("fail", raise_on_error=False)
         assert result.is_error
         assert "private detail" not in str(result.content)
+
+
+def test_mcp_preserves_request_app_in_middleware():
+    app = FastAPI()
+    app.state.service = "inventory"
+    app.mcp()
+
+    @app.middleware("http")
+    async def add_service_header(request, call_next):
+        response = await call_next(request)
+        response.headers["X-Service"] = request.app.state.service
+        return response
+
+    with TestClient(app) as client:
+        response = client.post("/mcp")
+        assert response.headers["X-Service"] == "inventory"
 
 
 def test_mcp_lifespans_and_routes():
