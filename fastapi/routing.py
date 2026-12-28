@@ -829,9 +829,11 @@ def get_request_handler(
                         )
                     else:
                         response = actual_response_class(content, **response_args)
+                    response.headers.raw.extend(solved_result.response.headers.raw)
                     if not is_body_allowed_for_status_code(response.status_code):
                         response.body = b""
-                    response.headers.raw.extend(solved_result.response.headers.raw)
+                        if response.status_code == 205:
+                            response.headers["content-length"] = "0"
         if errors:
             validation_error = RequestValidationError(
                 errors,
