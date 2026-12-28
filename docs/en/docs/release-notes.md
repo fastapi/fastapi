@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.170.1 (2026-12-28)
+
 ### Fixes
 
 * 🐛 Fix `Content-Length` for `205 Reset Content` responses. PR [#17054](https://github.com/fastapi/fastapi/pull/17054) by [@tiangolo](https://github.com/tiangolo).
