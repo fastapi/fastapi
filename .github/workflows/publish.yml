@@ -33,5 +33,7 @@ jobs:
           enable-cache: "false"
       - name: Build distribution
         run: uv build
+      - name: Generate attestations
+        uses: astral-sh/attest-action@v0.0.8
       - name: Publish
         run: uv publish

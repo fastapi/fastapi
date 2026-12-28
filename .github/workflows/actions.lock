@@ -48,6 +48,7 @@ workflows:
     '.github/workflows/publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
+        - 'astral-sh/attest-action@v0.0.8'
         - 'astral-sh/setup-uv@v10.4.0'
     '.github/workflows/sponsors.yml':
         - 'actions/checkout@v7.0.1'
@@ -119,6 +120,18 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
+    'astral-sh/attest-action@v0.0.8':
+        ref: 'v0.0.8'
+        commit: 'sha1-feb3cb0c981e24ce823147a4d0027be06c8276d5'
+        owner_id: 115962839
+        repo_id: 1101470881
+        uses:
+            - 'astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951'
+    'astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951':
+        ref: 'v10.4.2'
+        commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
+        owner_id: 115962839
+        repo_id: 846733598
     'astral-sh/setup-uv@v10.4.0':
         ref: 'v10.4.0'
         commit: 'sha1-1db35dd8eee11c5894872e0b383ae6c406cf738d'
