@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Features
+
+* ✨ Add automatic `HEAD` support for `GET` routes. PR [#17052](https://github.com/fastapi/fastapi/pull/17052) by [@tiangolo](https://github.com/tiangolo).
+
 ### Internal
 
 * 🔒 Generate attestations for PyPI releases. PR [#17051](https://github.com/fastapi/fastapi/pull/17051) by [@tiangolo](https://github.com/tiangolo).
