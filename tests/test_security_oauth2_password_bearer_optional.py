@@ -30,6 +30,12 @@ def test_token():
     assert response.json() == {"token": "testtoken"}
 
 
+def test_empty_token():
+    response = client.get("/items", headers={"Authorization": "Bearer"})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"msg": "Create an account first"}
+
+
 def test_incorrect_token():
     response = client.get("/items", headers={"Authorization": "Notexistent testtoken"})
     assert response.status_code == 200, response.text
