@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Internal
+
+* 🔒 Generate attestations for PyPI releases. PR [#17051](https://github.com/fastapi/fastapi/pull/17051) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.169.1 (2026-12-27)
 
 ### Fixes
