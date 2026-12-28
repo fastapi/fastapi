@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.170.0 (2026-12-28)
+
 ### Features
 
 * ✨ Add automatic `HEAD` support for `GET` routes. PR [#17052](https://github.com/fastapi/fastapi/pull/17052) by [@tiangolo](https://github.com/tiangolo).
