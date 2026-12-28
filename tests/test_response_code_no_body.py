@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+import pytest
+from fastapi import FastAPI, Response
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from inline_snapshot import snapshot
@@ -43,6 +44,26 @@ def test_get_response():
     assert response.status_code == 204, response.text
     assert "content-length" not in response.headers
     assert response.content == b""
+
+
+@pytest.mark.parametrize("path", ["/declared", "/dynamic"])
+def test_reset_content_length(path):
+    app = FastAPI()
+
+    @app.post("/declared", status_code=205)
+    async def declared():
+        return None
+
+    @app.post("/dynamic")
+    async def dynamic(response: Response) -> dict[str, bool]:
+        response.status_code = 205
+        response.headers["content-length"] = "11"
+        return {"ok": True}
+
+    response = TestClient(app).post(path)
+    assert response.status_code == 205
+    assert response.content == b""
+    assert response.headers.get_list("content-length") == ["0"]
 
 
 def test_openapi_schema():
