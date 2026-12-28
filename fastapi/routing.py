@@ -14,6 +14,7 @@ import types
 import warnings
 from collections.abc import (
     AsyncGenerator,
+    AsyncIterable,
     AsyncIterator,
     Awaitable,
     Callable,
@@ -138,6 +139,23 @@ from starlette.websockets import WebSocket
 from typing_extensions import deprecated
 
 
+class _HeadStream(AsyncIterator[bytes]):
+    def __init__(self, body: AsyncIterable[Any]) -> None:
+        self._sent = False
+        # Preserve custom response cleanup without forwarding reads to the body.
+        if hasattr(body, "aclose"):
+            self.aclose = body.aclose
+        if hasattr(body, "close"):
+            self.close = body.close
+
+    async def __anext__(self) -> bytes:
+        if self._sent:
+            raise StopAsyncIteration
+        # Let GZipMiddleware recognize a stream without reading the body.
+        self._sent = True
+        return b""
+
+
 # Copy of starlette.routing.request_response modified to include the
 # dependencies' AsyncExitStack
 def request_response(
@@ -164,6 +182,9 @@ def request_response(
                 async with AsyncExitStack() as function_stack:
                     scope["fastapi_function_astack"] = function_stack
                     response = await f(request)
+                if isinstance(response, StreamingResponse) and _is_head_fallback(scope):
+                    response = copy.copy(response)
+                    response.body_iterator = _HeadStream(response.body_iterator)
                 await response(scope, receive, send)
                 # Continues customization
                 response_awaited = True
@@ -671,17 +692,6 @@ def get_request_handler(
                         yield receive_keepalive
                         tg.cancel_scope.cancel()
 
-                # Enter the SSE context manager on the request-scoped
-                # exit stack. The stack outlives the streaming response,
-                # so __aexit__ runs via proper structured teardown, not
-                # via GeneratorExit thrown into an async generator.
-                sse_receive_stream = await async_exit_stack.enter_async_context(
-                    _sse_producer_cm()
-                )
-                # Ensure the receive stream is closed when the exit stack
-                # unwinds, preventing ResourceWarning from __del__.
-                async_exit_stack.push_async_callback(sse_receive_stream.aclose)
-
                 async def _sse_with_checkpoints(
                     stream: ObjectReceiveStream[bytes],
                 ) -> AsyncIterator[bytes]:
@@ -692,9 +702,18 @@ def get_request_handler(
                         # the consumer and receive() never suspends.
                         await anyio.sleep(0)
 
-                sse_stream_content: AsyncIterator[bytes] | Iterator[bytes] = (
-                    _sse_with_checkpoints(sse_receive_stream)
-                )
+                sse_stream_content: AsyncIterator[bytes] | Iterator[bytes]
+                if _is_head_fallback(request.scope):
+                    # Don't start the producer for a headers-only response.
+                    sse_stream_content = iter(())
+                else:
+                    # The request stack outlives the streaming response and closes
+                    # the receive stream before tearing down the producer task group.
+                    sse_receive_stream = await async_exit_stack.enter_async_context(
+                        _sse_producer_cm()
+                    )
+                    async_exit_stack.push_async_callback(sse_receive_stream.aclose)
+                    sse_stream_content = _sse_with_checkpoints(sse_receive_stream)
 
                 response_args = _build_response_args(
                     status_code=status_code, solved_result=solved_result
@@ -919,6 +938,7 @@ _FASTAPI_EFFECTIVE_ROUTE_CONTEXT_KEY = "effective_route_context"
 _FASTAPI_FORM_LIMITS_KEY = "form_limits"
 _FASTAPI_FRONTEND_PATH_KEY = "frontend_path"
 _FASTAPI_FRONTEND_SPECIFICITY_KEY = "frontend_specificity"
+_FASTAPI_HEAD_FALLBACK_KEY = "head_fallback"
 _FASTAPI_INCLUDED_ROUTER_KEY = "included_router"
 _FASTAPI_INCLUDED_MATCH_KEY = "included_match"
 _effective_route_context_var: ContextVar[Any | None] = ContextVar(
@@ -988,6 +1008,10 @@ def _get_scope_effective_route_context(scope: Scope) -> Any | None:
 
 def _get_scope_included_router(scope: Scope) -> Any | None:
     return scope.get(_FASTAPI_SCOPE_KEY, {}).get(_FASTAPI_INCLUDED_ROUTER_KEY)
+
+
+def _is_head_fallback(scope: Scope) -> bool:
+    return scope.get(_FASTAPI_SCOPE_KEY, {}).get(_FASTAPI_HEAD_FALLBACK_KEY) is True
 
 
 def _frontend_scope_specificity(scope: Scope) -> int | None:
@@ -1374,8 +1398,19 @@ class APIRoute(routing.Route):
         effective_context = _get_scope_effective_route_context(scope)
         if effective_context is not None and effective_context.original_route is self:
             methods = effective_context.methods
-            if methods and scope["method"] not in methods:
-                headers = {"Allow": ", ".join(methods)}
+            app = effective_context.app
+            assert app is not None
+        else:
+            methods = self.methods
+            app = self.app
+        if methods and scope["method"] not in methods:
+            if scope["method"] == "HEAD" and "GET" in methods:
+                _get_fastapi_scope(scope)[_FASTAPI_HEAD_FALLBACK_KEY] = True
+            else:
+                allow = ", ".join(methods)
+                if "GET" in methods and "HEAD" not in methods:
+                    allow += ", HEAD"
+                headers = {"Allow": allow}
                 if "app" in scope:
                     raise HTTPException(status_code=405, headers=headers)
                 response = PlainTextResponse(
@@ -1383,10 +1418,7 @@ class APIRoute(routing.Route):
                 )
                 await response(scope, receive, send)
                 return
-            assert effective_context.app is not None
-            await effective_context.app(scope, receive, send)
-            return
-        await super().handle(scope, receive, send)
+        await app(scope, receive, send)
 
 
 @dataclass
@@ -1696,6 +1728,20 @@ def _match_api_route(
     return Match.FULL, child_scope
 
 
+def _is_get_route(child_scope: Scope) -> bool:
+    route = child_scope.get("route")
+    return isinstance(route, APIRoute) and "GET" in (route.methods or ())
+
+
+def _prefer_partial_match(scope: Scope, candidate: Scope, current: Scope) -> bool:
+    # Keep the first GET as a fallback while looking for an explicit HEAD.
+    return (
+        scope.get("method") == "HEAD"
+        and _is_get_route(candidate)
+        and not _is_get_route(current)
+    )
+
+
 @dataclass(frozen=True)
 class RouteContext:
     route: BaseRoute
@@ -1998,7 +2044,9 @@ class _IncludedRouter(BaseRoute):
                 route = candidate.starlette_route or candidate.original_route
             if match == Match.FULL:
                 return match, child_scope, route, route_context
-            if match == Match.PARTIAL and partial is None:
+            if match == Match.PARTIAL and (
+                partial is None or _prefer_partial_match(scope, child_scope, partial[0])
+            ):
                 partial = (child_scope, route, route_context)
         if partial is not None:
             child_scope, route, route_context = partial
@@ -2014,16 +2062,25 @@ class _IncludedRouter(BaseRoute):
         try:
             if type(self.original_router) is APIRouter:
                 result = self._match(scope)
-                match = result[0]
+                match, matched_scope, _, _ = result
                 if match == Match.NONE:
                     return match, {}
                 # Only the winning route's child scope is applied to the request.
-                return match, {
+                child_scope: Scope = {
                     _FASTAPI_SCOPE_KEY: {_FASTAPI_INCLUDED_MATCH_KEY: result}
                 }
-            # Custom routers can change the selection in matches() or handle().
-            match, _ = self.original_router.matches(scope)
-            return match, {}
+            else:
+                # Custom routers can change the selection in matches() or handle().
+                match, matched_scope = self.original_router.matches(scope)
+                child_scope = {}
+            # Let the parent router recognize a GET fallback through nested includes.
+            if (
+                match == Match.PARTIAL
+                and scope.get("method") == "HEAD"
+                and _is_get_route(matched_scope)
+            ):
+                child_scope["route"] = matched_scope["route"]
+            return match, child_scope
         finally:
             _restore_fastapi_scope_key(
                 scope, _FASTAPI_INCLUDED_ROUTER_KEY, previous_router
@@ -3150,7 +3207,9 @@ class APIRouter(routing.Router):
                 )
                 await route.handle(scope, receive, send)
                 return
-            if match == Match.PARTIAL and partial is None:
+            if match == Match.PARTIAL and (
+                partial is None or _prefer_partial_match(scope, child_scope, partial[1])
+            ):
                 partial = (route, child_scope)
 
         if partial is not None:
