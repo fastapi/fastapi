@@ -212,12 +212,16 @@ class HTTPBasic(HTTPBase):
             else:
                 return None
         try:
-            data = b64decode(param).decode("ascii")
+            data = b64decode(param, validate=True).decode("ascii")
         except (ValueError, UnicodeDecodeError, binascii.Error) as e:
-            raise self.make_not_authenticated_error() from e
+            if self.auto_error:
+                raise self.make_not_authenticated_error() from e
+            return None
         username, separator, password = data.partition(":")
         if not separator:
-            raise self.make_not_authenticated_error()
+            if self.auto_error:
+                raise self.make_not_authenticated_error()
+            return None
         return HTTPBasicCredentials(username=username, password=password)
 
 
