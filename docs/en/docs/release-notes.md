@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.170.2 (2026-12-29)
+
 ### Fixes
 
 * 🐛 Fix bare `collections.abc` return annotations for streaming endpoints. PR [#17058](https://github.com/fastapi/fastapi/pull/17058) by [@tiangolo](https://github.com/tiangolo).
