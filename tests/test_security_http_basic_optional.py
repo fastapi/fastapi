@@ -50,9 +50,7 @@ def test_security_http_basic_non_basic_credentials():
 
 def test_security_http_basic_junk_after_valid_token():
     payload = b64encode(b"john:secret").decode("ascii")
-    response = client.get(
-        "/users/me", headers={"Authorization": f"Basic {payload}!"}
-    )
+    response = client.get("/users/me", headers={"Authorization": f"Basic {payload}!"})
     assert response.status_code == 200, response.text
     assert response.json() == {"msg": "Create an account first"}
 
