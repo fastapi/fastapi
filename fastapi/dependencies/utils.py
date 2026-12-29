@@ -316,24 +316,22 @@ def get_typed_return_annotation(call: Callable[..., Any]) -> Any:
     return get_typed_annotation(annotation, globalns)
 
 
-_STREAM_ORIGINS = {
+_STREAM_ORIGINS = (
     AsyncIterable,
     AsyncIterator,
     AsyncGenerator,
     Iterable,
     Iterator,
     Generator,
-}
+)
 
 
 def get_stream_item_type(annotation: Any) -> Any | None:
-    origin = get_origin(annotation)
-    if origin is not None and origin in _STREAM_ORIGINS:
-        type_args = get_args(annotation)
-        if type_args:
-            return type_args[0]
-        return Any
-    return None
+    origin = get_origin(annotation) or annotation
+    if origin not in _STREAM_ORIGINS:
+        return None
+    type_args = get_args(annotation)
+    return type_args[0] if type_args else Any
 
 
 # With `from __future__ import annotations`, inspecting the same parameter
