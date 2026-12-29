@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix `Annotated` return types for streaming endpoints. PR [#17065](https://github.com/fastapi/fastapi/pull/17065) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.170.2 (2026-12-29)
 
 ### Fixes
