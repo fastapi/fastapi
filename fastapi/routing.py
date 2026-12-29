@@ -43,6 +43,7 @@ from typing import (
     Protocol,
     TypeVar,
     cast,
+    get_origin,
 )
 
 import anyio
@@ -72,6 +73,7 @@ from fastapi.dependencies.utils import (
     _FASTAPI_SCOPE_KEY,
     _LIFESPAN_DEPENDENCIES_KEY,
     SolvedDependency,
+    _get_annotated_info,
     _get_body_field,
     _get_flat_body_params,
     _should_embed_body_fields,
@@ -1215,15 +1217,22 @@ def _populate_api_route_state(
         if lenient_issubclass(return_annotation, Response):
             response_model = None
         elif is_generator:
-            stream_item = get_stream_item_type(return_annotation)
+            stream_annotation, _ = _get_annotated_info(return_annotation)
+            stream_item = get_stream_item_type(stream_annotation)
             if stream_item is not None:
                 response_model = None
-                # Preserve jsonable_encoder for bare collections.abc.Iterable and
-                # Generator. Pydantic's Any serializer would change their output.
+                # Keep jsonable_encoder for bare collections.abc.Iterable and
+                # Generator, including untyped Annotated variants of both.
+                # Pydantic's Any serializer would change their output.
+                use_jsonable_encoder = stream_annotation in (Iterable, Generator) or (
+                    stream_item is Any
+                    and get_origin(return_annotation) is Annotated
+                    and get_origin(stream_annotation) in (Iterable, Generator)
+                )
                 # ServerSentEvent wraps the data and has its own serialization.
                 if (
                     (route.is_json_stream or route.is_sse_stream)
-                    and return_annotation not in (Iterable, Generator)
+                    and not use_jsonable_encoder
                     and not lenient_issubclass(stream_item, ServerSentEvent)
                 ):
                     route.stream_item_type = stream_item
