@@ -9,6 +9,10 @@ hide:
 
 ## 0.170.4 (2026-12-29)
 
+### Fixes
+
+* 🐛 Fix PEP 695 dependency aliases wrapped in `Annotated`. PR [#17068](https://github.com/fastapi/fastapi/pull/17068) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.170.3 (2026-12-29)
 
 ### Fixes
