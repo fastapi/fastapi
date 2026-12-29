@@ -21,6 +21,7 @@ from collections.abc import (
     Collection,
     Coroutine,
     Generator,
+    Iterable,
     Iterator,
     Mapping,
     Sequence,
@@ -1210,25 +1211,22 @@ def _populate_api_route_state(
     )
     if isinstance(response_model, DefaultPlaceholder):
         return_annotation = get_typed_return_annotation(endpoint)
+        response_model = return_annotation
         if lenient_issubclass(return_annotation, Response):
             response_model = None
-        else:
+        elif is_generator:
             stream_item = get_stream_item_type(return_annotation)
-            if stream_item is not None and is_generator:
-                # Extract item type for JSONL or SSE streaming for
-                # generator endpoints when response_class is
-                # DefaultPlaceholder (JSONL) or EventSourceResponse (SSE).
-                # ServerSentEvent is excluded: it's a transport
-                # wrapper, not a data model, so it shouldn't feed
-                # into validation or OpenAPI schema generation.
-                if (
-                    isinstance(response_class, DefaultPlaceholder)
-                    or lenient_issubclass(response_class, EventSourceResponse)
-                ) and not lenient_issubclass(stream_item, ServerSentEvent):
-                    route.stream_item_type = stream_item
+            if stream_item is not None:
                 response_model = None
-            else:
-                response_model = return_annotation
+                # Preserve jsonable_encoder for bare collections.abc.Iterable and
+                # Generator. Pydantic's Any serializer would change their output.
+                # ServerSentEvent wraps the data and has its own serialization.
+                if (
+                    (route.is_json_stream or route.is_sse_stream)
+                    and return_annotation not in (Iterable, Generator)
+                    and not lenient_issubclass(stream_item, ServerSentEvent)
+                ):
+                    route.stream_item_type = stream_item
     route.response_model = response_model
     if route.response_model:
         assert is_body_allowed_for_status_code(status_code), (
