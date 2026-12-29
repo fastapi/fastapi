@@ -104,6 +104,7 @@ def test_annotated_dependencies_on_app_router_and_routes():
 
     Checked = Annotated[Check, Depends()]
     Recheck = Annotated[Check, Depends(use_cache=False)]
+    RecheckAlias = TypeAliasType("RecheckAlias", Recheck)
 
     def included():
         calls.append("include")
@@ -118,7 +119,7 @@ def test_annotated_dependencies_on_app_router_and_routes():
     def read(check: Checked):
         return "ok"
 
-    @router.websocket("/ws", dependencies=[Recheck])
+    @router.websocket("/ws", dependencies=[Annotated[RecheckAlias, "metadata"]])
     async def websocket(ws: WebSocket):
         await ws.accept()
         await ws.send_json("ok")
