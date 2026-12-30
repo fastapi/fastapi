@@ -972,14 +972,14 @@ def _get_multidict_value(
 ) -> Any:
     if (
         (not _is_json_field(field))
-        and field_annotation_is_sequence(field.field_info.annotation)
+        and field.has_sequence_input
         and isinstance(values, (ImmutableMultiDict, Headers))
     ):
         value = values.getlist(alias)
         if isinstance(values, FormData):
             value = [item for item in value if not _is_empty_file_input(item)]
-    else:
-        value = values.get(alias, None)
+        return value or Undefined
+    value = values.get(alias, None)
     if (
         value is None
         or (
