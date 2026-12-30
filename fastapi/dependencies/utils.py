@@ -962,6 +962,24 @@ def _is_json_field(field: ModelField) -> bool:
     return any(type(item) is Json for item in field.field_info.metadata)
 
 
+def _is_sequence_only(annotation: Any) -> bool:
+    origin = get_origin(annotation) or annotation
+    if is_typealiastype(origin):
+        return _is_sequence_only(origin.__value__)
+    if origin is Annotated:
+        inner, *metadata = get_args(annotation)
+        if any(type(item) is Json for item in metadata):
+            return False
+        return _is_sequence_only(inner)
+    if origin is Union or origin is UnionType:
+        return all(
+            _is_sequence_only(arg)
+            for arg in get_args(annotation)
+            if arg is not type(None)
+        )
+    return field_annotation_is_sequence(annotation)
+
+
 def _is_empty_file_input(value: Any) -> bool:
     # Browsers send an empty filename and content when no file is selected.
     return isinstance(value, UploadFile) and value.filename == "" and value.size == 0
@@ -970,16 +988,20 @@ def _is_empty_file_input(value: Any) -> bool:
 def _get_multidict_value(
     field: ModelField, values: Mapping[str, Any], alias: str
 ) -> Any:
+    annotation = field.field_info.annotation
+    is_sequence = field_annotation_is_sequence(annotation)
     if (
-        (not _is_json_field(field))
-        and field_annotation_is_sequence(field.field_info.annotation)
-        and isinstance(values, (ImmutableMultiDict, Headers))
+        isinstance(values, (ImmutableMultiDict, Headers))
+        and not _is_json_field(field)
+        # Preserve existing union behavior. Only expand aliases when every
+        # non-None alternative requires a sequence.
+        and (is_sequence or _is_sequence_only(annotation))
     ):
         value = values.getlist(alias)
         if isinstance(values, FormData):
             value = [item for item in value if not _is_empty_file_input(item)]
-    else:
-        value = values.get(alias, None)
+        return value or Undefined
+    value = values.get(alias, None)
     if (
         value is None
         or (
@@ -988,10 +1010,7 @@ def _get_multidict_value(
                 (isinstance(value, str) and value == "") or _is_empty_file_input(value)
             )
         )
-        or (
-            field_annotation_is_sequence(field.field_info.annotation)
-            and len(value) == 0
-        )
+        or (is_sequence and len(value) == 0)
     ):
         # Apply defaults during validation, not while extracting request data.
         return Undefined
