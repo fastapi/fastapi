@@ -82,6 +82,23 @@ def test_get():
     assert response.json() == {"msg": "Invoice received"}
 
 
+def test_included_callback_routers():
+    callback_router = APIRouter()
+    callback_router.include_router(invoices_callback_router, tags=["invoices"])
+    callback_router.include_router(events_callback_router, include_in_schema=False)
+    app = FastAPI()
+    app.post("/invoices/", callbacks=callback_router.routes)(create_invoice)
+
+    callbacks = app.openapi()["paths"]["/invoices/"]["post"]["callbacks"]
+    assert set(callbacks) == {"invoice_notification"}
+    notification = callbacks["invoice_notification"]
+    operation = notification["{$callback_url}/invoices/{$request.body.id}"]["post"]
+    assert operation["tags"] == ["invoices"]
+    assert operation["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/InvoiceEvent"
+    }
+
+
 def test_openapi_schema():
     with client:
         response = client.get("/openapi.json")
