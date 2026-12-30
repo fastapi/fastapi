@@ -378,6 +378,25 @@ def test_other_locations_do_not_allow_extra_query_parameters(marker):
     assert response.json()["detail"][0]["type"] == "extra_forbidden"
 
 
+def test_openapi_with_many_parameter_models():
+    app = FastAPI()
+    model_count = 129  # One more than the shared cache holds.
+
+    for i in range(model_count):
+
+        class Filters(BaseModel):
+            limit: int = i
+
+        @app.get(f"/{i}")
+        def read(filters: Annotated[Filters, Query()]):
+            return filters  # pragma: no cover
+
+    paths = app.openapi()["paths"]
+    for i in range(model_count):
+        parameter = paths[f"/{i}"]["get"]["parameters"][0]
+        assert parameter["schema"]["default"] == i
+
+
 def test_hidden_model_and_shared_required_parameter():
     app = FastAPI()
 

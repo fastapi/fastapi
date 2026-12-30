@@ -116,6 +116,7 @@ class ModelField:
     name: str
     mode: Literal["validation", "serialization"] = "validation"
     config: ConfigDict | None = None
+    owner_model: type[BaseModel] | None = None
 
     @property
     def alias(self) -> str:
@@ -242,8 +243,10 @@ class ModelField:
         )
 
     def __hash__(self) -> int:
-        # Each ModelField is unique for our purposes, to allow making a dict from
-        # ModelField to its JSON Schema.
+        # OpenAPI must find the same schema if a model's fields are recreated
+        # after eviction from get_cached_model_fields().
+        if self.owner_model is not None:
+            return hash((self.owner_model, self.name))
         return id(self)
 
 
@@ -468,6 +471,7 @@ def get_model_fields(model: type[BaseModel]) -> list[ModelField]:
                 field_info=field_info,
                 name=name,
                 config=model_config,
+                owner_model=model,
             )
         )
     return model_fields
