@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass, is_dataclass
 from enum import Enum
-from functools import cached_property, lru_cache
+from functools import lru_cache
 from typing import (
     Annotated,
     Any,
@@ -152,7 +152,7 @@ class ModelField:
     config: ConfigDict | None = None
     validator_input_types: tuple[Any, ...] = ()
 
-    @cached_property
+    @property
     def has_sequence_input(self) -> bool:
         annotation = self.field_info.annotation
         # Preserve existing union behavior. Only expand aliases when every
