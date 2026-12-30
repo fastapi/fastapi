@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.170.6 (2026-12-30)
+
 ### Fixes
 
 * 🐛 Fix PEP 695 return type aliases for streaming endpoints. PR [#17072](https://github.com/fastapi/fastapi/pull/17072) by [@tiangolo](https://github.com/tiangolo).
