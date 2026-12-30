@@ -350,6 +350,18 @@ _STREAM_ORIGINS = (
 
 
 def get_stream_item_type(annotation: Any) -> Any | None:
+    if is_typealiastype(annotation):
+        try:
+            value = annotation.__value__
+        except NameError:
+            # A lazy alias can refer to a type defined after the route.
+            return None
+        inner, _ = _get_annotated_info(value)
+        # Iterable and Generator aliases already use jsonable_encoder.
+        # Switching to the item serializer could change their output.
+        if (get_origin(inner) or inner) in (Iterable, Generator):
+            return None
+        return get_stream_item_type(inner)
     origin = get_origin(annotation) or annotation
     if origin not in _STREAM_ORIGINS:
         return None
