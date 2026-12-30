@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Fix repeated request values for PEP 695 list aliases. PR [#17070](https://github.com/fastapi/fastapi/pull/17070) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.170.4 (2026-12-29)
 
 ### Fixes
