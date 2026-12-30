@@ -3,12 +3,15 @@ from collections import abc
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Annotated, Any, AsyncIterable, Generator, Iterable  # noqa: UP035
+from unittest.mock import Mock, PropertyMock
 
 import pytest
 from fastapi import APIRouter, FastAPI
+from fastapi.dependencies.utils import get_stream_item_type
 from fastapi.responses import EventSourceResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, PlainSerializer
+from typing_extensions import TypeAliasType
 
 
 class Item(BaseModel):
@@ -58,6 +61,11 @@ def test_stream_bare_sync_iterable():
     assert lines == [{"name": "bar"}]
 
 
+PriceIterator = TypeAliasType("PriceIterator", abc.Iterator[Decimal])
+PriceIterable = TypeAliasType("PriceIterable", abc.Iterable[Decimal])
+PriceGenerator = TypeAliasType("PriceGenerator", abc.Generator[Decimal, None, None])
+
+
 @pytest.mark.parametrize(
     ("annotation", "expected"),
     [
@@ -71,6 +79,9 @@ def test_stream_bare_sync_iterable():
         (Annotated[Generator, "prices"], b"12.34\n"),
         (Annotated[abc.Iterable[Any], "prices"], b"12.34\n"),
         (Annotated[abc.Iterable[Decimal], "prices"], b'"12.34"\n'),
+        (PriceIterator, b'"12.34"\n'),
+        (PriceIterable, b"12.34\n"),
+        (PriceGenerator, b"12.34\n"),
     ],
 )
 def test_jsonl_sync_stream_encoding(annotation, expected):
@@ -109,13 +120,36 @@ def test_sse_annotated_generator_with_any_items():
     assert TestClient(app).get("/events").content == b'data: {"value": 1}\n\n'
 
 
-def test_annotated_stream_preserves_item_metadata():
+def test_unresolved_stream_alias():
+    # The lazy `type` statement requires Python 3.12.
+    alias = Mock(spec=TypeAliasType)
+    type(alias).__value__ = PropertyMock(side_effect=NameError)
+    assert get_stream_item_type(alias) is None
+
+
+ItemId = Annotated[int, PlainSerializer(str, return_type=str)]
+ItemStream = TypeAliasType("ItemStream", abc.AsyncIterable[ItemId])
+ItemIterator = TypeAliasType("ItemIterator", abc.AsyncIterator[ItemId])
+ItemGenerator = TypeAliasType(
+    "ItemGenerator", Annotated[abc.AsyncGenerator[ItemId, None], "item IDs"]
+)
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        Annotated[abc.AsyncIterator[ItemId], "item IDs"],
+        ItemStream,
+        Annotated[ItemIterator, "item IDs"],
+        ItemGenerator,
+    ],
+)
+def test_stream_preserves_item_metadata(annotation):
     app = FastAPI()
-    ItemId = Annotated[int, PlainSerializer(str, return_type=str)]
 
     @app.get("/jsonl")
     @app.get("/sse", response_class=EventSourceResponse)
-    async def items() -> Annotated[abc.AsyncIterator[ItemId], "item IDs"]:
+    async def items() -> annotation:
         yield 1
 
     client = TestClient(app)
