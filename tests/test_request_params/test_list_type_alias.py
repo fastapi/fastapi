@@ -7,18 +7,12 @@ from pydantic import BaseModel, BeforeValidator, Json, field_validator, model_va
 from typing_extensions import TypeAliasType
 
 Tags = TypeAliasType("Tags", list[str])
+SortedTags = TypeAliasType("SortedTags", Annotated[list[str], BeforeValidator(sorted)])
 T = TypeVar("T")
 Items = TypeAliasType("Items", list[T], type_params=(T,))
 
 
-@pytest.mark.parametrize(
-    "annotation",
-    [
-        Tags,
-        Items[str],
-        Annotated[Tags, BeforeValidator(sorted, json_schema_input_type=list[str])],
-    ],
-)
+@pytest.mark.parametrize("annotation", [Tags, Items[str], SortedTags])
 def test_query_list_type_alias(annotation):
     app = FastAPI()
 
@@ -30,46 +24,30 @@ def test_query_list_type_alias(annotation):
     assert client.get("/?tags=a&tags=b").json() == ["a", "b"]
 
 
-def test_list_type_alias_with_string_input():
+def test_list_alias_validators_receive_repeated_values():
     app = FastAPI()
 
-    def split(value: str) -> list[str]:
-        return value.split(",")
-
-    Csv = TypeAliasType(
-        "Csv", Annotated[list[str], BeforeValidator(split, json_schema_input_type=str)]
-    )
-
-    @app.get("/")
-    def read(
-        inner: Annotated[Csv, Query()],
-        outer: Annotated[Tags, BeforeValidator(split), Query()],
-    ):
-        return [inner, outer]
-
-    client = TestClient(app)
-    assert client.get("/?inner=a,b&outer=c,d").json() == [["a", "b"], ["c", "d"]]
-
-
-@pytest.mark.parametrize("field_name", ["tags", "*"])
-def test_model_list_type_alias_with_field_validator(field_name):
-    app = FastAPI()
+    def ensure_list(value):
+        return [value] if isinstance(value, str) else value
 
     class Item(BaseModel):
-        tags: Tags
+        plain: list[str]
+        aliased: Tags
+        annotated: Annotated[Tags, BeforeValidator(ensure_list)]
 
-        @field_validator(field_name, mode="before", json_schema_input_type=str)
+        @field_validator("plain", "aliased", mode="before")
         @classmethod
-        def split_tags(cls, value: str) -> list[str]:
-            return value.split(",")
+        def normalize(cls, value):
+            return ensure_list(value)
 
     @app.post("/")
     def read(query: Annotated[Item, Query()], form: Annotated[Item, Form()]):
-        return [query.tags, form.tags]
+        return [query, form]
 
     client = TestClient(app)
-    response = client.post("/?tags=a,b", data={"tags": "c,d"})
-    assert response.json() == [["a", "b"], ["c", "d"]]
+    data = {"plain": ["a", "b"], "aliased": ["a", "b"], "annotated": ["a", "b"]}
+    response = client.post("/", params=data, data=data)
+    assert response.json() == [data, data]
 
 
 def test_model_validator_receives_lists_for_plain_and_aliased_fields():

@@ -18,17 +18,7 @@ from typing import (
 from fastapi._compat import lenient_issubclass, shared
 from fastapi.openapi.constants import REF_TEMPLATE
 from fastapi.types import IncEx, ModelNameMap, UnionType
-from pydantic import (
-    BaseModel,
-    BeforeValidator,
-    ConfigDict,
-    Field,
-    Json,
-    PlainValidator,
-    TypeAdapter,
-    WrapValidator,
-    create_model,
-)
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
 from pydantic import PydanticSchemaGenerationError as PydanticSchemaGenerationError
 from pydantic import PydanticUndefinedAnnotation as PydanticUndefinedAnnotation
 from pydantic import ValidationError as ValidationError
@@ -45,7 +35,6 @@ from pydantic_core import Url as Url
 from pydantic_core.core_schema import (
     with_info_plain_validator_function as with_info_plain_validator_function,
 )
-from typing_inspection.typing_objects import is_typealiastype
 
 RequiredParam = PydanticUndefined
 Undefined = PydanticUndefined
@@ -121,47 +110,12 @@ def asdict(field_info: FieldInfo) -> dict[str, Any]:
     }
 
 
-def _is_sequence_only(annotation: Any, metadata: Sequence[Any] = ()) -> bool:
-    for item in metadata:
-        if type(item) is Json:
-            return False
-        if isinstance(item, (BeforeValidator, PlainValidator, WrapValidator)):
-            # A validator can turn a single string into a list.
-            if not _is_sequence_only(item.json_schema_input_type):
-                return False
-    origin = get_origin(annotation) or annotation
-    if is_typealiastype(origin):
-        return _is_sequence_only(origin.__value__)
-    if origin is Annotated:
-        inner, *metadata = get_args(annotation)
-        return _is_sequence_only(inner, metadata)
-    if origin is Union or origin is UnionType:
-        return all(
-            _is_sequence_only(arg)
-            for arg in get_args(annotation)
-            if arg is not type(None)
-        )
-    return shared.field_annotation_is_sequence(annotation)
-
-
 @dataclass
 class ModelField:
     field_info: FieldInfo
     name: str
     mode: Literal["validation", "serialization"] = "validation"
     config: ConfigDict | None = None
-    validator_input_types: tuple[Any, ...] = ()
-
-    @property
-    def has_sequence_input(self) -> bool:
-        annotation = self.field_info.annotation
-        # Preserve existing union behavior. Only expand aliases when every
-        # non-None alternative requires a sequence.
-        if shared.field_annotation_is_sequence(annotation):
-            return True
-        return _is_sequence_only(annotation, self.field_info.metadata) and all(
-            _is_sequence_only(input_type) for input_type in self.validator_input_types
-        )
 
     @property
     def alias(self) -> str:
@@ -503,8 +457,6 @@ def create_body_model(
 
 def get_model_fields(model: type[BaseModel]) -> list[ModelField]:
     model_fields: list[ModelField] = []
-    # Unlike Annotated validators, @field_validator isn't in FieldInfo.metadata.
-    validators = model.__pydantic_decorators__.field_validators.values()
     for name, field_info in model.model_fields.items():
         type_ = field_info.annotation
         if lenient_issubclass(type_, (BaseModel, dict)) or is_dataclass(type_):
@@ -516,12 +468,6 @@ def get_model_fields(model: type[BaseModel]) -> list[ModelField]:
                 field_info=field_info,
                 name=name,
                 config=model_config,
-                validator_input_types=tuple(
-                    validator.info.json_schema_input_type
-                    for validator in validators
-                    if validator.info.mode != "after"
-                    and (name in validator.info.fields or "*" in validator.info.fields)
-                ),
             )
         )
     return model_fields
