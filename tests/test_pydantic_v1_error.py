@@ -1,5 +1,4 @@
 import sys
-import warnings
 
 import pytest
 
@@ -11,9 +10,8 @@ if sys.version_info >= (3, 14):
 from fastapi import FastAPI
 from fastapi.exceptions import PydanticV1NotSupportedError
 
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore", UserWarning)
-    from pydantic.v1 import BaseModel
+# `pydantic.v1` is removed in Pydantic v3
+BaseModel = pytest.importorskip("pydantic.v1").BaseModel
 
 
 def test_raises_pydantic_v1_model_in_endpoint_param() -> None:
