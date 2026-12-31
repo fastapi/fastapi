@@ -1,8 +1,9 @@
-from typing import Any, cast
+from typing import Any, ForwardRef, cast
 
 from fastapi import FastAPI, UploadFile
 from fastapi._compat import (
     Undefined,
+    evaluate_forwardref,
     is_uploadfile_sequence_annotation,
 )
 from fastapi._compat.shared import is_bytes_sequence_annotation
@@ -138,3 +139,11 @@ def test_serialize_sequence_value_with_none_first_in_union():
     result = v2.serialize_sequence_value(field=field, value=["x", "y"])
     assert result == ["x", "y"]
     assert isinstance(result, list)
+
+
+def test_evaluate_forwardref():
+    assert evaluate_forwardref(ForwardRef("int"), {}, {}) is int
+
+    # Names that can't be resolved are left as forward references:
+    unresolved = ForwardRef("DoesNotExist")
+    assert evaluate_forwardref(unresolved, {}, {}) is unresolved
