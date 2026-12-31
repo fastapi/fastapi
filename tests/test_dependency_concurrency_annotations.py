@@ -9,11 +9,6 @@ from weakref import ref
 
 import pytest
 from fastapi import Depends, FastAPI
-from fastapi.dependencies.models import (
-    _is_async_gen_callable_cached,
-    _is_coroutine_callable_cached,
-    _is_gen_callable_cached,
-)
 from fastapi.dependencies.utils import get_dependant
 from fastapi.testclient import TestClient
 
@@ -108,9 +103,5 @@ def test_limit_does_not_keep_app_alive():
     app_ref = ref(app)
     assert TestClient(app).get("/").json() == app.title
     del app
-    # Simulate eviction from the bounded callable classification caches.
-    _is_gen_callable_cached.cache_clear()
-    _is_async_gen_callable_cached.cache_clear()
-    _is_coroutine_callable_cached.cache_clear()
     gc.collect()
     assert app_ref() is None

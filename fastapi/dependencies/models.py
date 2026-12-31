@@ -2,8 +2,9 @@ import inspect
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import lru_cache, partial
+from functools import lru_cache, partial, wraps
 from typing import Any, Literal
+from weakref import ref
 
 from fastapi._compat import ModelField
 from fastapi.concurrency import _DependencyConcurrency
@@ -57,20 +58,39 @@ class Dependant:
 
 
 _UsesScopesCache = dict[int, tuple[Dependant, bool]]
-_CALLABLE_CLASSIFICATION_CACHE_SIZE = 4096
+_CallableCheck = Callable[[Callable[..., Any]], bool]
 
 
-class _CallIdentity:
-    __slots__ = ("call",)
+@lru_cache(maxsize=4096)
+def _get_callable_cache(
+    call_id: int,
+) -> dict[_CallableCheck, tuple[ref[Callable[..., Any]], bool]]:
+    # Cache by id because callables can be unhashable or compare equal.
+    return {}
 
-    def __init__(self, call: Callable[..., Any]) -> None:
-        self.call = call
 
-    def __hash__(self) -> int:
-        return id(self.call)
+def _cached_callable_check(
+    check: _CallableCheck,
+) -> Callable[[Callable[..., Any] | None], bool]:
+    @wraps(check)
+    def cached(call: Callable[..., Any] | None) -> bool:
+        if call is None:
+            return False  # pragma: no cover
+        cache = _get_callable_cache(id(call))
+        value = cache.get(check)
+        # A weak reference lets the callable be collected and guards against
+        # Python reusing its id.
+        if value is not None and value[0]() is call:
+            return value[1]
+        result = check(call)
+        try:
+            cache[check] = ref(call), result
+        except TypeError:
+            # Some callables don't support weak references.
+            pass
+        return result
 
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, _CallIdentity) and self.call is other.call
+    return cached
 
 
 def _get_oauth_scopes(*, dependant: Dependant) -> list[str]:
@@ -139,9 +159,8 @@ def _get_security_scheme(*, dependant: Dependant) -> SecurityBase:
     return unwrapped
 
 
-@lru_cache(maxsize=_CALLABLE_CLASSIFICATION_CACHE_SIZE)
-def _is_gen_callable_cached(call_identity: _CallIdentity) -> bool:
-    call = call_identity.call
+@_cached_callable_check
+def _is_gen_callable(call: Callable[..., Any]) -> bool:
     if inspect.isgeneratorfunction(_impartial(call)) or inspect.isgeneratorfunction(
         _unwrapped_call(call)
     ):
@@ -163,15 +182,8 @@ def _is_gen_callable_cached(call_identity: _CallIdentity) -> bool:
     ) or inspect.isgeneratorfunction(_unwrapped_call(dunder_unwrapped_call))
 
 
-def _is_gen_callable(call: Callable[..., Any] | None) -> bool:
-    if call is None:
-        return False  # pragma: no cover
-    return _is_gen_callable_cached(_CallIdentity(call))
-
-
-@lru_cache(maxsize=_CALLABLE_CLASSIFICATION_CACHE_SIZE)
-def _is_async_gen_callable_cached(call_identity: _CallIdentity) -> bool:
-    call = call_identity.call
+@_cached_callable_check
+def _is_async_gen_callable(call: Callable[..., Any]) -> bool:
     if inspect.isasyncgenfunction(_impartial(call)) or inspect.isasyncgenfunction(
         _unwrapped_call(call)
     ):
@@ -193,15 +205,8 @@ def _is_async_gen_callable_cached(call_identity: _CallIdentity) -> bool:
     ) or inspect.isasyncgenfunction(_unwrapped_call(dunder_unwrapped_call))
 
 
-def _is_async_gen_callable(call: Callable[..., Any] | None) -> bool:
-    if call is None:
-        return False  # pragma: no cover
-    return _is_async_gen_callable_cached(_CallIdentity(call))
-
-
-@lru_cache(maxsize=_CALLABLE_CLASSIFICATION_CACHE_SIZE)
-def _is_coroutine_callable_cached(call_identity: _CallIdentity) -> bool:
-    call = call_identity.call
+@_cached_callable_check
+def _is_coroutine_callable(call: Callable[..., Any]) -> bool:
     if (
         inspect.isroutine(_impartial(call)) and iscoroutinefunction(_impartial(call))  # ty: ignore[deprecated]
     ):
@@ -229,12 +234,6 @@ def _is_coroutine_callable_cached(call_identity: _CallIdentity) -> bool:
     ) or iscoroutinefunction(  # ty: ignore[deprecated]
         _unwrapped_call(dunder_unwrapped_call)
     )
-
-
-def _is_coroutine_callable(call: Callable[..., Any] | None) -> bool:
-    if call is None:
-        return False  # pragma: no cover
-    return _is_coroutine_callable_cached(_CallIdentity(call))
 
 
 def _get_computed_scope(*, dependant: Dependant) -> str | None:

@@ -1,3 +1,6 @@
+import gc
+from weakref import ref
+
 import pytest
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.testclient import TestClient
@@ -46,6 +49,21 @@ async def overrider_sub_dependency(k: str):
 
 async def overrider_dependency_with_sub(msg: dict = Depends(overrider_sub_dependency)):
     return msg
+
+
+def test_clearing_overrides_releases_dependency():
+    def override():
+        return {"q": "test"}
+
+    override_ref = ref(override)
+    app.dependency_overrides[common_parameters] = override
+    try:
+        assert client.get("/main-depends/").json()["params"] == {"q": "test"}
+    finally:
+        app.dependency_overrides.clear()
+    del override
+    gc.collect()
+    assert override_ref() is None
 
 
 def test_main_depends():
