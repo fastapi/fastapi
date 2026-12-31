@@ -1,6 +1,9 @@
 from collections.abc import AsyncGenerator, Callable, Generator
 from typing import Any
+from unittest.mock import patch
 
+import pytest
+from fastapi.dependencies import models
 from fastapi.dependencies.models import (
     Dependant,
     _get_cache_key,
@@ -8,11 +11,8 @@ from fastapi.dependencies.models import (
     _get_oauth_scopes,
     _get_security_scheme,
     _is_async_gen_callable,
-    _is_async_gen_callable_cached,
     _is_coroutine_callable,
-    _is_coroutine_callable_cached,
     _is_gen_callable,
-    _is_gen_callable_cached,
     _is_security_scheme,
     _uses_scopes,
 )
@@ -74,45 +74,44 @@ class EqualSyncCallable(EqualCallable):
         pass  # pragma: no cover
 
 
-def test_callable_classification_is_shared_by_call() -> None:
-    _is_gen_callable_cached.cache_clear()
-    _is_async_gen_callable_cached.cache_clear()
-    _is_coroutine_callable_cached.cache_clear()
-
-    for _ in range(2):
-        assert not _is_gen_callable(async_dependency)
-        assert not _is_async_gen_callable(async_dependency)
-        assert _is_coroutine_callable(async_dependency)
-
-    for cached_function in (
-        _is_gen_callable_cached,
-        _is_async_gen_callable_cached,
-        _is_coroutine_callable_cached,
-    ):
-        cache_info = cached_function.cache_info()
-        assert cache_info.hits == 1
-        assert cache_info.misses == 1
-        assert cache_info.maxsize == 4096
-
-
 def test_callable_classification_cache_supports_large_apps() -> None:
-    callables: list[Callable[[], None]] = [lambda: None for _ in range(3000)]
+    def classify(call: Callable[[], None]) -> None:
+        assert not _is_gen_callable(call)
+        assert not _is_async_gen_callable(call)
+        assert not _is_coroutine_callable(call)
 
-    for classifier, cached_classifier in (
-        (_is_gen_callable, _is_gen_callable_cached),
-        (_is_async_gen_callable, _is_async_gen_callable_cached),
-        (_is_coroutine_callable, _is_coroutine_callable_cached),
-    ):
-        cached_classifier.cache_clear()
+    classify(sync_dependency)
+    callables = [lambda: None for _ in range(4096)]
+    for call in callables:
+        classify(call)
 
-        for _ in range(2):
-            assert all(not classifier(call) for call in callables)
+    # Only the first callable, sync_dependency, should have been evicted.
+    with patch.object(
+        models, "_unwrapped_call", wraps=models._unwrapped_call
+    ) as unwrap:
+        classify(callables[0])
+        unwrap.assert_not_called()
+        classify(sync_dependency)
+        unwrap.assert_called()
 
-        cache_info = cached_classifier.cache_info()
-        assert cache_info.hits == len(callables)
-        assert cache_info.misses == len(callables)
-        assert cache_info.maxsize == 4096
-        cached_classifier.cache_clear()
+
+def test_callable_classification_with_reused_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Simulate id reuse without relying on the Python memory allocator.
+    monkeypatch.setattr(models, "id", lambda _: 0, raising=False)
+    assert _is_coroutine_callable(async_dependency)
+    assert not _is_coroutine_callable(sync_dependency)
+
+
+def test_callable_without_weak_reference_support() -> None:
+    class SlottedCallable:
+        __slots__ = ()
+
+        async def __call__(self) -> None:
+            pass  # pragma: no cover
+
+    assert _is_coroutine_callable(SlottedCallable())
 
 
 def test_unhashable_callable_classification() -> None:
