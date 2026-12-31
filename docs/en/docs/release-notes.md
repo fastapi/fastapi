@@ -7,6 +7,10 @@ hide:
 
 ## Latest Changes
 
+### Fixes
+
+* 🐛 Prevent dependency caches from keeping overrides and apps alive. PR [#17082](https://github.com/fastapi/fastapi/pull/17082) by [@tiangolo](https://github.com/tiangolo).
+
 ## 0.170.8 (2026-12-30)
 
 ### Fixes
