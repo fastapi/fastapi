@@ -1,6 +1,6 @@
 # 서버 전송 이벤트(SSE) { #server-sent-events-sse }
 
-브라우저 클라이언트로 데이터를 스트리밍하려면 **Server-Sent Events**(SSE)를 사용할 수 있습니다.
+**Server-Sent Events**(SSE)를 사용하여 클라이언트로 데이터를 스트리밍할 수 있습니다.
 
 이는 [JSON Lines 스트리밍](stream-json-lines.md)과 비슷하지만, 브라우저가 기본적으로 [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource)를 통해 지원하는 `text/event-stream` 형식을 사용합니다.
 
@@ -35,7 +35,7 @@ SSE는 AI 채팅 스트리밍, 실시간 알림, 로그와 관측성, 그리고 
 
 ## FastAPI로 SSE 스트리밍 { #stream-sse-with-fastapi }
 
-FastAPI에서 SSE를 스트리밍하려면, 경로 처리 함수에서 `yield`를 사용하고 `response_class=EventSourceResponse`를 설정하세요.
+FastAPI에서 SSE를 스트리밍하려면, *경로 처리 함수*에서 `yield`를 사용하고 `response_class=EventSourceResponse`를 설정하세요.
 
 `EventSourceResponse`는 `fastapi.sse`에서 임포트합니다:
 
@@ -81,7 +81,7 @@ FastAPI가 이벤트 루프를 막지 않도록 올바르게 실행을 보장합
 
 ## 원시 데이터 { #raw-data }
 
-JSON 인코딩 없이 데이터를 보내야 한다면, `data` 대신 `raw_data`를 사용하세요.
+JSON 인코딩 **없이** 데이터를 보내야 한다면, `data` 대신 `raw_data`를 사용하세요.
 
 미리 포맷된 텍스트, 로그 라인, 또는 `[DONE]`과 같은 특수한 <dfn title="특수한 조건이나 상태를 나타내는 데 사용되는 값">"센티널"</dfn> 값을 보낼 때 유용합니다.
 
@@ -104,8 +104,6 @@ JSON 인코딩 없이 데이터를 보내야 한다면, `data` 대신 `raw_data`
 ## POST로 SSE 사용하기 { #sse-with-post }
 
 SSE는 `GET`뿐만 아니라 **모든 HTTP 메서드**와 함께 동작합니다.
-
-이는 `POST`로 SSE를 스트리밍하는 [MCP](https://modelcontextprotocol.io) 같은 프로토콜에 유용합니다:
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
