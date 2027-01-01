@@ -2,7 +2,7 @@
 
 Puedes enviar datos en streaming al cliente usando **Server-Sent Events** (SSE).
 
-Esto es similar a [Stream JSON Lines](stream-json-lines.md), pero usa el formato `text/event-stream`, que los navegadores soportan de forma nativa con la [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource).
+Esto es similar a [Envía JSON Lines en streaming](stream-json-lines.md), pero usa el formato `text/event-stream`, que los navegadores soportan de forma nativa con la [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource).
 
 /// note | Nota
 
@@ -29,13 +29,13 @@ SSE se usa comúnmente para streaming de chat de IA, notificaciones en vivo, log
 
 /// tip | Consejo
 
-Si quieres hacer streaming de datos binarios, por ejemplo video o audio, Revisa la guía avanzada: [Stream Data](../advanced/stream-data.md).
+Si quieres hacer streaming de datos binarios, por ejemplo video o audio, Revisa la guía avanzada: [Envía datos en streaming](../advanced/stream-data.md).
 
 ///
 
-## Streaming de SSE con FastAPI { #stream-sse-with-fastapi }
+## Haz streaming de SSE con FastAPI { #stream-sse-with-fastapi }
 
-Para hacer streaming de SSE con FastAPI, usa `yield` en tu path operation function y establece `response_class=EventSourceResponse`.
+Para hacer streaming de SSE con FastAPI, usa `yield` en tu *path operation function* y establece `response_class=EventSourceResponse`.
 
 import `EventSourceResponse` de `fastapi.sse`:
 
@@ -101,11 +101,9 @@ Puedes leerlo como un parámetro de header y usarlo para reanudar el stream desd
 
 {* ../../docs_src/server_sent_events/tutorial004.py hl[25,27,31] *}
 
-## SSE con `POST` { #sse-with-post }
+## SSE con POST { #sse-with-post }
 
 SSE funciona con **cualquier método HTTP**, no solo con `GET`.
-
-Esto es útil para protocolos como [MCP](https://modelcontextprotocol.io) que hacen streaming de SSE sobre `POST`:
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
