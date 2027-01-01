@@ -28,6 +28,16 @@ Fügen Sie für Claude Code `--claude` hinzu, um ihn auch in `.claude/skills` zu
 uvx library-skills install --skill fastapi --yes --claude
 ```
 
+## Eine bestehende Anwendung aktualisieren { #upgrade-an-existing-app }
+
+Der FastAPI-Skill enthält eine **Anleitung zur Aktualisierung**, die Ihnen hilft, neuere FastAPI-Funktionen und empfohlene Muster in bestehendem Code zu verwenden.
+
+Nachdem Sie [FastAPI aktualisiert](deployment/versions.md#upgrading-the-fastapi-versions) haben, probieren Sie einen Prompt wie diesen aus.
+
+> Verwenden Sie die Anleitung zur Aktualisierung des FastAPI-Skills, um meine Anwendung zu überprüfen und den Code bei Bedarf zu aktualisieren.
+
+Überprüfen Sie die Änderungen und führen Sie Ihre [Tests](tutorial/testing.md) aus.
+
 ## Ihre Anwendung konfigurieren { #configure-your-app }
 
 Konfigurieren Sie den [Einstiegspunkt der Anwendung](fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml) in `pyproject.toml`, damit FastAPI-Tools Ihre Anwendung finden können:
