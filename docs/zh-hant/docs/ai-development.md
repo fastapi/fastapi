@@ -28,6 +28,16 @@ uvx library-skills install --skill fastapi --yes
 uvx library-skills install --skill fastapi --yes --claude
 ```
 
+## 升級現有應用程式 { #upgrade-an-existing-app }
+
+FastAPI 技能包含一份**升級指南**，協助你在現有程式碼中使用較新的 FastAPI 功能和建議的模式。
+
+[升級 FastAPI](deployment/versions.md#upgrading-the-fastapi-versions) 後，可以試試像這樣的提示。
+
+> 使用 FastAPI 技能的升級指南來檢查我的應用程式，並在需要的地方升級程式碼。
+
+檢查變更並執行你的[測試](tutorial/testing.md)。
+
 ## 設定你的應用程式 { #configure-your-app }
 
 在 `pyproject.toml` 中設定[應用程式進入點](fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml)，讓 FastAPI 工具能找到你的應用程式：
