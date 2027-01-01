@@ -29,7 +29,7 @@ SSE; yapay zekâ sohbet akışı, canlı bildirimler, log ve gözlemlenebilirlik
 
 /// tip | İpucu
 
-İkili (binary) veri akışı yapmak istiyorsanız, gelişmiş kılavuza bakın: [Veri Akışı](../advanced/stream-data.md).
+İkili (binary) veri akışı yapmak istiyorsanız, örneğin video veya ses için, gelişmiş kılavuza bakın: [Veri Akışı](../advanced/stream-data.md).
 
 ///
 
@@ -53,7 +53,7 @@ Pydantic serileştirmeyi **Rust** tarafında yapacağından, dönüş tipi bildi
 
 ///
 
-### Async Olmayan Path Operation Fonksiyonları { #non-async-path-operation-functions }
+### Async Olmayan *Path Operation Fonksiyonları* { #non-async-path-operation-functions }
 
 Normal `def` fonksiyonlarını (yani `async` olmadan) da kullanabilir ve aynı şekilde `yield` kullanabilirsiniz.
 
@@ -81,7 +81,7 @@ Dönüş tipini belirtmeyebilirsiniz. FastAPI, veriyi dönüştürmek ve gönder
 
 ## Ham Veri { #raw-data }
 
-Veriyi JSON kodlaması olmadan göndermeniz gerekiyorsa, `data` yerine `raw_data` kullanın.
+Veriyi JSON kodlaması **olmadan** göndermeniz gerekiyorsa, `data` yerine `raw_data` kullanın.
 
 Bu, önceden biçimlendirilmiş metin, log satırları veya `[DONE]` gibi özel <dfn title="Özel bir koşulu veya durumu belirtmek için kullanılan değer">"işaretçi"</dfn> değerleri göndermek için kullanışlıdır.
 
@@ -105,15 +105,13 @@ Bunu bir header parametresi olarak okuyup, istemcinin kaldığı yerden akışı
 
 SSE, sadece `GET` değil, **tüm HTTP metodlarıyla** çalışır.
 
-Bu, SSE'yi `POST` üzerinden akıtan [MCP](https://modelcontextprotocol.io) gibi protokoller için kullanışlıdır:
-
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
 ## Teknik Detaylar { #technical-details }
 
 FastAPI, bazı SSE en iyi uygulamalarını kutudan çıktığı gibi uygular.
 
-- [HTML spesifikasyonu: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) önerisine uygun olarak, bazı proxy'lerin bağlantıyı kapatmasını önlemek için, 15 saniye boyunca hiç mesaj gelmezse **"keep alive" `ping` yorumu** gönderir.
+- [HTML spesifikasyonu: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) önerisine uygun olarak, bazı proxy'lerin bağlantıyı kapatmasını önlemek için, hiç mesaj gelmediğinde 15 saniyede bir **"keep alive" `ping` yorumu** gönderir.
 - Akışın **cache'lenmesini önlemek** için `Cache-Control: no-cache` header'ını ayarlar.
 - Nginx gibi bazı proxy'lerde **buffering'i önlemek** için özel `X-Accel-Buffering: no` header'ını ayarlar.
 
