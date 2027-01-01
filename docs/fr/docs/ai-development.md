@@ -28,6 +28,16 @@ Pour Claude Code, ajoutez `--claude` pour l'installer également dans `.claude/s
 uvx library-skills install --skill fastapi --yes --claude
 ```
 
+## Mettre à niveau une application existante { #upgrade-an-existing-app }
+
+La compétence FastAPI inclut un **guide de mise à niveau** pour vous aider à utiliser les nouvelles fonctionnalités de FastAPI et les pratiques recommandées dans du code existant.
+
+Après avoir [mis à niveau FastAPI](deployment/versions.md#upgrading-the-fastapi-versions), essayez un prompt comme celui-ci.
+
+> Utilisez le guide de mise à niveau de la compétence FastAPI pour examiner mon application et mettre à niveau le code là où c'est nécessaire.
+
+Examinez les modifications et exécutez vos [tests](tutorial/testing.md).
+
 ## Configurer votre application { #configure-your-app }
 
 Configurez le [point d'entrée de l'application](fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml) dans `pyproject.toml` pour que les outils FastAPI puissent trouver votre application :
