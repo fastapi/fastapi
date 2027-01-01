@@ -28,6 +28,16 @@ Claude Code के लिए, इसे `.claude/skills` में भी instal
 uvx library-skills install --skill fastapi --yes --claude
 ```
 
+## मौजूदा ऐप अपग्रेड करें { #upgrade-an-existing-app }
+
+FastAPI skill में एक **अपग्रेड गाइड** शामिल है, जो मौजूदा कोड में FastAPI के नए features और अनुशंसित patterns का उपयोग करने में आपकी मदद करती है।
+
+[FastAPI अपग्रेड करने](deployment/versions.md#upgrading-the-fastapi-versions) के बाद, इस तरह का prompt आज़माएँ।
+
+> मेरे ऐप की समीक्षा करने और जहाँ ज़रूरत हो वहाँ कोड अपग्रेड करने के लिए FastAPI skill की अपग्रेड गाइड का उपयोग करें।
+
+बदलावों की समीक्षा करें और अपने [tests](tutorial/testing.md) चलाएँ।
+
 ## अपना ऐप कॉन्फ़िगर करें { #configure-your-app }
 
 `pyproject.toml` में [ऐप का entrypoint](fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml) कॉन्फ़िगर करें, ताकि FastAPI tools आपका ऐप ढूँढ़ सकें:
@@ -47,7 +57,7 @@ entrypoint = "main:app"
 uv run fastapi dev
 ```
 
-Production के लिए, `uv run fastapi run` का उपयोग करें।
+production के लिए, `uv run fastapi run` का उपयोग करें।
 
 ## SDK जनरेट करें { #generate-an-sdk }
 

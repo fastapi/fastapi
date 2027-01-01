@@ -2,7 +2,7 @@
 
 आप **Server-Sent Events** (SSE) का उपयोग करके client को data stream कर सकते हैं।
 
-यह [Stream JSON Lines](stream-json-lines.md) जैसा है, लेकिन `text/event-stream` format का उपयोग करता है, जिसे browsers [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) के साथ natively support करते हैं।
+यह [JSON Lines Stream करें](stream-json-lines.md) जैसा है, लेकिन `text/event-stream` format का उपयोग करता है, जिसे browsers [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) के साथ natively support करते हैं।
 
 /// note | नोट
 
@@ -104,8 +104,6 @@ FastAPI सुनिश्चित करेगा कि यह सही त�
 ## POST के साथ SSE { #sse-with-post }
 
 SSE **किसी भी HTTP method** के साथ काम करता है, केवल `GET` के साथ नहीं।
-
-यह [MCP](https://modelcontextprotocol.io) जैसे protocols के लिए उपयोगी है, जो `POST` पर SSE stream करते हैं:
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
