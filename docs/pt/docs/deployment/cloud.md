@@ -20,4 +20,4 @@ Alguns outros provedores de nuvem ✨ [**patrocinam o FastAPI**](https://github.
 
 Você também pode considerá-los para seguir seus tutoriais e experimentar seus serviços:
 
-* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi)
+* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi){rel="sponsored"}
