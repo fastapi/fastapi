@@ -72,7 +72,6 @@ from fastapi.dependencies.models import (
 from fastapi.dependencies.utils import (
     _FASTAPI_SCOPE_KEY,
     _LIFESPAN_DEPENDENCIES_KEY,
-    SolvedDependency,
     _get_annotated_info,
     _get_body_field,
     _get_flat_body_params,
@@ -2577,19 +2576,15 @@ class _FrontendRouteGroup(BaseRoute):
             path=_join_frontend_paths(prefix, route.path).rstrip("/") + "/{path}",
         )
         if match == Match.FULL and dependant and dependant.dependencies:
-            async with self._solve_dependencies(
+            await self._handle_with_dependencies(
                 scope,
                 receive,
                 send,
+                route=route,
                 dependant=dependant,
                 dependency_overrides_provider=dependency_overrides_provider,
                 embed_body_fields=embed_body_fields,
-            ) as solved_result:
-                response = await route.app.get_response_for_scope(scope)
-                if response.background is None:
-                    response.background = solved_result.background_tasks
-                response.headers.raw.extend(solved_result.response.headers.raw)
-                await response(scope, receive, send)
+            )
             return
         await route.handle(scope, receive, send)
 
@@ -2599,17 +2594,17 @@ class _FrontendRouteGroup(BaseRoute):
     # TODO: probably move this out of the Route / Route Group, same in APIRoute
     # this should probably be top level FastAPI logic, not part of APIRoute and
     # duplicated here
-    @asynccontextmanager
-    async def _solve_dependencies(
+    async def _handle_with_dependencies(
         self,
         scope: Scope,
         receive: Receive,
         send: Send,
         *,
+        route: _FrontendRoute,
         dependant: Dependant,
         dependency_overrides_provider: Any | None,
         embed_body_fields: bool,
-    ) -> AsyncGenerator[SolvedDependency]:
+    ) -> None:
         request = Request(scope, receive, send)
         previous_inner_astack = scope.get("fastapi_inner_astack", _SCOPE_MISSING)
         previous_function_astack = scope.get("fastapi_function_astack", _SCOPE_MISSING)
@@ -2627,7 +2622,11 @@ class _FrontendRouteGroup(BaseRoute):
                     )
                     if solved_result.errors:
                         raise RequestValidationError(solved_result.errors)
-                    yield solved_result
+                    response = await route.app.get_response_for_scope(scope)
+                    if response.background is None:
+                        response.background = solved_result.background_tasks
+                    response.headers.raw.extend(solved_result.response.headers.raw)
+                await response(scope, receive, send)
         finally:
             if previous_inner_astack is _SCOPE_MISSING:
                 scope.pop("fastapi_inner_astack", None)
