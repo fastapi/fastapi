@@ -53,7 +53,7 @@ Comme Pydantic le sérialisera du côté **Rust**, vous obtiendrez une **perform
 
 ///
 
-### Fonctions de chemin d'accès non async { #non-async-path-operation-functions }
+### *Fonctions de chemin d'accès* non async { #non-async-path-operation-functions }
 
 Vous pouvez aussi utiliser des fonctions `def` normales (sans `async`), et utiliser `yield` de la même façon.
 
@@ -104,8 +104,6 @@ Vous pouvez le lire comme paramètre d’en-tête et l’utiliser pour reprendre
 ## SSE avec POST { #sse-with-post }
 
 SSE fonctionne avec **n’importe quelle méthode HTTP**, pas seulement `GET`.
-
-C’est utile pour des protocoles comme [MCP](https://modelcontextprotocol.io) qui diffusent des SSE via `POST` :
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
