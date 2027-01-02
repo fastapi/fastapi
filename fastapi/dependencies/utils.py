@@ -26,6 +26,8 @@ from typing import (
     Any,
     ForwardRef,
     Literal,
+    TypeVar,
+    TypeVarTuple,
     Union,
     cast,
     get_args,
@@ -349,20 +351,100 @@ _STREAM_ORIGINS = (
 )
 
 
+def _bind_type_params(
+    type_params: tuple[Any, ...],
+    type_args: tuple[Any, ...],
+    *,
+    is_subscripted: bool,
+) -> tuple[dict[Any, Any], set[Any]]:
+    param_map: dict[Any, Any] = {}
+    ts_index = next(
+        (i for i, param in enumerate(type_params) if isinstance(param, TypeVarTuple)),
+        None,
+    )
+    if ts_index is not None and is_subscripted:
+        trailing_count = len(type_params) - ts_index - 1
+        span_end = max(ts_index, len(type_args) - trailing_count)
+        for param, arg in zip(
+            type_params[:ts_index], type_args[:ts_index], strict=False
+        ):
+            param_map[param] = arg
+        param_map[type_params[ts_index]] = type_args[ts_index:span_end]
+        for param, arg in zip(
+            type_params[ts_index + 1 :], type_args[span_end:], strict=False
+        ):
+            param_map[param] = arg
+    else:
+        for param, arg in zip(type_params, type_args, strict=False):
+            param_map[param] = arg
+    explicit_params = set(param_map)
+    for param in type_params:
+        if (
+            param not in param_map
+            and callable(has_default := getattr(param, "has_default", None))
+            and has_default()
+        ):
+            default = param.__default__
+            param_map[param] = (
+                (default,) if isinstance(param, TypeVarTuple) else default
+            )
+    return param_map, explicit_params
+
+
+def _substitute_type_params(target: Any, param_map: dict[Any, Any]) -> Any:
+    if not param_map:
+        return target
+    if isinstance(target, TypeVar):
+        return param_map.get(target, target)
+    target_params: tuple[Any, ...] = getattr(target, "__parameters__", ())
+    if target_params:
+        substituted_args: list[Any] = []
+        for param in target_params:
+            if isinstance(param, TypeVarTuple) and param in param_map:
+                substituted_args.extend(param_map[param])
+            else:
+                substituted_args.append(param_map.get(param, param))
+        return target[tuple(substituted_args)]
+    return target
+
+
 def get_stream_item_type(annotation: Any) -> Any | None:
-    if is_typealiastype(annotation):
+    seen_aliases: set[int] = set()
+    while True:
+        origin = get_origin(annotation) or annotation
+        if not is_typealiastype(origin):
+            break
+        origin_id = id(origin)
+        if origin_id in seen_aliases:
+            return None
         try:
-            value = annotation.__value__
+            value = origin.__value__
         except NameError:
             # A lazy alias can refer to a type defined after the route.
             return None
+        is_subscripted = get_origin(annotation) is not None
         inner, _ = _get_annotated_info(value)
+        inner_origin = get_origin(inner) or inner
         # Iterable and Generator aliases already use jsonable_encoder.
         # Switching to the item serializer could change their output.
-        if (get_origin(inner) or inner) in (Iterable, Generator):
+        if inner_origin in (Iterable, Generator):
             return None
-        return get_stream_item_type(inner)
-    origin = get_origin(annotation) or annotation
+        type_params: tuple[Any, ...] = getattr(origin, "__type_params__", ())
+        param_map, explicit_params = (
+            _bind_type_params(
+                type_params, get_args(annotation), is_subscripted=is_subscripted
+            )
+            if type_params
+            else ({}, set())
+        )
+        if not (isinstance(inner, TypeVar) and inner in explicit_params):
+            seen_aliases.add(origin_id)
+        if inner_origin in _STREAM_ORIGINS:
+            inner_args = get_args(inner)
+            return (
+                _substitute_type_params(inner_args[0], param_map) if inner_args else Any
+            )
+        annotation = _substitute_type_params(inner, param_map)
     if origin not in _STREAM_ORIGINS:
         return None
     type_args = get_args(annotation)
