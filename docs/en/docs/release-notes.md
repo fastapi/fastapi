@@ -7,6 +7,8 @@ hide:
 
 ## Latest Changes
 
+## 0.170.10 (2027-01-02)
+
 ### Fixes
 
 * 🐛 Fix function-scoped dependency cleanup for frontend routes. PR [#17128](https://github.com/fastapi/fastapi/pull/17128) by [@tiangolo](https://github.com/tiangolo).
