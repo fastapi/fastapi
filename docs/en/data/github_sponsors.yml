@@ -1,8 +1,8 @@
 sponsors:
-- - login: zyref-llc
-    avatarUrl: https://avatars.githubusercontent.com/u/252782271?v=4
-    url: https://github.com/zyref-llc
-  - login: subtotal
+- - login: cargurus-oss-fund
+    avatarUrl: https://avatars.githubusercontent.com/u/108300759?u=b5dc0efdbcc07fa94f2b2bce0356d52d286321bc&v=4
+    url: https://github.com/cargurus-oss-fund
+- - login: subtotal
     avatarUrl: https://avatars.githubusercontent.com/u/176449348?v=4
     url: https://github.com/subtotal
   - login: greptileai
@@ -20,15 +20,15 @@ sponsors:
   - login: railwayapp
     avatarUrl: https://avatars.githubusercontent.com/u/66716858?v=4
     url: https://github.com/railwayapp
-- - login: egs-hub
-    avatarUrl: https://avatars.githubusercontent.com/u/188074016?v=4
-    url: https://github.com/egs-hub
 - - login: encoredev
     avatarUrl: https://avatars.githubusercontent.com/u/50438175?v=4
     url: https://github.com/encoredev
   - login: dribia
     avatarUrl: https://avatars.githubusercontent.com/u/41189616?v=4
     url: https://github.com/dribia
+  - login: Continuum-AI-Corp
+    avatarUrl: https://avatars.githubusercontent.com/u/273996259?v=4
+    url: https://github.com/Continuum-AI-Corp
   - login: BairesDev-LLC
     avatarUrl: https://avatars.githubusercontent.com/u/133211198?u=c1462ade28fe251414bfedc28ce3f10242d44843&v=4
     url: https://github.com/BairesDev-LLC
@@ -59,9 +59,6 @@ sponsors:
   - login: sueddeutsche
     avatarUrl: https://avatars.githubusercontent.com/u/10959413?v=4
     url: https://github.com/sueddeutsche
-  - login: Trivie
-    avatarUrl: https://avatars.githubusercontent.com/u/8161763?v=4
-    url: https://github.com/Trivie
 - - login: todoist
     avatarUrl: https://avatars.githubusercontent.com/u/2565372?v=4
     url: https://github.com/todoist
@@ -77,6 +74,9 @@ sponsors:
   - login: ChargeStorm
     avatarUrl: https://avatars.githubusercontent.com/u/26000165?v=4
     url: https://github.com/ChargeStorm
+  - login: hatalis
+    avatarUrl: https://avatars.githubusercontent.com/u/7800009?u=a9adcbda818e7bd8a64a0d46516c2aa23514a0ba&v=4
+    url: https://github.com/hatalis
   - login: nilslindemann
     avatarUrl: https://avatars.githubusercontent.com/u/6892179?u=1dca6a22195d6cd1ab20737c0e19a4c55d639472&v=4
     url: https://github.com/nilslindemann
@@ -98,15 +98,9 @@ sponsors:
   - login: RaamEEIL
     avatarUrl: https://avatars.githubusercontent.com/u/20320552?v=4
     url: https://github.com/RaamEEIL
-  - login: ashi-agrawal
-    avatarUrl: https://avatars.githubusercontent.com/u/17105294?u=99c7a854035e5398d8e7b674f2d42baae6c957f8&v=4
-    url: https://github.com/ashi-agrawal
-  - login: mjohnsey
-    avatarUrl: https://avatars.githubusercontent.com/u/16784016?u=38fad2e6b411244560b3af99c5f5a4751bc81865&v=4
-    url: https://github.com/mjohnsey
-  - login: jugeeem
-    avatarUrl: https://avatars.githubusercontent.com/u/116043716?u=e4df530e99a086a1085f3dc125b94783670fb383&v=4
-    url: https://github.com/jugeeem
+  - login: Ryandaydev
+    avatarUrl: https://avatars.githubusercontent.com/u/4292423?u=87b1afc7f4fff933779959270e2d168339e91402&v=4
+    url: https://github.com/Ryandaydev
   - login: Charisn
     avatarUrl: https://avatars.githubusercontent.com/u/100683386?u=5a57e569b443a58cb34a32b6cb6ea12c783e14c1&v=4
     url: https://github.com/Charisn
@@ -161,6 +155,12 @@ sponsors:
   - login: jstanden
     avatarUrl: https://avatars.githubusercontent.com/u/63288?u=c3658d57d2862c607a0e19c2101c3c51876e36ad&v=4
     url: https://github.com/jstanden
+  - login: ashi-agrawal
+    avatarUrl: https://avatars.githubusercontent.com/u/17105294?u=99c7a854035e5398d8e7b674f2d42baae6c957f8&v=4
+    url: https://github.com/ashi-agrawal
+  - login: mjohnsey
+    avatarUrl: https://avatars.githubusercontent.com/u/16784016?u=38fad2e6b411244560b3af99c5f5a4751bc81865&v=4
+    url: https://github.com/mjohnsey
   - login: khadrawy
     avatarUrl: https://avatars.githubusercontent.com/u/13686061?u=59f25ef42ecf04c22657aac4238ce0e2d3d30304&v=4
     url: https://github.com/khadrawy
@@ -176,24 +176,15 @@ sponsors:
   - login: Rehket
     avatarUrl: https://avatars.githubusercontent.com/u/7015688?u=3afb0ba200feebbc7f958950e92db34df2a3c172&v=4
     url: https://github.com/Rehket
-  - login: FernandoCelmer
-    avatarUrl: https://avatars.githubusercontent.com/u/6262214?u=58ba6d5888fa7f355934e52db19f950e20b38162&v=4
-    url: https://github.com/FernandoCelmer
   - login: geodata-no
     avatarUrl: https://avatars.githubusercontent.com/u/5946299?v=4
     url: https://github.com/geodata-no
-  - login: eseglem
-    avatarUrl: https://avatars.githubusercontent.com/u/5920492?u=208d419cf667b8ac594c82a8db01932c7e50d057&v=4
-    url: https://github.com/eseglem
   - login: ternaus
     avatarUrl: https://avatars.githubusercontent.com/u/5481618?u=513a26b02a39e7a28d587cd37c6cc877ea368e6e&v=4
     url: https://github.com/ternaus
   - login: jaredtrog
     avatarUrl: https://avatars.githubusercontent.com/u/4381365?v=4
     url: https://github.com/jaredtrog
-  - login: Ryandaydev
-    avatarUrl: https://avatars.githubusercontent.com/u/4292423?u=87b1afc7f4fff933779959270e2d168339e91402&v=4
-    url: https://github.com/Ryandaydev
 - - login: jpfyoder
     avatarUrl: https://avatars.githubusercontent.com/u/7548821?u=1683290ed65dae6987d673da044067577ee71521&v=4
     url: https://github.com/jpfyoder
@@ -251,9 +242,6 @@ sponsors:
   - login: ddanier
     avatarUrl: https://avatars.githubusercontent.com/u/113563?u=ed1dc79de72f93bd78581f88ebc6952b62f472da&v=4
     url: https://github.com/ddanier
-  - login: TheR1D
-    avatarUrl: https://avatars.githubusercontent.com/u/16740832?u=b0dfdbdb27b79729430c71c6128962f77b7b53f7&v=4
-    url: https://github.com/TheR1D
   - login: DMantis
     avatarUrl: https://avatars.githubusercontent.com/u/9536869?u=652dd0d49717803c0cbcbf44f7740e53cf2d4892&v=4
     url: https://github.com/DMantis
@@ -296,27 +284,21 @@ sponsors:
   - login: diogotoporcov
     avatarUrl: https://avatars.githubusercontent.com/u/207575398?u=1fa7cf41b4181faa4d27f38bc37a374c17b5163b&v=4
     url: https://github.com/diogotoporcov
-  - login: Khan-ipak
-    avatarUrl: https://avatars.githubusercontent.com/u/187536110?u=a553aa381716a3df80b351eec00fb5ab42a0b352&v=4
-    url: https://github.com/Khan-ipak
-  - login: tutumtetwa
-    avatarUrl: https://avatars.githubusercontent.com/u/116677145?v=4
-    url: https://github.com/tutumtetwa
+  - login: Artikov-dev
+    avatarUrl: https://avatars.githubusercontent.com/u/194811418?u=29ee35ca066a7e930fd3df22c088cb937b46183e&v=4
+    url: https://github.com/Artikov-dev
   - login: onestn
-    avatarUrl: https://avatars.githubusercontent.com/u/62360849?u=746dd21c34e7e06eefb11b03e8bb01aaae3c2a4f&v=4
+    avatarUrl: https://avatars.githubusercontent.com/u/62360849?u=1c5379bffcc791cdc1e8a0206822fd85566537aa&v=4
     url: https://github.com/onestn
-  - login: edsonsims
-    avatarUrl: https://avatars.githubusercontent.com/u/3255344?u=028338be5d5b3d80d458c9aa7ac38cd6893e1902&v=4
-    url: https://github.com/edsonsims
   - login: Toothwitch
     avatarUrl: https://avatars.githubusercontent.com/u/1710406?u=5eebb23b46cd26e48643b9e5179536cad491c17a&v=4
     url: https://github.com/Toothwitch
-  - login: andreagrandi
-    avatarUrl: https://avatars.githubusercontent.com/u/636391?u=13d90cb8ec313593a5b71fbd4e33b78d6da736f5&v=4
-    url: https://github.com/andreagrandi
   - login: xncbf
     avatarUrl: https://avatars.githubusercontent.com/u/9462045?u=a80a7bb349555b277645632ed66639ff43400614&v=4
     url: https://github.com/xncbf
   - login: DaxServer
     avatarUrl: https://avatars.githubusercontent.com/u/7479937?u=cf2f97f958e47b209679d6aa2ad8723ef0d1cd0f&v=4
     url: https://github.com/DaxServer
+  - login: FernandoCelmer
+    avatarUrl: https://avatars.githubusercontent.com/u/6262214?u=58ba6d5888fa7f355934e52db19f950e20b38162&v=4
+    url: https://github.com/FernandoCelmer
