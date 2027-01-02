@@ -1,6 +1,6 @@
 # Eventos Enviados pelo Servidor (SSE) { #server-sent-events-sse }
 
-Você pode transmitir dados para o cliente usando Server-Sent Events (SSE).
+Você pode transmitir dados para o cliente usando **Server-Sent Events** (SSE).
 
 Isso é semelhante a [Stream de JSON Lines](stream-json-lines.md), mas usa o formato `text/event-stream`, que é suportado nativamente pelos navegadores com a [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource).
 
@@ -33,9 +33,9 @@ Se você quiser transmitir dados binários, por exemplo vídeo ou áudio, veja o
 
 ///
 
-## Transmitir SSE com FastAPI { #stream-sse-with-fastapi }
+## Transmita SSE com FastAPI { #stream-sse-with-fastapi }
 
-Para transmitir SSE com FastAPI, use `yield` na sua função de operação de rota e defina `response_class=EventSourceResponse`.
+Para transmitir SSE com FastAPI, use `yield` na sua *função de operação de rota* e defina `response_class=EventSourceResponse`.
 
 Importe `EventSourceResponse` de `fastapi.sse`:
 
@@ -43,13 +43,13 @@ Importe `EventSourceResponse` de `fastapi.sse`:
 
 Cada item produzido é codificado como JSON e enviado no campo `data:` de um evento SSE.
 
-Se você declarar o tipo de retorno como `AsyncIterable[Item]`, o FastAPI o usará para validar, documentar e serializar os dados com o Pydantic.
+Se você declarar o tipo de retorno como `AsyncIterable[Item]`, o FastAPI o usará para **validar**, **documentar** e **serializar** os dados com o Pydantic.
 
 {* ../../docs_src/server_sent_events/tutorial001.py ln[1:25] hl[10:12,23] *}
 
 /// tip | Dica
 
-Como o Pydantic fará a serialização no lado em **Rust**, você terá um desempenho muito maior do que se não declarar um tipo de retorno.
+Como o Pydantic fará a serialização no lado em **Rust**, você terá um **desempenho** muito maior do que se não declarar um tipo de retorno.
 
 ///
 
@@ -81,7 +81,7 @@ O campo `data` é sempre codificado como JSON. Você pode passar qualquer valor 
 
 ## Dados brutos { #raw-data }
 
-Se você precisar enviar dados sem codificação JSON, use `raw_data` em vez de `data`.
+Se você precisar enviar dados **sem** codificação JSON, use `raw_data` em vez de `data`.
 
 Isto é útil para enviar texto pré-formatado, linhas de log ou valores <dfn title="um valor usado para indicar uma condição ou estado especial">"sentinela"</dfn> especiais como `[DONE]`.
 
@@ -103,9 +103,7 @@ Você pode lê-lo como um parâmetro de cabeçalho e usá-lo para retomar o stre
 
 ## SSE com POST { #sse-with-post }
 
-SSE funciona com qualquer método HTTP, não apenas `GET`.
-
-Isso é útil para protocolos como o [MCP](https://modelcontextprotocol.io) que fazem stream de SSE via `POST`:
+SSE funciona com **qualquer método HTTP**, não apenas `GET`.
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
@@ -113,8 +111,8 @@ Isso é útil para protocolos como o [MCP](https://modelcontextprotocol.io) que 
 
 O FastAPI implementa algumas boas práticas de SSE prontas para uso.
 
-- Enviar um comentário de keep alive `ping` a cada 15 segundos quando não houver mensagens, para evitar que alguns proxies fechem a conexão, como sugerido na [especificação HTML: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes).
-- Definir o cabeçalho `Cache-Control: no-cache` para evitar o cache do stream.
-- Definir o cabeçalho especial `X-Accel-Buffering: no` para evitar buffering em alguns proxies como o Nginx.
+* Enviar um **comentário de "keep alive" `ping`** a cada 15 segundos quando não houver mensagens, para evitar que alguns proxies fechem a conexão, como sugerido na [especificação HTML: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes).
+* Definir o cabeçalho `Cache-Control: no-cache` para **evitar o cache** do stream.
+* Definir o cabeçalho especial `X-Accel-Buffering: no` para **evitar buffering** em alguns proxies como o Nginx.
 
 Você não precisa fazer nada, isso funciona automaticamente. 🤓
