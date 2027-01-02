@@ -1,10 +1,13 @@
 import re
+import sys
+import typing
 import warnings
 from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass, is_dataclass
 from enum import Enum
 from functools import lru_cache
+from types import NoneType
 from typing import (
     Annotated,
     Any,
@@ -19,13 +22,10 @@ from fastapi._compat import lenient_issubclass, shared
 from fastapi.openapi.constants import REF_TEMPLATE
 from fastapi.types import IncEx, ModelNameMap, UnionType
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, create_model
+from pydantic import GetJsonSchemaHandler as GetJsonSchemaHandler
 from pydantic import PydanticSchemaGenerationError as PydanticSchemaGenerationError
 from pydantic import PydanticUndefinedAnnotation as PydanticUndefinedAnnotation
 from pydantic import ValidationError as ValidationError
-from pydantic._internal import _typing_extra as _pydantic_typing_extra
-from pydantic._internal._schema_generation_shared import (  # type: ignore[attr-defined]
-    GetJsonSchemaHandler as GetJsonSchemaHandler,
-)
 from pydantic.fields import FieldInfo as FieldInfo
 from pydantic.json_schema import GenerateJsonSchema as _GenerateJsonSchema
 from pydantic.json_schema import JsonSchemaValue as JsonSchemaValue
@@ -39,19 +39,32 @@ from pydantic_core.core_schema import (
 RequiredParam = PydanticUndefined
 Undefined = PydanticUndefined
 
+# Private, but there is no public equivalent that evaluates a single annotation (https://github.com/python/cpython/issues/85668):
+_typing_eval_type: Any = typing._eval_type  # type: ignore[attr-defined]  # ty: ignore[missing-attribute]
 
+
+# Vendored from Pydantic's `_typing_extra.try_eval_type()`:
 def evaluate_forwardref(
     value: Any,
     globalns: dict[str, Any] | None = None,
     localns: dict[str, Any] | None = None,
 ) -> Any:
-    # eval_type_lenient has been deprecated since Pydantic v2.10.0b1 (PR #10530)
-    try_eval_type = getattr(_pydantic_typing_extra, "try_eval_type", None)
-    if try_eval_type is not None:
-        return try_eval_type(value, globalns, localns)[0]
-    return _pydantic_typing_extra.eval_type_lenient(  # ty: ignore[deprecated]
-        value, globalns, localns
-    )
+    """Evaluate the forward references of a type, leaving it as is if a name can't be resolved."""
+    try:
+        if sys.version_info >= (3, 14):
+            # `prefer_fwd_module` makes `ForwardRef` instances that have a module set
+            # use that module's namespace, as `typing.get_type_hints()` does.
+            evaluated = _typing_eval_type(
+                value, globalns, localns, type_params=None, prefer_fwd_module=True
+            )
+            # Starting in 3.14, `None` is no longer converted to `NoneType`:
+            return NoneType if evaluated is None else evaluated
+        elif sys.version_info >= (3, 13):
+            return _typing_eval_type(value, globalns, localns, type_params=None)
+        else:
+            return _typing_eval_type(value, globalns, localns)
+    except NameError:
+        return value
 
 
 class GenerateJsonSchema(_GenerateJsonSchema):

@@ -1,4 +1,3 @@
-import warnings
 from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -157,9 +156,8 @@ def test_encode_custom_json_encoders_model_pydanticv2():
 
 
 def test_json_encoder_error_with_pydanticv1():
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", UserWarning)
-        from pydantic import v1
+    # `pydantic.v1` is removed in Pydantic v3
+    v1 = pytest.importorskip("pydantic.v1")
 
     class ModelV1(v1.BaseModel):
         name: str
