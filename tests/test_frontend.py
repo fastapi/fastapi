@@ -503,12 +503,12 @@ def test_app_middleware_still_runs_for_frontend_dependencies(tmp_path: Path):
 def test_frontend_dependency_response_headers_and_background_tasks(tmp_path: Path):
     calls: list[str] = []
 
-    def frontend_dependency(
-        response: Response, background_tasks: BackgroundTasks
-    ) -> None:
+    def frontend_dependency(response: Response, background_tasks: BackgroundTasks):
         response.headers["X-Frontend-Dependency"] = "applied"
         response.set_cookie("frontend", "dependency")
         background_tasks.add_task(calls.append, "background")
+        yield
+        calls.append("request cleanup")
 
     dist = tmp_path / "dist"
     write_file(dist / "index.html", "app")
@@ -521,7 +521,25 @@ def test_frontend_dependency_response_headers_and_background_tasks(tmp_path: Pat
     assert response.text == "app"
     assert response.headers["X-Frontend-Dependency"] == "applied"
     assert response.cookies["frontend"] == "dependency"
-    assert calls == ["background"]
+    assert calls == ["background", "request cleanup"]
+
+
+def test_frontend_function_scope_dependency_raises_after_yield(tmp_path: Path):
+    def raise_after_yield():
+        yield
+        raise HTTPException(status_code=503, detail="after yield")
+
+    write_file(tmp_path / "index.html", "app")
+    app = FastAPI(dependencies=[Depends(raise_after_yield, scope="function")])
+    app.frontend("/", directory=tmp_path)
+    client = TestClient(app)
+
+    response = client.get("/index.html")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "after yield"}
+
+    # The 404 propagates through yield, so the dependency never raises the 503.
+    assert client.get("/missing.txt").status_code == 404
 
 
 def test_frontend_dependency_validation_errors_return_422(tmp_path: Path):
