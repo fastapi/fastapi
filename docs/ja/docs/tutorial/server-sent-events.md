@@ -4,7 +4,7 @@
 
 これは[JSON Lines のストリーミング](stream-json-lines.md)に似ていますが、`text/event-stream` フォーマットを使用します。これはブラウザがネイティブに [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) でサポートしています。
 
-/// note
+/// note | 備考
 
 FastAPI 0.135.0 で追加されました。
 
@@ -27,7 +27,7 @@ data: {"name": "Plumbus", "price": 32.99}
 
 SSE は、AI チャットのストリーミング、ライブ通知、ログやオブザビリティなど、サーバーがクライアントへ更新をプッシュする用途で一般的に使われます。
 
-/// tip
+/// tip | 豆知識
 
 バイナリデータ（例: 動画や音声）をストリーミングしたい場合は、上級ガイド [データのストリーミング](../advanced/stream-data.md) を参照してください。
 
@@ -47,7 +47,7 @@ yield された各アイテムは JSON にエンコードされ、SSE イベン�
 
 {* ../../docs_src/server_sent_events/tutorial001.py ln[1:25] hl[10:12,23] *}
 
-/// tip
+/// tip | 豆知識
 
 Pydantic が**Rust** 側でシリアライズを行うため、戻り値の型を宣言しない場合に比べて大幅に**高性能**になります。
 
@@ -81,13 +81,13 @@ Pydantic が**Rust** 側でシリアライズを行うため、戻り値の型�
 
 ## 生データ { #raw-data }
 
-JSON エンコードせずにデータを送る必要がある場合は、`raw_data` を使用します。
+JSON エンコード**せずに**データを送る必要がある場合は、`data` の代わりに `raw_data` を使用します。
 
 これは、整形済みテキスト、ログ行、または <dfn title="特別な条件や状態を示すために用いられる値">「センチネル」</dfn> といった特別な値（例: `[DONE]`）を送るのに有用です。
 
 {* ../../docs_src/server_sent_events/tutorial003.py hl[17] *}
 
-/// note
+/// note | 備考
 
 `data` と `raw_data` は相互排他的です。各 `ServerSentEvent` ではどちらか一方しか設定できません。
 
@@ -105,15 +105,13 @@ JSON エンコードせずにデータを送る必要がある場合は、`raw_d
 
 SSE は `GET` だけでなく、**任意の HTTP メソッド**で動作します。
 
-これは、`POST` 上で SSE をストリーミングする [MCP](https://modelcontextprotocol.io) のようなプロトコルで有用です:
-
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
 ## 技術詳細 { #technical-details }
 
 FastAPI は SSE のいくつかのベストプラクティスを標準で実装しています。
 
-- メッセージがない場合は 15 秒ごとに「キープアライブ」用の `ping` コメントを送信し、一部のプロキシが接続を閉じるのを防ぎます（[HTML 仕様: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) の推奨に従います）。
+- メッセージがない場合は 15 秒ごとに**「キープアライブ」用の `ping` コメント**を送信し、一部のプロキシが接続を閉じるのを防ぎます（[HTML 仕様: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) の推奨に従います）。
 - ストリームの**キャッシュを防止**するため、`Cache-Control: no-cache` ヘッダーを設定します。
 - Nginx など一部のプロキシでの**バッファリングを防ぐ**ため、特別なヘッダー `X-Accel-Buffering: no` を設定します。
 

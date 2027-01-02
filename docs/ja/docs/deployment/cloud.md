@@ -20,4 +20,4 @@ FastAPI Cloud は、*FastAPI and friends* オープンソースプロジェク�
 
 それらのガイドを参考にし、サービスを試してみるのもよいでしょう:
 
-* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi)
+* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi){rel="sponsored"}
