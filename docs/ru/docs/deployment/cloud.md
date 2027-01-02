@@ -20,4 +20,4 @@ FastAPI Cloud — основной спонсор и источник финан
 
 Возможно, вы захотите попробовать их сервисы и воспользоваться их руководствами:
 
-* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi)
+* [Railway](https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi){rel="sponsored"}
