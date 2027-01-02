@@ -1084,6 +1084,27 @@ class _APIRouteLike(Protocol):
 _CompiledPath = tuple[re.Pattern[str], str, dict[str, Any]]
 
 
+def _normalize_stream_item_type(
+    annotation: Any, stream_annotation: Any, stream_item: Any | None
+) -> Any | None:
+    if stream_item is not None:
+        # Keep jsonable_encoder for bare collections.abc.Iterable and
+        # Generator, including untyped Annotated variants of both.
+        # Pydantic's Any serializer would change their output.
+        use_jsonable_encoder = stream_annotation in (Iterable, Generator) or (
+            stream_item is Any
+            and get_origin(annotation) is Annotated
+            and get_origin(stream_annotation) in (Iterable, Generator)
+        )
+        # ServerSentEvent wraps the data and has its own serialization.
+        if use_jsonable_encoder or lenient_issubclass(stream_item, ServerSentEvent):
+            return None
+        return stream_item
+    if lenient_issubclass(stream_annotation, ServerSentEvent):
+        return None
+    return annotation
+
+
 def _populate_api_route_state(
     route: _APIRouteLike,
     path: str,
@@ -1220,21 +1241,23 @@ def _populate_api_route_state(
             stream_item = get_stream_item_type(stream_annotation)
             if stream_item is not None:
                 response_model = None
-                # Keep jsonable_encoder for bare collections.abc.Iterable and
-                # Generator, including untyped Annotated variants of both.
-                # Pydantic's Any serializer would change their output.
-                use_jsonable_encoder = stream_annotation in (Iterable, Generator) or (
-                    stream_item is Any
-                    and get_origin(return_annotation) is Annotated
-                    and get_origin(stream_annotation) in (Iterable, Generator)
-                )
-                # ServerSentEvent wraps the data and has its own serialization.
-                if (
-                    (route.is_json_stream or route.is_sse_stream)
-                    and not use_jsonable_encoder
-                    and not lenient_issubclass(stream_item, ServerSentEvent)
-                ):
-                    route.stream_item_type = stream_item
+                if route.is_json_stream or route.is_sse_stream:
+                    route.stream_item_type = _normalize_stream_item_type(
+                        return_annotation, stream_annotation, stream_item
+                    )
+    elif response_model and (route.is_json_stream or route.is_sse_stream):
+        assert is_body_allowed_for_status_code(status_code), (
+            f"Status code {status_code} must not have a response body"
+        )
+        stream_annotation, _ = _get_annotated_info(response_model)
+        stream_item = get_stream_item_type(stream_annotation)
+        # Non-stream response_model types (e.g. response_model=Item) describe
+        # each yielded item directly; stream types (e.g. AsyncIterable[Item])
+        # are unwrapped to their item type.
+        route.stream_item_type = _normalize_stream_item_type(
+            response_model, stream_annotation, stream_item
+        )
+        response_model = None
     route.response_model = response_model
     if route.response_model:
         assert is_body_allowed_for_status_code(status_code), (
