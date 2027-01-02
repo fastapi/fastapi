@@ -1,6 +1,6 @@
 # Server-Sent Events（SSE） { #server-sent-events-sse }
 
-你可以使用 Server-Sent Events（SSE）把資料串流傳送給用戶端。
+你可以使用 **Server-Sent Events**（SSE）把資料串流傳送給用戶端。
 
 這與[串流 JSON Lines](stream-json-lines.md)類似，但使用瀏覽器原生支援、透過 [`EventSource` API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) 的 `text/event-stream` 格式。
 
@@ -35,7 +35,7 @@ SSE 常用於 AI 聊天串流、即時通知、日誌與可觀察性，以及其
 
 ## 使用 FastAPI 串流 SSE { #stream-sse-with-fastapi }
 
-要在 FastAPI 中串流 SSE，請在你的路徑操作函式（path operation function）中使用 `yield`，並設定 `response_class=EventSourceResponse`。
+要在 FastAPI 中串流 SSE，請在你的*路徑操作函式*（path operation function）中使用 `yield`，並設定 `response_class=EventSourceResponse`。
 
 從 `fastapi.sse` 匯入 `EventSourceResponse`：
 
@@ -49,11 +49,11 @@ SSE 常用於 AI 聊天串流、即時通知、日誌與可觀察性，以及其
 
 /// tip
 
-因為 Pydantic 會在 **Rust** 端進行序列化，如果你有宣告回傳型別，效能會比未宣告時高很多。
+因為 Pydantic 會在 **Rust** 端進行序列化，如果你有宣告回傳型別，**效能**會比未宣告時高很多。
 
 ///
 
-### 非 async 的路徑操作函式 { #non-async-path-operation-functions }
+### 非 async 的*路徑操作函式* { #non-async-path-operation-functions }
 
 你也可以使用一般的 `def` 函式（沒有 `async`），並同樣使用 `yield`。
 
@@ -104,8 +104,6 @@ FastAPI 會確保正確執行，不會阻塞事件迴圈。
 ## 使用 POST 的 SSE { #sse-with-post }
 
 SSE 可搭配**任何 HTTP 方法**，不僅限於 `GET`。
-
-這對於像是透過 `POST` 串流 SSE 的協定（例如 [MCP](https://modelcontextprotocol.io)）很有用：
 
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
