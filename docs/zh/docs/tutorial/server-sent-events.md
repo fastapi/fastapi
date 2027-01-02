@@ -10,7 +10,7 @@
 
 ///
 
-## 什么是服务器发送事件？ { #what-are-server-sent-events }
+## 什么是服务器发送事件 { #what-are-server-sent-events }
 
 SSE 是一种通过 HTTP 从服务器向客户端流式传输数据的标准。
 
@@ -105,15 +105,13 @@ FastAPI 会确保其正确运行，从而不阻塞事件循环。
 
 SSE 适用于**任意 HTTP 方法**，不仅仅是 `GET`。
 
-这对像 [MCP](https://modelcontextprotocol.io) 这样通过 `POST` 传输 SSE 的协议很有用：
-
 {* ../../docs_src/server_sent_events/tutorial005.py hl[14] *}
 
 ## 技术细节 { #technical-details }
 
 FastAPI 开箱即用地实现了一些 SSE 的最佳实践。
 
-- 当 15 秒内没有任何消息时，发送一个**保活 `ping` 注释**，以防某些代理关闭连接，正如 [HTML 规范：Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) 中建议的那样。
+- 当没有任何消息时，每隔 15 秒发送一个**保活 `ping` 注释**，以防某些代理关闭连接，正如 [HTML 规范：Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#authoring-notes) 中建议的那样。
 - 设置 `Cache-Control: no-cache` 响应头，**防止缓存**流。
 - 设置特殊响应头 `X-Accel-Buffering: no`，以**防止**某些代理（如 Nginx）**缓冲**。
 
