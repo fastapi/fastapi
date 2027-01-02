@@ -28,6 +28,16 @@ Claude Code의 경우, `--claude`를 추가하여 `.claude/skills`에도 설치�
 uvx library-skills install --skill fastapi --yes --claude
 ```
 
+## 기존 애플리케이션 업그레이드하기 { #upgrade-an-existing-app }
+
+FastAPI 스킬에는 기존 코드에서 새로운 FastAPI 기능과 권장 패턴을 사용할 수 있도록 돕는 **업그레이드 가이드**가 포함되어 있습니다.
+
+[FastAPI를 업그레이드한](deployment/versions.md#upgrading-the-fastapi-versions) 후, 다음과 같은 프롬프트를 사용해 보세요.
+
+> FastAPI 스킬의 업그레이드 가이드를 사용하여 내 애플리케이션을 검토하고 필요한 부분의 코드를 업그레이드하세요.
+
+변경 사항을 검토하고 [테스트](tutorial/testing.md)를 실행하세요.
+
 ## 애플리케이션 설정하기 { #configure-your-app }
 
 FastAPI 도구가 애플리케이션을 찾을 수 있도록 `pyproject.toml`에 [애플리케이션 진입점](fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml)을 설정하세요:
